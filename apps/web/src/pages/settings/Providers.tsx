@@ -20,7 +20,7 @@ import { Section } from "./Section";
 type Kind = "asr" | "voiceprint" | "llm" | "translation";
 
 const OPTIONS: Record<Kind, string[]> = {
-  asr: ["deepgram", "soniox", "speechmatics", "webspeech", "mock"],
+  asr: ["local", "deepgram", "soniox", "speechmatics", "webspeech", "mock"],
   voiceprint: ["builtin", "pyannote", "mock", "none"],
   llm: ["aigateway", "anthropic", "openai", "mock"],
   translation: ["llm", "asr", "deepl", "none"],

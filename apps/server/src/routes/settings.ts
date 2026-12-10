@@ -16,6 +16,8 @@ import { body, type Params } from "./util";
 async function testProvider(workspaceId: string, id: ProviderId): Promise<string> {
   const cfg = getProviderConfig(workspaceId, id) ?? {};
   switch (id) {
+    case "local":
+      return getAsr(id)!.test(cfg);
     case "deepgram":
     case "soniox":
     case "speechmatics":
@@ -82,7 +84,7 @@ export async function settingsRoutes(app: FastifyInstance) {
       const a = requireRole(req, "admin");
       const p = body(
         z.object({
-          asr: z.enum(["deepgram", "soniox", "speechmatics", "webspeech", "mock"]).optional(),
+          asr: z.enum(["local", "deepgram", "soniox", "speechmatics", "webspeech", "mock"]).optional(),
           voiceprint: z.enum(["builtin", "pyannote", "mock", "none"]).optional(),
           llm: z.enum(["aigateway", "anthropic", "openai", "mock"]).optional(),
           translation: z.enum(["llm", "asr", "deepl", "none"]).optional(),

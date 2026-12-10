@@ -1,0 +1,14 @@
+[Unit]
+Description=Mera local speech server (WhisperLiveKit: streaming ASR + speaker diarization) on ws://127.0.0.1:8000
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/mera/services/speech-local
+ExecStart=%h/mera/services/speech-local/run.sh
+Environment=HF_HOME=%h/.cache/huggingface
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

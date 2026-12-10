@@ -520,6 +520,7 @@
       }
     },
     "names": {
+      "local": "Local (this computer)",
       "deepgram": "Deepgram",
       "soniox": "Soniox",
       "speechmatics": "Speechmatics",
@@ -541,6 +542,7 @@
         "deepgram": "Nova-3 streaming with diarization and keyterms; good Mandarin/English coverage.",
         "soniox": "Low-latency multilingual model with diarization, language ID and built-in translation.",
         "speechmatics": "Real-time API with speaker diarization and custom vocabulary.",
+        "local": "Runs on your own computer (services/speech-local): streaming recognition and speaker separation, no API key, audio never leaves the machine.",
         "webspeech": "No key needed. Chrome only, no speaker separation — for trying Mera out.",
         "mock": "Plays a scripted conversation so you can test without any key."
       },

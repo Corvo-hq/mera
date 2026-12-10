@@ -520,6 +520,7 @@
       }
     },
     "names": {
+      "local": "本機（這台電腦）",
       "deepgram": "Deepgram",
       "soniox": "Soniox",
       "speechmatics": "Speechmatics",
@@ -541,6 +542,7 @@
         "deepgram": "Nova-3 串流，支援說話者分離與關鍵詞，中英文表現良好。",
         "soniox": "低延遲多語模型，支援說話者分離、語言偵測與內建翻譯。",
         "speechmatics": "即時 API，支援說話者分離與自訂詞彙。",
+        "local": "在你自己的電腦上執行（services/speech-local）：即時辨識與說話者分離，不需 API 金鑰，音訊不離開這台電腦。",
         "webspeech": "不需金鑰。僅限 Chrome、無法區分說話者，適合試用。",
         "mock": "播放預設的對話腳本，不需任何金鑰即可測試。"
       },

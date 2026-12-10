@@ -10,3 +10,4 @@ __pycache__/
 .venv/
 *.log
 pretrained_models/
+services/speech-local/speech.env

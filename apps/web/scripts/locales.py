@@ -306,7 +306,7 @@ L = {
       "integration": {"title": ("Google", "Google"), "description": ("OAuth client for Google sign-in, Calendar and Meet.", "用於 Google 登入、日曆與 Meet 的 OAuth 用戶端。")},
     },
     "names": {
-      "deepgram": ("Deepgram", "Deepgram"), "soniox": ("Soniox", "Soniox"), "speechmatics": ("Speechmatics", "Speechmatics"),
+      "local": ("Local (this computer)", "本機（這台電腦）"), "deepgram": ("Deepgram", "Deepgram"), "soniox": ("Soniox", "Soniox"), "speechmatics": ("Speechmatics", "Speechmatics"),
       "webspeech": ("Browser (Web Speech)", "瀏覽器內建（Web Speech）"), "mock": ("Mock (testing)", "模擬（測試用）"),
       "builtin": ("Mera Voiceprint Service", "Mera 聲紋服務"), "pyannote": ("pyannoteAI", "pyannoteAI"), "none": ("Off", "關閉"),
       "aigateway": ("Vercel AI Gateway", "Vercel AI Gateway"), "anthropic": ("Anthropic Claude", "Anthropic Claude"), "openai": ("OpenAI-compatible", "OpenAI 相容"),
@@ -318,6 +318,7 @@ L = {
         "deepgram": ("Nova-3 streaming with diarization and keyterms; good Mandarin/English coverage.", "Nova-3 串流，支援說話者分離與關鍵詞，中英文表現良好。"),
         "soniox": ("Low-latency multilingual model with diarization, language ID and built-in translation.", "低延遲多語模型，支援說話者分離、語言偵測與內建翻譯。"),
         "speechmatics": ("Real-time API with speaker diarization and custom vocabulary.", "即時 API，支援說話者分離與自訂詞彙。"),
+        "local": ("Runs on your own computer (services/speech-local): streaming recognition and speaker separation, no API key, audio never leaves the machine.", "在你自己的電腦上執行（services/speech-local）：即時辨識與說話者分離，不需 API 金鑰，音訊不離開這台電腦。"),
         "webspeech": ("No key needed. Chrome only, no speaker separation — for trying Mera out.", "不需金鑰。僅限 Chrome、無法區分說話者，適合試用。"),
         "mock": ("Plays a scripted conversation so you can test without any key.", "播放預設的對話腳本，不需任何金鑰即可測試。"),
       },

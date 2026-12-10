@@ -1,0 +1,13 @@
+[Unit]
+Description=Mera voiceprint service (ECAPA-TDNN speaker embeddings) on http://127.0.0.1:8790
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/mera/services/voiceprint
+ExecStart=%h/mera/services/speech-local/.venv/bin/python app.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

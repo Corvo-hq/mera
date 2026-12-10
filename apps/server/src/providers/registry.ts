@@ -31,6 +31,13 @@ export const AI_GATEWAY_FAST_MODEL = "anthropic/claude-haiku-5.5";
 
 export const PROVIDERS: ProviderDef[] = [
   {
+    id: "local",
+    kind: "asr",
+    docsUrl: "https://github.com/Corvo-hq/mera/tree/main/services/speech-local",
+    fields: [f("url", "Server URL", false, "ws://127.0.0.1:8000"), f("language", "Language (auto, zh, en)", false, "auto")],
+    keyless: true,
+  },
+  {
     id: "deepgram",
     kind: "asr",
     docsUrl: "https://developers.deepgram.com/docs/live-streaming-audio",

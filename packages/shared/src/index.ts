@@ -221,7 +221,7 @@ export interface CreateMeetingInput {
 }
 
 // ---------- BYOK providers ----------
-export type AsrProviderId = "deepgram" | "soniox" | "speechmatics" | "webspeech" | "mock";
+export type AsrProviderId = "local" | "deepgram" | "soniox" | "speechmatics" | "webspeech" | "mock";
 export type VoiceprintProviderId = "builtin" | "pyannote" | "mock" | "none";
 export type LlmProviderId = "aigateway" | "anthropic" | "openai" | "mock";
 export type TranslationProviderId = "llm" | "asr" | "deepl" | "none";
