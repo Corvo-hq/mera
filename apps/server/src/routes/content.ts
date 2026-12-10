@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import type { Locale, MeetingSummaryDTO, ShareLinkDTO, ShareSection } from "@ravenote/shared";
+import type { ExportSection, Locale, MeetingSummaryDTO, SearchResultsDTO, ShareLinkDTO, ShareSection } from "@ravenote/shared";
 import { CARD_TYPES, SHARE_SECTIONS } from "@ravenote/shared";
 import { auth, HttpError, requireAuth, requireRole } from "../auth";
 import { db, j } from "../db";
@@ -8,6 +8,7 @@ import { newId, newToken } from "../crypto";
 import { config } from "../config";
 import {
   agentDTO,
+  aiLocale,
   cardDTO,
   estimateTokens,
   fileDTO,
@@ -20,7 +21,7 @@ import {
 import { computeStats, generateReport, meetingSegments, reportDTO } from "../reports";
 import { relabelSpeaker, isLive } from "../realtime/session";
 import { getLlm } from "../llm";
-import { projectRollup } from "../llm/tasks";
+import { projectRollup, shortTitle, titleFromObjective } from "../llm/tasks";
 import { toDocx, toMarkdown } from "../export";
 import { importMeetParticipants } from "./google";
 import { body, type Params } from "./util";
@@ -58,12 +59,19 @@ function locale(req: { auth?: { user: Record<string, any> } }): Locale {
 export async function contentRoutes(app: FastifyInstance) {
   // public share pages (no auth)
   app.get<Params<"token">>("/api/public/shares/:token", async (req) => {
-    const s = db().get("SELECT * FROM share_links WHERE token = ? AND revoked_at IS NULL", req.params.token);
-    if (!s) throw new HttpError(404, "This link was revoked or does not exist");
-    const m = db().get("SELECT * FROM meetings WHERE id = ?", s.meeting_id)!;
+    const s = db().get("SELECT * FROM share_links WHERE token = ? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > datetime('now'))", req.params.token);
+    if (!s) throw new HttpError(404, "This link expired, was revoked, or does not exist");
+    // links are frozen at creation: regenerating the report later does not change what was shared
+    if (s.snapshot_json) return j.parse(s.snapshot_json, {});
+    return sharePayload(s.meeting_id, j.parse<ShareSection[]>(s.sections_json, []));
+  });
+
+  function sharePayload(meetingId: string, sections: ShareSection[]) {
+    const m = db().get("SELECT * FROM meetings WHERE id = ?", meetingId)!;
     const owner = db().get("SELECT locale FROM users WHERE id = ?", m.owner_id);
-    const sections = j.parse<ShareSection[]>(s.sections_json, []);
     const rep = reportDTO(m, owner?.locale ?? "zh-TW");
+    const agent = m.agent_id ? db().get("SELECT name FROM agents WHERE id = ?", m.agent_id) : null;
+    const project = m.project_id ? db().get("SELECT name FROM projects WHERE id = ?", m.project_id) : null;
     return {
       title: rep.summary?.title || m.title,
       startedAt: m.started_at,
@@ -74,8 +82,12 @@ export async function contentRoutes(app: FastifyInstance) {
       followups: sections.includes("followups") ? rep.followups : undefined,
       stats: sections.includes("stats") ? rep.stats : undefined,
       segments: sections.includes("transcript") ? meetingSegments(m, owner?.locale ?? "zh-TW") : undefined,
+      cards: sections.includes("cards") ? db().all("SELECT * FROM cards WHERE meeting_id = ? ORDER BY created_at", m.id).map(cardDTO) : undefined,
+      agentName: agent?.name ?? null,
+      projectName: project?.name ?? null,
+      snapshotAt: new Date().toISOString(),
     };
-  });
+  }
 
   app.register(async (r) => {
     r.addHook("preHandler", requireAuth);
@@ -212,6 +224,35 @@ export async function contentRoutes(app: FastifyInstance) {
         .map(meetingSummaryDTO);
     });
 
+    // command palette (Ctrl/⌘ K): meetings by title, objective or transcript text, and projects by name
+    r.get<{ Querystring: { q?: string } }>("/api/search", async (req): Promise<SearchResultsDTO> => {
+      const a = auth(req);
+      const q = (req.query.q ?? "").trim().slice(0, 100);
+      if (!q) return { meetings: [], projects: [] };
+      const like = `%${q.replace(/[%_]/g, (c) => "\\" + c)}%`;
+      const visible = a.role === "owner" || a.role === "admin" ? "" : " AND (m.owner_id = ? OR m.project_id IS NOT NULL)";
+      const vp = visible ? [a.user.id] : [];
+      const meetings = db()
+        .all(
+          `SELECT m.id, m.title, m.status, m.created_at,
+             (SELECT s.text FROM segments s WHERE s.meeting_id = m.id AND s.text LIKE ? ESCAPE '\\' ORDER BY s.seq LIMIT 1) snippet
+           FROM meetings m WHERE m.workspace_id = ?${visible}
+             AND (m.title LIKE ? ESCAPE '\\' OR m.objective LIKE ? ESCAPE '\\' OR EXISTS (SELECT 1 FROM segments s WHERE s.meeting_id = m.id AND s.text LIKE ? ESCAPE '\\'))
+           ORDER BY m.created_at DESC LIMIT 12`,
+          like,
+          a.workspaceId,
+          ...vp,
+          like,
+          like,
+          like,
+        )
+        .map((m) => ({ id: m.id, title: m.title, status: m.status, createdAt: m.created_at, snippet: m.snippet ?? null }));
+      const projects = db()
+        .all("SELECT id, name FROM projects WHERE workspace_id = ? AND name LIKE ? ESCAPE '\\' ORDER BY created_at DESC LIMIT 6", a.workspaceId, like)
+        .map((p) => ({ id: p.id, name: p.name }));
+      return { meetings, projects };
+    });
+
     r.post("/api/meetings", async (req) => {
       const a = requireRole(req, "member");
       const p = body(MeetingInput, req.body);
@@ -219,6 +260,15 @@ export async function contentRoutes(app: FastifyInstance) {
       const allowed = allowedParticipants(a.workspaceId, a.user.id);
       const participants = (p.participantIds ?? []).filter((id) => allowed.has(id));
       const id = newId("m_");
+      // name the meeting right away (fast model, short timeout; falls back to the objective's first clause)
+      let title = p.title?.trim() ?? "";
+      if (!title && p.objective.trim()) {
+        const loc = aiLocale(a.user, { translate_to: p.translateTo ?? null });
+        title = await Promise.race([
+          shortTitle(getLlm(a.workspaceId), p.objective, loc).catch(() => titleFromObjective(p.objective)),
+          new Promise<string>((res) => setTimeout(() => res(titleFromObjective(p.objective)), 6000)),
+        ]);
+      }
       db().run(
         `INSERT INTO meetings (id, workspace_id, project_id, owner_id, title, objective, agent_id, language, translate_to, capture_source,
            meet_url, google_event_id, attendees_json, speaker_roles_json, participants_json)
@@ -227,7 +277,7 @@ export async function contentRoutes(app: FastifyInstance) {
         a.workspaceId,
         p.projectId ?? null,
         a.user.id,
-        p.title ?? "",
+        title,
         p.objective,
         p.agentId ?? a.user.default_agent_id ?? "agent_general",
         p.language ?? "auto",
@@ -313,7 +363,7 @@ export async function contentRoutes(app: FastifyInstance) {
       const a = auth(req);
       const m = loadMeeting(req.params.id, a, "edit");
       const { focus } = body(z.object({ focus: z.string().max(1000).nullable().optional() }), req.body);
-      void generateReport(m.id, locale(req), focus?.trim() || null, a.user.id);
+      void generateReport(m.id, aiLocale(a.user, m), focus?.trim() || null, a.user.id);
       await new Promise((res) => setTimeout(res, 50));
       return reportDTO(m, locale(req));
     });
@@ -343,7 +393,17 @@ export async function contentRoutes(app: FastifyInstance) {
     const exportInput = (req: any) => {
       const a = auth(req);
       const m = loadMeeting(req.params.id, a);
-      return { title: m.title || "Ravenote meeting", objective: m.objective, startedAt: m.started_at, durationMs: m.duration_ms, locale: locale(req), report: reportDTO(m, locale(req)) };
+      const want = String(req.query?.sections ?? "summary,review").split(",").filter((x: string) => ["summary", "review", "transcript"].includes(x)) as ExportSection[];
+      return {
+        title: m.title || "Ravenote meeting",
+        objective: m.objective,
+        startedAt: m.started_at,
+        durationMs: m.duration_ms,
+        locale: locale(req),
+        report: reportDTO(m, locale(req)),
+        sections: want.length ? want : (["summary", "review"] as ExportSection[]),
+        transcript: want.includes("transcript") ? meetingSegments(m, locale(req)) : undefined,
+      };
     };
     const fname = (t: string, ext: string) => `attachment; filename="corvo-meeting.${ext}"; filename*=UTF-8''${encodeURIComponent(`${t || "corvo-meeting"}.${ext}`)}`;
     r.get<Params>("/api/meetings/:id/export.md", async (req, reply) => {
@@ -367,6 +427,7 @@ export async function contentRoutes(app: FastifyInstance) {
       sections: j.parse(s.sections_json, []),
       createdAt: s.created_at,
       revokedAt: s.revoked_at,
+      expiresAt: s.expires_at ?? null,
     });
     r.get<Params>("/api/meetings/:id/shares", async (req) => {
       const m = loadMeeting(req.params.id, auth(req), "edit");
@@ -375,9 +436,22 @@ export async function contentRoutes(app: FastifyInstance) {
     r.post<Params>("/api/meetings/:id/shares", async (req) => {
       const a = auth(req);
       const m = loadMeeting(req.params.id, a, "edit");
-      const { sections } = body(z.object({ sections: z.array(z.enum(SHARE_SECTIONS as [string, ...string[]])).min(1) }), req.body);
+      const { sections, expiresDays } = body(
+        z.object({ sections: z.array(z.enum(SHARE_SECTIONS as [string, ...string[]])).min(1), expiresDays: z.union([z.literal(7), z.literal(30), z.literal(90), z.null()]).default(30) }),
+        req.body,
+      );
       const id = newId("sh_");
-      db().run("INSERT INTO share_links (id, token, meeting_id, sections_json, created_by) VALUES (?, ?, ?, ?, ?)", id, newToken(18), m.id, j.str(sections), a.user.id);
+      const snapshot = sharePayload(m.id, sections as ShareSection[]);
+      db().run(
+        `INSERT INTO share_links (id, token, meeting_id, sections_json, created_by, expires_at, snapshot_json)
+         VALUES (?, ?, ?, ?, ?, ${expiresDays ? `datetime('now', '+${expiresDays} days')` : "NULL"}, ?)`,
+        id,
+        newToken(18),
+        m.id,
+        j.str(sections),
+        a.user.id,
+        j.str(snapshot),
+      );
       return shareDTO(db().get("SELECT * FROM share_links WHERE id = ?", id));
     });
     r.delete<Params>("/api/shares/:id", async (req) => {

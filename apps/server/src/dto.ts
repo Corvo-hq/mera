@@ -10,8 +10,10 @@ import type {
   SegmentDTO,
   SpeakerAssignment,
   UserDTO,
+  UserPrefs,
+  Locale,
 } from "@ravenote/shared";
-import { roleAtLeast } from "@ravenote/shared";
+import { DEFAULT_USER_PREFS, roleAtLeast } from "@ravenote/shared";
 import { db, j, type Row } from "./db";
 import type { AuthCtx } from "./auth";
 import { getSettings, isConfigured } from "./providers/registry";
@@ -30,7 +32,20 @@ export function userDTO(u: Row): UserDTO {
     onboarded: !!u.onboarded_at,
     defaultAgentId: u.default_agent_id,
     hasVoiceprint: !!db().get("SELECT 1 FROM voiceprints WHERE user_id = ?", u.id),
+    jobTitle: u.job_title ?? "",
+    prefs: userPrefs(u),
   };
+}
+
+export function userPrefs(u: Row | undefined): UserPrefs {
+  return { ...DEFAULT_USER_PREFS, ...j.parse<Partial<UserPrefs>>(u?.prefs_json, {}) };
+}
+
+/** Language for AI-written content in a meeting (cards, summary, review). */
+export function aiLocale(user: Row, meeting: Row): Locale {
+  const p = userPrefs(user);
+  if (p.aiLanguage !== "auto") return p.aiLanguage;
+  return (meeting.translate_to as Locale | null) ?? ((user.locale as Locale) || "zh-TW");
 }
 
 export function capabilities(workspaceId: string): CapabilitiesDTO {

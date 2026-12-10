@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Paperclip, Trash2, Sparkles, Plus, Pencil, FileText } from "lucide-react";
+import { Paperclip, Trash2, Sparkles, Plus, Pencil, FileText, FolderInput } from "lucide-react";
 import type { KnowledgeFileDTO, MeetingSummaryDTO, ProjectDTO } from "@ravenote/shared";
 import { api, errMsg } from "../lib/api";
 import { useAsync } from "../lib/useAsync";
@@ -12,7 +12,6 @@ import { extractText, ACCEPTED_FILES } from "../lib/extract";
 import { Button, Empty, ErrorBox, Field, Modal, PageLoader } from "../components/ui";
 import { MeetingList } from "../components/MeetingList";
 import { fmtDate } from "../lib/format";
-import type { MeetingPrefill } from "./Home";
 
 interface ProjectDetail {
   project: ProjectDTO;
@@ -32,6 +31,10 @@ export function ProjectDetailPage() {
   const [edit, setEdit] = useState(false);
   const [name, setName] = useState("");
   const [objective, setObjective] = useState("");
+  const [moveOpen, setMoveOpen] = useState(false);
+  const [movable, setMovable] = useState<MeetingSummaryDTO[]>([]);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [moving, setMoving] = useState(false);
   const canEdit = me.workspace.role !== "viewer";
 
   if (d.loading && !d.data) return <PageLoader />;
@@ -51,6 +54,32 @@ export function ProjectDetailPage() {
       toast(errMsg(e), "error");
     } finally {
       setUploading(false);
+    }
+  }
+
+  async function openMove() {
+    setPicked(new Set());
+    setMoveOpen(true);
+    try {
+      const all = await api.get<MeetingSummaryDTO[]>("/api/meetings");
+      setMovable(all.filter((m) => m.projectId !== id));
+    } catch (e) {
+      toast(errMsg(e), "error");
+    }
+  }
+
+  async function moveHere() {
+    setMoving(true);
+    try {
+      for (const mid of picked) await api.patch(`/api/meetings/${mid}`, { projectId: id });
+      setMoveOpen(false);
+      emit("meetings");
+      await d.reload();
+      toast(t("projects.moved", { n: picked.size }));
+    } catch (e) {
+      toast(errMsg(e), "error");
+    } finally {
+      setMoving(false);
     }
   }
 
@@ -101,7 +130,10 @@ export function ProjectDetailPage() {
             <Button variant="ghost" size="sm" onClick={() => { setName(project.name); setObjective(project.objective); setEdit(true); }}>
               <Pencil className="size-3.5" /> {t("common.edit")}
             </Button>
-            <Button variant="accent" size="sm" onClick={() => nav("/meetings/new", { state: { projectId: project.id } satisfies MeetingPrefill })}>
+            <Button variant="ghost" size="sm" onClick={openMove}>
+              <FolderInput className="size-3.5" /> {t("projects.moveHere")}
+            </Button>
+            <Button variant="accent" size="sm" onClick={() => nav(`/?project=${project.id}`)}>
               <Plus className="size-3.5" /> {t("projects.newMeetingHere")}
             </Button>
           </>
@@ -167,6 +199,36 @@ export function ProjectDetailPage() {
         </div>
       )}
 
+      <Modal open={moveOpen} onClose={() => setMoveOpen(false)} title={t("projects.moveTitle", { name: project.name })} wide>
+        {!movable.length ? (
+          <p className="muted text-sm">{t("projects.nothingToMove")}</p>
+        ) : (
+          <ul className="max-h-[50vh] divide-y divide-paper-3 overflow-y-auto dark:divide-ink-3">
+            {movable.map((m) => (
+              <li key={m.id}>
+                <label className="flex cursor-pointer items-center gap-3 py-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={picked.has(m.id)}
+                    onChange={(e) => setPicked((cur) => {
+                      const n = new Set(cur);
+                      if (e.target.checked) n.add(m.id);
+                      else n.delete(m.id);
+                      return n;
+                    })}
+                  />
+                  <span className="min-w-0 flex-1 truncate">{m.title || t("meeting.untitled")}</span>
+                  <span className="muted text-xs">{m.projectName ?? t("newMeeting.noProject")} · {fmtDate(m.createdAt, i18n.language)}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-4 flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setMoveOpen(false)}>{t("common.cancel")}</Button>
+          <Button variant="primary" onClick={moveHere} loading={moving} disabled={!picked.size}>{t("projects.moveN", { n: picked.size })}</Button>
+        </div>
+      </Modal>
       <Modal open={edit} onClose={() => setEdit(false)} title={t("common.edit")}>
         <div className="space-y-3">
           <Field label={t("projects.name")}>

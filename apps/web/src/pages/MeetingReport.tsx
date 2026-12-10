@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Sparkles, RefreshCw, FileDown, Share2, Users, Copy, Trash2, History, Radio, Target, FileText, Clock, Download } from "lucide-react";
+import { Sparkles, RefreshCw, FileDown, Share2, Users, Copy, Trash2, History, Radio, Target, FileText, Clock, Download, ChevronRight, ClipboardCopy } from "lucide-react";
+import { Popover } from "../components/Popover";
 import {
   SHARE_SECTIONS,
+  SHARE_EXPIRY_DAYS,
+  type ExportSection,
   type CardDTO,
   type FollowupDTO,
   type MeetingDTO,
@@ -101,6 +104,16 @@ export function MeetingReportPage() {
     }
   }
 
+  async function copySummary() {
+    try {
+      const res = await fetch(`/api/meetings/${id}/export.md?sections=summary`);
+      await navigator.clipboard.writeText(await res.text());
+      toast(t("common.copied"));
+    } catch (e) {
+      toast(errMsg(e), "error");
+    }
+  }
+
   async function restore(versionId: string) {
     try {
       setReport(await api.post<ReportDTO>(`/api/meetings/${id}/report/restore`, { versionId }));
@@ -167,6 +180,13 @@ export function MeetingReportPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-5 p-6">
       <header className="space-y-3">
+        <nav aria-label="breadcrumb" className="muted flex items-center gap-1 text-xs">
+          {meeting.projectId ? <Link to={`/projects/${meeting.projectId}`} className="hover:underline">{meeting.projectName}</Link> : <Link to="/meetings" className="hover:underline">{t("nav.meetings")}</Link>}
+          <ChevronRight className="size-3" />
+          <span className="max-w-xs truncate">{report.summary?.title || meeting.title || t("meeting.untitled")}</span>
+          <ChevronRight className="size-3" />
+          <span>{t(`report.tabs.${tab}`)}</span>
+        </nav>
         <div className="flex flex-wrap items-start gap-3">
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-semibold tracking-tight">{report.summary?.title || meeting.title || t("meeting.untitled")}</h1>
@@ -207,12 +227,10 @@ export function MeetingReportPage() {
               </select>
             </label>
           )}
-          <a href={`/api/meetings/${id}/export.docx`} className="inline-flex items-center gap-1 rounded-lg border border-paper-3 px-2.5 py-1 text-xs font-medium hover:bg-paper-2 dark:border-ink-3 dark:hover:bg-ink-3">
-            <FileDown className="size-3.5" /> DOCX
-          </a>
-          <a href={`/api/meetings/${id}/export.md`} className="inline-flex items-center gap-1 rounded-lg border border-paper-3 px-2.5 py-1 text-xs font-medium hover:bg-paper-2 dark:border-ink-3 dark:hover:bg-ink-3">
-            <Download className="size-3.5" /> Markdown
-          </a>
+          <Button size="sm" variant="secondary" onClick={copySummary} disabled={!report.summary}>
+            <ClipboardCopy className="size-3.5" /> {t("report.copy")}
+          </Button>
+          <DownloadMenu meetingId={id!} />
           {canEdit && (
             <Button size="sm" variant="secondary" onClick={() => setShareOpen(true)}>
               <Share2 className="size-3.5" /> {t("share.button")}
@@ -306,7 +324,7 @@ export function MeetingReportPage() {
         </div>
       </Modal>
 
-      {shareOpen && <ShareDialog meetingId={id!} onClose={() => setShareOpen(false)} />}
+      {shareOpen && <ShareDialog meetingId={id!} hasCards={cards.length > 0} onClose={() => setShareOpen(false)} />}
       {relabel && (
         <SpeakerDialog open speakerLabel={relabel} currentName={relabelInfo?.name ?? relabel} currentRole={relabelInfo?.role ?? null} onClose={() => setRelabel(null)} onSave={saveRelabel} />
       )}
@@ -315,10 +333,52 @@ export function MeetingReportPage() {
   );
 }
 
-function ShareDialog({ meetingId, onClose }: { meetingId: string; onClose: () => void }) {
+/** Download: pick parts, then Word or Markdown. */
+function DownloadMenu({ meetingId }: { meetingId: string }) {
+  const { t } = useTranslation();
+  const [parts, setParts] = useState<ExportSection[]>(["summary", "review"]);
+  const q = `sections=${parts.join(",")}`;
+  return (
+    <Popover
+      trigger={() => (
+        <span className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-paper-3 px-2.5 py-1 text-xs font-medium hover:bg-paper-2 dark:border-ink-3 dark:hover:bg-ink-3">
+          <Download className="size-3.5" /> {t("report.download")}
+        </span>
+      )}
+    >
+      {(close) => (
+        <div className="w-56 p-1.5">
+          <div className="label px-1">{t("report.include")}</div>
+          {(["summary", "review", "transcript"] as ExportSection[]).map((p) => (
+            <label key={p} className="flex items-center gap-2 rounded px-1 py-1 text-sm">
+              <input type="checkbox" checked={parts.includes(p)} onChange={(e) => setParts((cur) => (e.target.checked ? [...cur, p] : cur.filter((x) => x !== p)))} />
+              {t(`report.tabs.${p}`)}
+            </label>
+          ))}
+          <div className="mt-2 grid grid-cols-2 gap-1.5">
+            {(["docx", "md"] as const).map((ext) => (
+              <a
+                key={ext}
+                href={parts.length ? `/api/meetings/${meetingId}/export.${ext}?${q}` : undefined}
+                onClick={close}
+                aria-disabled={!parts.length}
+                className={`inline-flex items-center justify-center gap-1 rounded-lg border border-paper-3 px-2 py-1.5 text-xs font-medium hover:bg-paper-2 dark:border-ink-3 dark:hover:bg-ink-3 ${parts.length ? "" : "pointer-events-none opacity-50"}`}
+              >
+                <FileDown className="size-3.5" /> {ext === "docx" ? "Word (.docx)" : "Markdown (.md)"}
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+    </Popover>
+  );
+}
+
+function ShareDialog({ meetingId, hasCards, onClose }: { meetingId: string; hasCards: boolean; onClose: () => void }) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const [sections, setSections] = useState<ShareSection[]>(["summary", "review", "followups"]);
+  const [expiresDays, setExpiresDays] = useState<number | null>(30);
   const [links, setLinks] = useState<ShareLinkDTO[] | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -331,7 +391,7 @@ function ShareDialog({ meetingId, onClose }: { meetingId: string; onClose: () =>
   async function create() {
     setBusy(true);
     try {
-      const l = await api.post<ShareLinkDTO>(`/api/meetings/${meetingId}/shares`, { sections });
+      const l = await api.post<ShareLinkDTO>(`/api/meetings/${meetingId}/shares`, { sections, expiresDays });
       setLinks((x) => [l, ...(x ?? [])]);
       await navigator.clipboard?.writeText(urlFor(l)).catch(() => {});
       toast(t("share.created"));
@@ -353,12 +413,23 @@ function ShareDialog({ meetingId, onClose }: { meetingId: string; onClose: () =>
         <p className="muted text-sm">{t("share.hint")}</p>
         <div className="flex flex-wrap gap-3">
           {SHARE_SECTIONS.map((s) => (
-            <label key={s} className="flex items-center gap-1.5 text-sm">
-              <input type="checkbox" checked={sections.includes(s)} onChange={(e) => setSections((xs) => (e.target.checked ? [...xs, s] : xs.filter((x) => x !== s)))} />
+            <label key={s} className={`flex items-center gap-1.5 text-sm ${s === "cards" && !hasCards ? "opacity-50" : ""}`}>
+              <input type="checkbox" disabled={s === "cards" && !hasCards} checked={sections.includes(s)} onChange={(e) => setSections((xs) => (e.target.checked ? [...xs, s] : xs.filter((x) => x !== s)))} />
               {t(`share.sections.${s}`)}
             </label>
           ))}
         </div>
+        <label className="flex items-center gap-2 text-sm">
+          {t("share.expires")}
+          <select className="input w-auto py-1" value={expiresDays ?? "never"} onChange={(e) => setExpiresDays(e.target.value === "never" ? null : Number(e.target.value))}>
+            {SHARE_EXPIRY_DAYS.map((d) => (
+              <option key={String(d)} value={d ?? "never"}>
+                {d ? t("share.days", { n: d }) : t("share.never")}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="muted text-xs">{t("share.snapshotNote")}</p>
         <Button variant="primary" onClick={create} loading={busy} disabled={!sections.length}>
           <Share2 className="size-4" /> {t("share.create")}
         </Button>
@@ -375,6 +446,7 @@ function ShareDialog({ meetingId, onClose }: { meetingId: string; onClose: () =>
                   <code className="min-w-0 flex-1 truncate rounded bg-paper-2 px-2 py-1 text-xs dark:bg-ink-3">{urlFor(l)}</code>
                   <span className="muted text-xs">{l.sections.map((s) => t(`share.sections.${s}`)).join(", ")}</span>
                   <span className="muted text-xs">{fmtDate(l.createdAt, i18n.language)}</span>
+                  <span className="muted text-xs">{l.expiresAt ? t("share.expiresOn", { date: fmtDate(l.expiresAt, i18n.language) }) : t("share.never")}</span>
                   {l.revokedAt ? (
                     <Badge tone="red">{t("share.revoked")}</Badge>
                   ) : (

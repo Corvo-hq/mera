@@ -133,7 +133,7 @@ export async function googleRoutes(app: FastifyInstance) {
     if (st.purpose === "signin") {
       if (!info.email || info.email_verified === false) return reply.redirect(`${config.publicUrl}/sign-in?error=google_email`);
       const user = ensureUser(info.email, { name: info.name, avatarUrl: info.picture, locale: info.locale });
-      startSession(reply, user.id);
+      startSession(reply, user.id, req);
       return reply.redirect(`${config.publicUrl}/`);
     }
     // connect (Calendar + Meet) for the signed-in user who started the flow

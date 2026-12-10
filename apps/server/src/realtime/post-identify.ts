@@ -34,7 +34,7 @@ export async function postMeetingIdentify(meeting: Row) {
     if (!client) return;
     const people = [meeting.owner_id, ...j.parse<string[]>(meeting.participants_json, [])];
     const vps = people
-      .map((id) => db().get("SELECT v.pyannote_enc, u.name, u.id FROM voiceprints v JOIN users u ON u.id = v.user_id WHERE v.user_id = ?", id))
+      .map((id) => db().get("SELECT v.pyannote_enc, u.name, u.id FROM voiceprints v JOIN users u ON u.id = v.user_id WHERE v.user_id = ? AND v.pyannote_enc IS NOT NULL ORDER BY v.created_at DESC", id))
       .filter((r) => r?.pyannote_enc)
       .map((r) => ({ label: `${r!.name}`.slice(0, 90) + `#${r!.id.slice(-6)}`, voiceprint: decrypt(r!.pyannote_enc), userId: r!.id as string, name: r!.name as string }));
     if (!vps.length) return;

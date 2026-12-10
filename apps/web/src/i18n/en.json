@@ -27,7 +27,10 @@
     "projects": "Projects",
     "recents": "Recent",
     "settings": "Settings",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "friends": "Friends",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar"
   },
   "theme": {
     "light": "Light",
@@ -78,7 +81,22 @@
     "agentBody": "The agent decides what kind of live guidance you get. You can switch per meeting.",
     "doneTitle": "You're all set",
     "doneBody": "Start a meeting, share the tab or use your microphone, and Ravenote will take it from there.",
-    "enter": "Go to Ravenote"
+    "enter": "Go to Ravenote",
+    "stepProfile": "Profile",
+    "profileTitle": "Tell us about you",
+    "changeLater": "You can change all of this later in Settings.",
+    "fullName": "Full name",
+    "jobTitle": "Job title",
+    "jobTitlePlaceholder": "e.g. Product manager",
+    "referral": "How did you find Ravenote?",
+    "referralPick": "Choose one (optional)",
+    "referral_search": "Search engine",
+    "referral_social": "Social media",
+    "referral_colleague": "A friend or colleague",
+    "referral_community": "Online community",
+    "referral_media": "Blog, video or podcast",
+    "referral_event": "Event or conference",
+    "referral_other": "Somewhere else"
   },
   "enroll": {
     "progress": "Passages",
@@ -201,7 +219,14 @@
     "tabEnded": "Tab sharing stopped — only the microphone is being recorded now.",
     "noTabAudio": "No tab audio was shared. Pick a browser tab and tick “Share tab audio”.",
     "captureError": "Could not start audio capture: {{error}}",
-    "disconnected": "Connection lost. The meeting is saved — press reconnect to continue."
+    "disconnected": "Connection lost. The meeting is saved — press reconnect to continue.",
+    "crumb": "Live",
+    "endTitle": "End this meeting?",
+    "endBody": "Recording stops for good, and Ravenote writes the summary and review from what was said.",
+    "endEmpty": "Nothing has been transcribed yet, so there will be nothing to summarize. End anyway?",
+    "keepGoing": "Keep recording",
+    "shareTab": "Share meeting tab",
+    "shareTabHint": "Add the audio of a browser tab (Google Meet, etc.) to this recording"
   },
   "speakers": {
     "relabelTitle": "Who is this?",
@@ -211,7 +236,8 @@
     "name": "Name",
     "role": "Role (optional)",
     "clickToRelabel": "Click to fix this speaker",
-    "clickHint": "Click a speaker name to fix a wrong label."
+    "clickHint": "Click a speaker name to fix a wrong label.",
+    "reassign": "Reassign speaker"
   },
   "cards": {
     "question": "Ask this",
@@ -255,7 +281,10 @@
     "noCards": "No cards were shown in this meeting.",
     "decisions": "Decisions",
     "actionItems": "Action items",
-    "showSource": "Show the source lines"
+    "showSource": "Show the source lines",
+    "copy": "Copy",
+    "download": "Download",
+    "include": "Include"
   },
   "review": {
     "goalCount": "{{total}} goals: {{achieved}} achieved, {{partial}} partly, {{missed}} missed.",
@@ -302,7 +331,8 @@
       "review": "Review",
       "followups": "Follow-ups",
       "stats": "Speakers",
-      "transcript": "Transcript"
+      "transcript": "Transcript",
+      "cards": "Suggestions"
     },
     "create": "Create link and copy",
     "created": "Link created and copied",
@@ -312,7 +342,12 @@
     "revoked": "Revoked",
     "warning": "Revoking stops the link from working, but cannot recall copies someone already saved.",
     "readOnly": "Shared read-only report",
-    "unavailable": "This report is not available: {{error}}"
+    "unavailable": "This report is not available: {{error}}",
+    "expires": "Link expires after",
+    "days": "{{n}} days",
+    "never": "Never expires",
+    "expiresOn": "expires {{date}}",
+    "snapshotNote": "The link shows a frozen copy, including the agent and project name. Regenerating the report later will not change it."
   },
   "projects": {
     "subtitle": "Group meetings that belong together and give them shared knowledge.",
@@ -338,7 +373,12 @@
     "tokens": "~{{n}} tokens",
     "noMeetings": "No meetings in this project yet.",
     "delete": "Delete project",
-    "confirmDelete": "Delete this project? Its meetings are kept but no longer grouped."
+    "confirmDelete": "Delete this project? Its meetings are kept but no longer grouped.",
+    "moveHere": "Move meetings here",
+    "moveTitle": "Move meetings into {{name}}",
+    "moveN": "Move {{n}}",
+    "moved": "Moved {{n}} meetings",
+    "nothingToMove": "Every meeting you can see is already in this project."
   },
   "settings": {
     "tabs": {
@@ -351,7 +391,10 @@
       "providers": "Providers (BYOK)",
       "integrations": "Integrations",
       "usage": "Usage",
-      "account": "Account"
+      "account": "Account & security",
+      "profile": "Profile",
+      "meetings": "Meetings",
+      "recognition": "Recognition"
     },
     "profile": "Profile",
     "name": "Display name",
@@ -405,7 +448,16 @@
     "decline": "Decline",
     "pending": "Pending",
     "remove": "Unfriend",
-    "confirmRemove": "Remove this friend? They will no longer be recognized in your meetings."
+    "confirmRemove": "Remove this friend? They will no longer be recognized in your meetings.",
+    "shareTitle": "Your profile link",
+    "shareBody": "Send this link or let someone scan the QR code to add you as a friend.",
+    "copyLink": "Copy link",
+    "showQr": "QR code",
+    "qrTitle": "Scan to add me",
+    "qrHint": "Opens Ravenote with your username filled in.",
+    "addTitle": "Add a friend",
+    "invitedBy": "@{{username}} shared their link with you. Send a request below.",
+    "unfriendNote": "Removing a friend stops recognizing their voice from the next time a recording starts or resumes."
   },
   "agents": {
     "description": "An agent decides which live cards appear and how the report reads. Built-ins cover most meetings; write your own for special cases.",
@@ -562,5 +614,113 @@
     "dangerDescription": "Deletes your profile, voiceprint, meetings you own, reports and tokens.",
     "typeEmail": "Type {{email}} to confirm.",
     "delete": "Delete my account"
+  },
+  "search": {
+    "button": "Search",
+    "title": "Search",
+    "placeholder": "Search meetings, what was said, projects…",
+    "none": "Nothing matches yet."
+  },
+  "composer": {
+    "placeholder": "What's this meeting for? Who's in it, and anything Ravenote should know…",
+    "agent": "Agent",
+    "manageAgents": "Manage agents…",
+    "translateOff": "No translation",
+    "translateTo": "Translate → {{lang}}",
+    "advanced": "More options",
+    "advancedHint": "Title, language, audio source, participants and roles",
+    "start": "Create and open the meeting"
+  },
+  "vpflow": {
+    "exit": "Exit",
+    "stepLanguage": "Language",
+    "stepBuild": "Build",
+    "passageN": "Passage {{n}}",
+    "languageTitle": "Which language will you read in?",
+    "languageBody": "Record in the language you speak most in meetings. You can add another language later.",
+    "languageHint_zh": "Three short passages in Traditional Chinese",
+    "languageHint_en": "Three short passages in English",
+    "consentLine": "Continuing means you agree that Ravenote turns these recordings into a voiceprint used only to label your lines in meetings.",
+    "beforeLink": "Before you record",
+    "beforeTitle": "Before you record",
+    "before_1": "Find a quiet spot and keep the microphone at a normal speaking distance.",
+    "before_2": "Read at your everyday pace; the words light up as Ravenote hears them.",
+    "before_3": "Only a numeric voiceprint is kept. The recordings themselves are discarded right after it is built.",
+    "before_4": "You can delete or re-record your voiceprint at any time in Settings → Recognition.",
+    "gotIt": "Got it",
+    "agree": "Agree and continue",
+    "skip": "Skip for now",
+    "passageHint": "Tap the microphone and read passage {{n}} aloud.",
+    "record": "Start reading",
+    "pause": "Pause",
+    "restart": "Start over",
+    "tapToStart": "Tap to start",
+    "paused": "Paused — tap to continue",
+    "recorded": "Recorded",
+    "listening": "Listening · {{seconds}}s of speech",
+    "quietHint": "Keep going from the first dim word — or, if you've finished the passage, tap Done reading.",
+    "doneReading": "Done reading",
+    "tooShort": "We need at least {{seconds}} seconds of speech for this passage. Please keep reading.",
+    "buildTitle": "Build your voiceprint",
+    "buildBody": "All three passages are recorded. Ravenote will now turn them into your voiceprint.",
+    "build": "Build voiceprint",
+    "doneTitle": "Voiceprint ready",
+    "doneBody": "Ravenote will recognize you when you speak {{language}} in meetings.",
+    "released": "The recordings on this device have been released.",
+    "finish": "Done"
+  },
+  "profile": {
+    "description": "How you appear to teammates and friends.",
+    "upload": "Upload photo",
+    "avatarHint": "PNG, JPEG or WebP, up to 4 MB.",
+    "avatarType": "Please choose a PNG, JPEG or WebP image.",
+    "avatarSize": "That image is larger than 4 MB."
+  },
+  "general": {
+    "description": "Appearance, languages and time.",
+    "aiLanguage": "AI content language",
+    "aiLanguageHint": "Language of suggestions, summaries and reviews.",
+    "aiAuto": "Same as the meeting (translation target, else interface)",
+    "translateDefault": "Live translation by default",
+    "translateDefaultHint": "Pre-selected when you start a new meeting.",
+    "tzAuto": "Automatic ({{zone}})"
+  },
+  "meetingPrefs": {
+    "liveTitle": "During meetings",
+    "liveBody": "Live suggestion cards from your agent. Changes apply right away, even mid-meeting.",
+    "suggestions": "Show live suggestions",
+    "frequency": "How often",
+    "freq_restrained": "Restrained",
+    "freq_moderate": "Moderate",
+    "freq_proactive": "Proactive",
+    "freqHint_restrained": "Only when it really matters",
+    "freqHint_moderate": "A steady, balanced pace",
+    "freqHint_proactive": "Frequent nudges and ideas",
+    "afterTitle": "After meetings",
+    "afterBody": "What Ravenote writes automatically when a meeting ends. You can always generate it later from the report.",
+    "autoSummary": "Write the summary automatically",
+    "autoReview": "Write the review automatically"
+  },
+  "recognition": {
+    "voiceprints": "Voiceprints",
+    "add": "Add",
+    "enrolledCount": "{{n}} enrolled",
+    "enrolledOn": "Recorded {{date}} · {{seconds}}s of speech"
+  },
+  "security": {
+    "methods": "Sign-in methods",
+    "methodsBody": "Ways you can sign in to this account.",
+    "emailCode": "Email code",
+    "connected": "Connected",
+    "connect": "Connect",
+    "googleNotLinked": "Not linked",
+    "googleUnavailable": "Not set up on this server",
+    "sessions": "Active sessions",
+    "sessionsBody": "Devices currently signed in to your account.",
+    "current": "This device",
+    "lastSeen": "last active {{date}}",
+    "signOutOthers": "Sign out other devices",
+    "signedOutOthers": "Signed out other devices",
+    "signedOut": "Signed out"
   }
 }

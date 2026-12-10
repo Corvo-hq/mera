@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { CalendarDays, Plus, Video, Mic, Link2 } from "lucide-react";
+import { CalendarDays, Video, Mic, Link2 } from "lucide-react";
 import type { CalendarEventDTO, MeetingSummaryDTO } from "@ravenote/shared";
 import { api, errMsg } from "../lib/api";
 import { useMe } from "../lib/auth";
@@ -9,6 +9,7 @@ import { useAsync } from "../lib/useAsync";
 import { Button, Empty, ErrorBox, PageLoader, Badge } from "../components/ui";
 import { MeetingList } from "../components/MeetingList";
 import { fmtDay, fmtTime } from "../lib/format";
+import { Composer } from "../components/Composer";
 
 export interface MeetingPrefill {
   title?: string;
@@ -31,6 +32,7 @@ export function HomePage() {
   const { t, i18n } = useTranslation();
   const me = useMe();
   const nav = useNavigate();
+  const [params] = useSearchParams();
   const recents = useAsync(() => api.get<MeetingSummaryDTO[]>("/api/meetings?limit=10"));
   const [google, setGoogle] = useState<{ configured: boolean; connected: boolean } | null>(null);
   const [events, setEvents] = useState<CalendarEventDTO[] | null>(null);
@@ -51,18 +53,14 @@ export function HomePage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-8 p-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t(`home.greet_${greet}`, { name: me.user.name || me.user.username })}</h1>
-          <p className="muted text-sm">{t("home.subtitle")}</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="secondary" onClick={() => nav("/meetings/new", { state: { captureSource: "mic" } satisfies MeetingPrefill })}>
-            <Mic className="size-4" /> {t("home.inPerson")}
-          </Button>
-          <Button variant="accent" onClick={() => nav("/meetings/new")}>
-            <Plus className="size-4" /> {t("nav.newMeeting")}
-          </Button>
+      <div className="mx-auto max-w-3xl space-y-3 pt-6">
+        <h1 className="text-center text-2xl font-semibold tracking-tight">{t(`home.greet_${greet}`, { name: me.user.name || me.user.username })}</h1>
+        <p className="muted text-center text-sm">{t("home.subtitle")}</p>
+        <Composer projectId={params.get("project")} autoFocus={params.has("compose") || params.has("project")} />
+        <div className="flex justify-center">
+          <button className="muted inline-flex items-center gap-1 text-xs hover:underline" onClick={() => nav("/meetings/new", { state: { captureSource: "mic" } satisfies MeetingPrefill })}>
+            <Mic className="size-3.5" /> {t("home.inPerson")}
+          </button>
         </div>
       </div>
 
@@ -70,7 +68,7 @@ export function HomePage() {
         <div className="surface flex flex-wrap items-center gap-3 border-amber/50 p-4 text-sm">
           <Mic className="size-4 text-amber" />
           <span className="flex-1">{t("home.noVoiceprint")}</span>
-          <Link to="/settings/voiceprint" className="font-medium underline">
+          <Link to="/settings/recognition" className="font-medium underline">
             {t("home.enrollNow")}
           </Link>
         </div>

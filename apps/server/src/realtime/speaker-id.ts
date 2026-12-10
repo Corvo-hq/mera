@@ -9,9 +9,12 @@ import { matchVoice, type EnrolledVoice } from "../voice/matching";
 export function loadEnrolled(userIds: string[], embedderId: string): EnrolledVoice[] {
   const out: EnrolledVoice[] = [];
   for (const id of [...new Set(userIds)]) {
-    const r = db().get("SELECT v.embedding_enc, v.provider, u.name FROM voiceprints v JOIN users u ON u.id = v.user_id WHERE v.user_id = ?", id);
-    if (!r?.embedding_enc || r.provider !== embedderId) continue;
-    out.push({ userId: id, name: r.name, embedding: j.parse<number[]>(decrypt(r.embedding_enc), []) });
+    // a person may have several voiceprints (e.g. one per language); each is matched, best score wins
+    const rows = db().all("SELECT v.embedding_enc, v.provider, u.name FROM voiceprints v JOIN users u ON u.id = v.user_id WHERE v.user_id = ?", id);
+    for (const r of rows) {
+      if (!r.embedding_enc || r.provider !== embedderId) continue;
+      out.push({ userId: id, name: r.name, embedding: j.parse<number[]>(decrypt(r.embedding_enc), []) });
+    }
   }
   return out;
 }

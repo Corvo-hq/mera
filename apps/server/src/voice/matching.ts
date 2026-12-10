@@ -42,9 +42,14 @@ export interface MatchResult {
  * `margin` guards against two similar voices both scoring just over the threshold.
  */
 export function matchVoice(embedding: number[], enrolled: EnrolledVoice[], threshold: number, margin = 0.05): MatchResult | null {
-  const scored = enrolled
-    .map((e) => ({ userId: e.userId, name: e.name, score: cosine(embedding, e.embedding) }))
-    .sort((x, y) => y.score - x.score);
+  // best score per person (someone may have several voiceprints), so the margin compares different people
+  const perUser = new Map<string, MatchResult>();
+  for (const e of enrolled) {
+    const score = cosine(embedding, e.embedding);
+    const cur = perUser.get(e.userId);
+    if (!cur || score > cur.score) perUser.set(e.userId, { userId: e.userId, name: e.name, score });
+  }
+  const scored = [...perUser.values()].sort((x, y) => y.score - x.score);
   const best = scored[0];
   if (!best || best.score < threshold) return null;
   const second = scored[1];

@@ -1,22 +1,37 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import type { FriendDTO, InviteDTO, MemberDTO, VoiceprintDTO } from "@ravenote/shared";
-import { ENROLL_PASSAGES } from "@ravenote/shared";
+import type { FriendDTO, InviteDTO, MemberDTO, SessionDTO, SignInMethodsDTO, VoiceprintDTO } from "@ravenote/shared";
+import { ENROLL_PASSAGES, REFERRAL_SOURCES } from "@ravenote/shared";
 import { auth, endSession, HttpError, requireAuth, requireRole, startEmailLogin, startSession, verifyEmailCode } from "../auth";
 import { db, j } from "../db";
 import { encrypt, newId } from "../crypto";
-import { meDTO } from "../dto";
+import { meDTO, userPrefs } from "../dto";
 import { isConfigured } from "../providers/registry";
 import { liveEmbedder, pyannoteClient } from "../voice";
 import { bufferToInt16, concatInt16, rms, voicedOnly, SAMPLE_RATE } from "../voice/audio";
 import { averageEmbeddings } from "../voice/matching";
 import { body, type Params } from "./util";
 
-function voiceprintDTO(userId: string): VoiceprintDTO | null {
-  const r = db().get("SELECT * FROM voiceprints WHERE user_id = ?", userId);
-  if (!r) return null;
-  return { id: r.id, provider: r.provider, dims: r.dims, sampleSeconds: r.sample_seconds, createdAt: r.created_at, hasPyannote: !!r.pyannote_enc };
+const MAX_VOICEPRINTS = 5;
+
+function voiceprintRowDTO(r: Record<string, any>): VoiceprintDTO {
+  return { id: r.id, language: r.language ?? "zh-TW", provider: r.provider, dims: r.dims, sampleSeconds: r.sample_seconds, createdAt: r.created_at, hasPyannote: !!r.pyannote_enc };
 }
+
+function voiceprintsOf(userId: string): VoiceprintDTO[] {
+  return db().all("SELECT * FROM voiceprints WHERE user_id = ? ORDER BY created_at DESC", userId).map(voiceprintRowDTO);
+}
+
+const PrefsInput = z
+  .object({
+    aiLanguage: z.enum(["auto", "zh-TW", "en"]),
+    defaultTranslateTo: z.enum(["zh-TW", "en"]).nullable(),
+    suggestions: z.boolean(),
+    suggestionFrequency: z.enum(["restrained", "moderate", "proactive"]),
+    autoSummary: z.boolean(),
+    autoReview: z.boolean(),
+  })
+  .partial();
 
 export async function accountRoutes(app: FastifyInstance) {
   // ---------------- auth ----------------
@@ -34,7 +49,7 @@ export async function accountRoutes(app: FastifyInstance) {
   app.post("/api/auth/email/verify", async (req, reply) => {
     const { email, code } = body(z.object({ email: z.string().email(), code: z.string().min(4) }), req.body);
     const user = verifyEmailCode(email, code);
-    startSession(reply, user.id);
+    startSession(reply, user.id, req);
     const m = db().get("SELECT workspace_id, role FROM workspace_members WHERE user_id = ? ORDER BY created_at LIMIT 1", user.id)!;
     return meDTO({ user, workspaceId: m.workspace_id, role: m.role });
   });
@@ -61,18 +76,42 @@ export async function accountRoutes(app: FastifyInstance) {
           timezone: z.string().max(64).optional(),
           defaultAgentId: z.string().nullable().optional(),
           onboarded: z.boolean().optional(),
+          jobTitle: z.string().max(80).optional(),
+          referralSource: z.enum(REFERRAL_SOURCES).nullable().optional(),
+          // small, client-resized image as a data URL (the browser downsizes uploads to 256 px)
+          avatarUrl: z
+            .string()
+            .max(700_000)
+            .regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/)
+            .nullable()
+            .optional(),
+          prefs: PrefsInput.optional(),
         }),
         req.body,
       );
       if (p.username && db().get("SELECT 1 FROM users WHERE username = ? AND id != ?", p.username, a.user.id)) throw new HttpError(409, "Username is taken", "username_taken");
       const sets: string[] = [];
       const vals: any[] = [];
-      const map: Record<string, string> = { name: "name", username: "username", locale: "locale", theme: "theme", timezone: "timezone", defaultAgentId: "default_agent_id" };
+      const map: Record<string, string> = {
+        name: "name",
+        username: "username",
+        locale: "locale",
+        theme: "theme",
+        timezone: "timezone",
+        defaultAgentId: "default_agent_id",
+        jobTitle: "job_title",
+        referralSource: "referral_source",
+        avatarUrl: "avatar_url",
+      };
       for (const [k, col] of Object.entries(map))
         if ((p as any)[k] !== undefined) {
           sets.push(`${col} = ?`);
           vals.push((p as any)[k]);
         }
+      if (p.prefs) {
+        sets.push("prefs_json = ?");
+        vals.push(JSON.stringify({ ...userPrefs(a.user), ...p.prefs }));
+      }
       if (p.onboarded !== undefined) sets.push(p.onboarded ? "onboarded_at = COALESCE(onboarded_at, datetime('now'))" : "onboarded_at = NULL");
       if (sets.length) db().run(`UPDATE users SET ${sets.join(", ")} WHERE id = ?`, ...vals, a.user.id);
       a.user = db().get("SELECT * FROM users WHERE id = ?", a.user.id)!;
@@ -94,12 +133,30 @@ export async function accountRoutes(app: FastifyInstance) {
     });
 
     // ---------------- voiceprint ----------------
-    r.get("/api/voiceprints", async (req) => ({ voiceprint: voiceprintDTO(auth(req).user.id) }));
+    r.get("/api/voiceprints", async (req) => {
+      const list = voiceprintsOf(auth(req).user.id);
+      return { voiceprints: list, voiceprint: list[0] ?? null, max: MAX_VOICEPRINTS };
+    });
     r.get("/api/voiceprints/passages", async () => ENROLL_PASSAGES);
 
     r.post("/api/voiceprints/enroll", { bodyLimit: 20 * 1024 * 1024 }, async (req) => {
       const a = auth(req);
-      const p = body(z.object({ consent: z.literal(true), sampleRate: z.literal(16000).default(16000), samples: z.array(z.string()).min(1).max(5) }), req.body);
+      const p = body(
+        z.object({
+          consent: z.literal(true),
+          sampleRate: z.literal(16000).default(16000),
+          samples: z.array(z.string()).min(1).max(5),
+          language: z.enum(["zh-TW", "en"]).optional(),
+          /** replace this voiceprint instead of adding another */
+          replaceId: z.string().optional(),
+        }),
+        req.body,
+      );
+      const language = p.language ?? a.user.locale ?? "zh-TW";
+      // one voiceprint per language: recording a language again replaces that one
+      if (!p.replaceId) p.replaceId = db().get("SELECT id FROM voiceprints WHERE user_id = ? AND language = ?", a.user.id, language)?.id;
+      const count = db().get("SELECT COUNT(*) n FROM voiceprints WHERE user_id = ?", a.user.id)!.n;
+      if (!p.replaceId && count >= MAX_VOICEPRINTS) throw new HttpError(400, `You can keep up to ${MAX_VOICEPRINTS} voiceprints. Delete one first.`, "too_many");
       const clips = p.samples.map((b64) => bufferToInt16(Buffer.from(b64, "base64")));
       const voiced = clips.map((c) => voicedOnly(c));
       const seconds = voiced.reduce((n, c) => n + c.length, 0) / SAMPLE_RATE;
@@ -114,25 +171,59 @@ export async function accountRoutes(app: FastifyInstance) {
       let pyannote: string | null = null;
       if (py) pyannote = await py.voiceprint(concatInt16(voiced));
       // The voice sample itself is discarded here: only the vector (and the pyannote voiceprint string) is stored.
+      if (p.replaceId) db().run("DELETE FROM voiceprints WHERE id = ? AND user_id = ?", p.replaceId, a.user.id);
+      const vpId = newId("vp_");
       db().run(
-        `INSERT INTO voiceprints (id, user_id, provider, embedding_enc, dims, pyannote_enc, sample_seconds, consent_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))
-         ON CONFLICT(user_id) DO UPDATE SET provider = excluded.provider, embedding_enc = excluded.embedding_enc, dims = excluded.dims,
-           pyannote_enc = excluded.pyannote_enc, sample_seconds = excluded.sample_seconds, consent_at = excluded.consent_at, created_at = datetime('now')`,
-        newId("vp_"),
+        `INSERT INTO voiceprints (id, user_id, language, provider, embedding_enc, dims, pyannote_enc, sample_seconds, consent_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
+        vpId,
         a.user.id,
+        language,
         embedder?.id ?? "pyannote",
         embedding.length ? encrypt(j.str(embedding)) : null,
         embedding.length,
         pyannote ? encrypt(pyannote) : null,
         Math.round(seconds * 10) / 10,
       );
-      return { voiceprint: voiceprintDTO(a.user.id) };
+      return { voiceprint: voiceprintRowDTO(db().get("SELECT * FROM voiceprints WHERE id = ?", vpId)!) };
     });
 
     r.delete("/api/voiceprints", async (req) => {
       db().run("DELETE FROM voiceprints WHERE user_id = ?", auth(req).user.id);
       return { ok: true };
+    });
+
+    r.delete<Params>("/api/voiceprints/:id", async (req) => {
+      const res = db().run("DELETE FROM voiceprints WHERE id = ? AND user_id = ?", req.params.id, auth(req).user.id);
+      if (!res.changes) throw new HttpError(404, "Voiceprint not found");
+      return { ok: true };
+    });
+
+    // ---------------- account & security ----------------
+    r.get("/api/auth/methods", async (req): Promise<SignInMethodsDTO> => {
+      const a = auth(req);
+      const g = db().get("SELECT email FROM google_tokens WHERE user_id = ?", a.user.id);
+      return { email: a.user.email, google: { available: isConfigured(a.workspaceId, "google"), connectedEmail: g ? (g.email ?? a.user.email) : null } };
+    });
+
+    r.get("/api/sessions", async (req): Promise<SessionDTO[]> => {
+      const a = auth(req);
+      return db()
+        .all("SELECT * FROM sessions WHERE user_id = ? AND expires_at > datetime('now') ORDER BY COALESCE(last_seen_at, created_at) DESC", a.user.id)
+        .map((s) => ({ id: s.id, userAgent: s.user_agent ?? "", ip: s.ip ?? "", createdAt: s.created_at, lastSeenAt: s.last_seen_at, current: s.id === a.sessionId }));
+    });
+
+    r.delete<Params>("/api/sessions/:id", async (req) => {
+      const a = auth(req);
+      if (req.params.id === a.sessionId) throw new HttpError(400, "Use sign out to end the current session");
+      db().run("DELETE FROM sessions WHERE id = ? AND user_id = ?", req.params.id, a.user.id);
+      return { ok: true };
+    });
+
+    r.post("/api/sessions/revoke-others", async (req) => {
+      const a = auth(req);
+      const res = db().run("DELETE FROM sessions WHERE user_id = ? AND id != ?", a.user.id, a.sessionId ?? "");
+      return { ok: true, revoked: Number(res.changes) };
     });
 
     // ---------------- workspace & RBAC ----------------

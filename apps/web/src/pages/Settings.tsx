@@ -1,35 +1,39 @@
-import { useNavigate, useParams } from "react-router";
+import { Navigate, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { User, Fingerprint, Users, UserPlus, Bot, BookA, KeyRound, Plug, Gauge, AlertOctagon } from "lucide-react";
+import { UserRound, SlidersHorizontal, CalendarClock, Fingerprint, Users, Bot, KeyRound, Plug, Gauge, ShieldCheck } from "lucide-react";
 import { cx } from "../lib/format";
+import { ProfileSettings } from "./settings/Profile";
 import { GeneralSettings } from "./settings/General";
-import { VoiceprintSettings } from "./settings/Voiceprint";
+import { MeetingSettings } from "./settings/Meetings";
+import { RecognitionSettings } from "./settings/Recognition";
 import { TeamSettings } from "./settings/Team";
-import { FriendsSettings } from "./settings/Friends";
 import { AgentsSettings } from "./settings/Agents";
-import { VocabularySettings } from "./settings/Vocabulary";
 import { ProvidersSettings } from "./settings/Providers";
 import { IntegrationsSettings } from "./settings/Integrations";
 import { UsageSettings } from "./settings/Usage";
 import { AccountSettings } from "./settings/Account";
 
 const TABS = [
-  { id: "general", icon: User, C: GeneralSettings },
-  { id: "voiceprint", icon: Fingerprint, C: VoiceprintSettings },
+  { id: "profile", icon: UserRound, C: ProfileSettings },
+  { id: "general", icon: SlidersHorizontal, C: GeneralSettings },
+  { id: "meetings", icon: CalendarClock, C: MeetingSettings },
+  { id: "recognition", icon: Fingerprint, C: RecognitionSettings },
   { id: "team", icon: Users, C: TeamSettings },
-  { id: "friends", icon: UserPlus, C: FriendsSettings },
   { id: "agents", icon: Bot, C: AgentsSettings },
-  { id: "vocabulary", icon: BookA, C: VocabularySettings },
   { id: "providers", icon: KeyRound, C: ProvidersSettings },
   { id: "integrations", icon: Plug, C: IntegrationsSettings },
   { id: "usage", icon: Gauge, C: UsageSettings },
-  { id: "account", icon: AlertOctagon, C: AccountSettings },
+  { id: "account", icon: ShieldCheck, C: AccountSettings },
 ] as const;
+/** old links keep working */
+const ALIASES: Record<string, string> = { voiceprint: "recognition", vocabulary: "recognition" };
 
 export function SettingsPage() {
   const { t } = useTranslation();
-  const { tab = "general" } = useParams();
+  const { tab: raw = "profile" } = useParams();
   const nav = useNavigate();
+  if (raw === "friends") return <Navigate to="/friends" replace />;
+  const tab = ALIASES[raw] ?? raw;
   const cur = TABS.find((x) => x.id === tab) ?? TABS[0];
   const C = cur.C;
   return (

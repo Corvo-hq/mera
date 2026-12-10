@@ -27,7 +27,10 @@
     "projects": "專案",
     "recents": "最近",
     "settings": "設定",
-    "signOut": "登出"
+    "signOut": "登出",
+    "friends": "好友",
+    "collapse": "收合側欄",
+    "expand": "展開側欄"
   },
   "theme": {
     "light": "淺色",
@@ -78,7 +81,22 @@
     "agentBody": "助手決定會議中你會收到哪種即時建議，每場會議都可以再更換。",
     "doneTitle": "設定完成",
     "doneBody": "開始一場會議，分享分頁或使用麥克風，其餘交給 Ravenote。",
-    "enter": "進入 Ravenote"
+    "enter": "進入 Ravenote",
+    "stepProfile": "個人資料",
+    "profileTitle": "介紹一下你自己",
+    "changeLater": "這些之後都可以在設定裡修改。",
+    "fullName": "姓名",
+    "jobTitle": "職稱",
+    "jobTitlePlaceholder": "例如：產品經理",
+    "referral": "你從哪裡知道 Ravenote？",
+    "referralPick": "請選擇（可略過）",
+    "referral_search": "搜尋引擎",
+    "referral_social": "社群媒體",
+    "referral_colleague": "朋友或同事",
+    "referral_community": "線上社群",
+    "referral_media": "部落格、影片或 Podcast",
+    "referral_event": "活動或研討會",
+    "referral_other": "其他"
   },
   "enroll": {
     "progress": "朗讀進度",
@@ -201,7 +219,14 @@
     "tabEnded": "分頁分享已停止，目前只錄製麥克風。",
     "noTabAudio": "沒有分享到分頁音訊。請選擇瀏覽器分頁並勾選「分享分頁音訊」。",
     "captureError": "無法開始收音：{{error}}",
-    "disconnected": "連線中斷。會議內容已保存，按「重新連線」即可繼續。"
+    "disconnected": "連線中斷。會議內容已保存，按「重新連線」即可繼續。",
+    "crumb": "即時",
+    "endTitle": "要結束這場會議嗎？",
+    "endBody": "錄音會完全停止，Ravenote 會依內容撰寫摘要與檢討。",
+    "endEmpty": "目前還沒有任何逐字稿，結束後不會有摘要可看。仍要結束嗎？",
+    "keepGoing": "繼續錄音",
+    "shareTab": "加入會議分頁音訊",
+    "shareTabHint": "把瀏覽器分頁（如 Google Meet）的聲音加入這次錄音"
   },
   "speakers": {
     "relabelTitle": "這是誰？",
@@ -211,7 +236,8 @@
     "name": "名字",
     "role": "角色（選填）",
     "clickToRelabel": "點擊以修正說話者",
-    "clickHint": "點擊說話者名稱即可修正錯誤標記。"
+    "clickHint": "點擊說話者名稱即可修正錯誤標記。",
+    "reassign": "改指派說話者"
   },
   "cards": {
     "question": "可以問",
@@ -255,7 +281,10 @@
     "noCards": "這場會議沒有出現建議卡。",
     "decisions": "決議",
     "actionItems": "行動項目",
-    "showSource": "查看出處"
+    "showSource": "查看出處",
+    "copy": "複製",
+    "download": "下載",
+    "include": "要包含"
   },
   "review": {
     "goalCount": "共 {{total}} 個目標：達成 {{achieved}}、部分達成 {{partial}}、未達成 {{missed}}。",
@@ -302,7 +331,8 @@
       "review": "檢討",
       "followups": "待辦",
       "stats": "發言分析",
-      "transcript": "逐字稿"
+      "transcript": "逐字稿",
+      "cards": "即時建議"
     },
     "create": "建立並複製連結",
     "created": "已建立並複製連結",
@@ -312,7 +342,12 @@
     "revoked": "已撤銷",
     "warning": "撤銷後連結會失效，但無法收回別人已另存的內容。",
     "readOnly": "唯讀分享報告",
-    "unavailable": "無法開啟此報告：{{error}}"
+    "unavailable": "無法開啟此報告：{{error}}",
+    "expires": "連結有效期",
+    "days": "{{n}} 天",
+    "never": "永不過期",
+    "expiresOn": "{{date}} 到期",
+    "snapshotNote": "連結內容是建立當下的固定版本（含助手與專案名稱）；之後重新產生報告也不會改變它。"
   },
   "projects": {
     "subtitle": "把相關的會議歸在一起，並提供共用的參考資料。",
@@ -338,7 +373,12 @@
     "tokens": "約 {{n}} tokens",
     "noMeetings": "此專案還沒有會議。",
     "delete": "刪除專案",
-    "confirmDelete": "確定刪除專案？會議會保留，但不再歸類於此專案。"
+    "confirmDelete": "確定刪除專案？會議會保留，但不再歸類於此專案。",
+    "moveHere": "移入會議",
+    "moveTitle": "把會議移入「{{name}}」",
+    "moveN": "移入 {{n}} 場",
+    "moved": "已移入 {{n}} 場會議",
+    "nothingToMove": "你能看到的會議都已在這個專案裡。"
   },
   "settings": {
     "tabs": {
@@ -351,7 +391,10 @@
       "providers": "服務供應商 (BYOK)",
       "integrations": "整合",
       "usage": "使用量",
-      "account": "帳號"
+      "account": "帳號與安全",
+      "profile": "個人資料",
+      "meetings": "會議",
+      "recognition": "辨識"
     },
     "profile": "個人資料",
     "name": "顯示名稱",
@@ -405,7 +448,16 @@
     "decline": "拒絕",
     "pending": "等待回覆",
     "remove": "解除好友",
-    "confirmRemove": "確定解除好友？之後的會議將不再辨識對方。"
+    "confirmRemove": "確定解除好友？之後的會議將不再辨識對方。",
+    "shareTitle": "你的個人連結",
+    "shareBody": "把連結傳給對方，或讓對方掃 QR code，就能加你為好友。",
+    "copyLink": "複製連結",
+    "showQr": "QR code",
+    "qrTitle": "掃描加我好友",
+    "qrHint": "掃描後會開啟 Ravenote 並自動帶入你的帳號。",
+    "addTitle": "新增好友",
+    "invitedBy": "@{{username}} 分享了連結給你，按下方按鈕送出邀請。",
+    "unfriendNote": "移除好友後，從下一次開始或繼續錄音起，就不再辨識對方的聲音。"
   },
   "agents": {
     "description": "AI 助手決定會議中出現哪些建議卡，以及報告的撰寫方式。內建助手適用大多數會議，特殊需求可以自訂。",
@@ -562,5 +614,113 @@
     "dangerDescription": "刪除你的個人資料、聲紋、你擁有的會議、報告與權杖。",
     "typeEmail": "請輸入 {{email}} 以確認。",
     "delete": "刪除我的帳號"
+  },
+  "search": {
+    "button": "搜尋",
+    "title": "搜尋",
+    "placeholder": "搜尋會議、說過的話、專案…",
+    "none": "找不到相符的內容。"
+  },
+  "composer": {
+    "placeholder": "這場會議要達成什麼？有誰參加、有什麼背景要讓 Ravenote 知道…",
+    "agent": "助手",
+    "manageAgents": "管理助手…",
+    "translateOff": "不翻譯",
+    "translateTo": "翻譯 → {{lang}}",
+    "advanced": "更多選項",
+    "advancedHint": "標題、語言、收音來源、與會者與角色",
+    "start": "建立並開啟會議"
+  },
+  "vpflow": {
+    "exit": "離開",
+    "stepLanguage": "語言",
+    "stepBuild": "建立",
+    "passageN": "第 {{n}} 段",
+    "languageTitle": "你要用哪種語言朗讀？",
+    "languageBody": "請選你開會最常說的語言，之後還能再加錄其他語言。",
+    "languageHint_zh": "三段繁體中文短文",
+    "languageHint_en": "三段英文短文",
+    "consentLine": "繼續即表示你同意 Ravenote 將這些錄音轉成聲紋，只用來在會議中標示你說的話。",
+    "beforeLink": "錄音前須知",
+    "beforeTitle": "錄音前須知",
+    "before_1": "找個安靜的地方，麥克風保持在平常說話的距離。",
+    "before_2": "用平常的速度念即可，字會隨著 Ravenote 聽到而亮起。",
+    "before_3": "只保存數值化的聲紋，錄音本身在建立完成後立即丟棄。",
+    "before_4": "你隨時可以在「設定 → 辨識」刪除或重新錄製聲紋。",
+    "gotIt": "了解",
+    "agree": "同意並繼續",
+    "skip": "先略過",
+    "passageHint": "點麥克風，大聲念出第 {{n}} 段。",
+    "record": "開始朗讀",
+    "pause": "暫停",
+    "restart": "重新開始",
+    "tapToStart": "點一下開始",
+    "paused": "已暫停，點一下繼續",
+    "recorded": "已錄好",
+    "listening": "聆聽中 · 已收到 {{seconds}} 秒語音",
+    "quietHint": "請從還是淡色的字繼續念；如果已經念完，按「念完了」。",
+    "doneReading": "念完了",
+    "tooShort": "這段至少需要 {{seconds}} 秒的語音，請繼續念。",
+    "buildTitle": "建立你的聲紋",
+    "buildBody": "三段都錄好了，Ravenote 會把它們轉成你的聲紋。",
+    "build": "建立聲紋",
+    "doneTitle": "聲紋已建立",
+    "doneBody": "之後在會議中說{{language}}時，Ravenote 就認得你。",
+    "released": "這台裝置上的錄音已釋放。",
+    "finish": "完成"
+  },
+  "profile": {
+    "description": "你在同事與好友眼中的樣子。",
+    "upload": "上傳照片",
+    "avatarHint": "PNG、JPEG 或 WebP，最大 4 MB。",
+    "avatarType": "請選擇 PNG、JPEG 或 WebP 圖片。",
+    "avatarSize": "圖片超過 4 MB。"
+  },
+  "general": {
+    "description": "外觀、語言與時間。",
+    "aiLanguage": "AI 內容語言",
+    "aiLanguageHint": "即時建議、摘要與檢討使用的語言。",
+    "aiAuto": "跟隨會議（有翻譯時用翻譯語言，否則用介面語言）",
+    "translateDefault": "預設即時翻譯",
+    "translateDefaultHint": "開新會議時預先選好的翻譯語言。",
+    "tzAuto": "自動（{{zone}}）"
+  },
+  "meetingPrefs": {
+    "liveTitle": "會議進行中",
+    "liveBody": "助手的即時建議卡。修改會立即生效，會議中也一樣。",
+    "suggestions": "顯示即時建議",
+    "frequency": "出現頻率",
+    "freq_restrained": "克制",
+    "freq_moderate": "適中",
+    "freq_proactive": "積極",
+    "freqHint_restrained": "只在真的重要時出現",
+    "freqHint_moderate": "穩定、平衡的節奏",
+    "freqHint_proactive": "頻繁提醒與點子",
+    "afterTitle": "會議結束後",
+    "afterBody": "會議結束時 Ravenote 自動撰寫的內容；沒勾選的之後也能在報告頁手動產生。",
+    "autoSummary": "自動撰寫摘要",
+    "autoReview": "自動撰寫檢討"
+  },
+  "recognition": {
+    "voiceprints": "聲紋",
+    "add": "新增",
+    "enrolledCount": "已錄 {{n}} 組",
+    "enrolledOn": "錄製於 {{date}} · {{seconds}} 秒語音"
+  },
+  "security": {
+    "methods": "登入方式",
+    "methodsBody": "可以登入此帳號的方式。",
+    "emailCode": "Email 登入碼",
+    "connected": "已連結",
+    "connect": "連結",
+    "googleNotLinked": "尚未連結",
+    "googleUnavailable": "此伺服器未設定",
+    "sessions": "登入中的裝置",
+    "sessionsBody": "目前登入你帳號的裝置。",
+    "current": "目前裝置",
+    "lastSeen": "最後活動 {{date}}",
+    "signOutOthers": "登出其他裝置",
+    "signedOutOthers": "已登出其他裝置",
+    "signedOut": "已登出"
   }
 }

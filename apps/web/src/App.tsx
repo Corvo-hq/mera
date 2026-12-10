@@ -14,6 +14,8 @@ import { ProjectsPage } from "./pages/Projects";
 import { ProjectDetailPage } from "./pages/ProjectDetail";
 import { SettingsPage } from "./pages/Settings";
 import { MeetingsPage } from "./pages/Meetings";
+import { VoiceprintPage } from "./pages/VoiceprintPage";
+import { FriendsPage } from "./pages/Friends";
 
 function Protected() {
   const { me, loading } = useAuth();
@@ -22,6 +24,7 @@ function Protected() {
   if (!me) return <Navigate to={`/sign-in?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
   if (!me.user.onboarded && loc.pathname !== "/onboarding") return <Navigate to="/onboarding" replace />;
   if (loc.pathname === "/onboarding") return <OnboardingPage />;
+  if (loc.pathname === "/voiceprint") return <VoiceprintPage />;
   return <AppShell />;
 }
 
@@ -34,6 +37,7 @@ export function App() {
             <Route path="/sign-in" element={<SignInPage />} />
             <Route path="/share/:token" element={<SharePage />} />
             <Route path="/onboarding" element={<Protected />} />
+            <Route path="/voiceprint" element={<Protected />} />
             <Route element={<Protected />}>
               <Route index element={<HomePage />} />
               <Route path="meetings" element={<MeetingsPage />} />
@@ -44,6 +48,8 @@ export function App() {
               <Route path="projects/:id" element={<ProjectDetailPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="settings/:tab" element={<SettingsPage />} />
+              <Route path="friends" element={<FriendsPage />} />
+              <Route path="add/:username" element={<FriendsPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

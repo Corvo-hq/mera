@@ -68,8 +68,11 @@ export interface ReportDTO {
   error: string | null;
 }
 
-export type ShareSection = "summary" | "review" | "followups" | "stats" | "transcript";
-export const SHARE_SECTIONS: ShareSection[] = ["summary", "review", "followups", "stats", "transcript"];
+export type ShareSection = "summary" | "review" | "followups" | "stats" | "transcript" | "cards";
+export const SHARE_SECTIONS: ShareSection[] = ["summary", "review", "followups", "stats", "transcript", "cards"];
+/** share link lifetime in days; null = never expires */
+export const SHARE_EXPIRY_DAYS = [7, 30, 90, null] as const;
+export type ExportSection = "summary" | "review" | "transcript";
 
 export interface ShareLinkDTO {
   id: string;
@@ -78,4 +81,5 @@ export interface ShareLinkDTO {
   sections: ShareSection[];
   createdAt: string;
   revokedAt: string | null;
+  expiresAt: string | null;
 }

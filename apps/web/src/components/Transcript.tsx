@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { SegmentDTO, SpeakerAssignment } from "@ravenote/shared";
+import { ArrowUpDown } from "lucide-react";
 import { cx, fmtDuration } from "../lib/format";
 
 const PALETTE = ["#4F6D8F", "#8F5F4F", "#4F8F6D", "#7A4F8F", "#8F7F4F", "#4F858F", "#8F4F6A"];
@@ -46,26 +47,31 @@ export function Transcript({
       {groups.map((g) => {
         const sp = resolveSpeaker(g.seg0, speakers);
         const label = g.seg0.speakerLabel;
+        const self = sp.isSelf;
         return (
-          <div key={g.seg0.id} className="flex gap-3">
-            <div className="w-28 shrink-0 pt-0.5 text-right">
-              <button
-                disabled={!onSpeakerClick || !label}
-                onClick={() => label && onSpeakerClick?.(label)}
-                title={onSpeakerClick && label ? t("speakers.clickToRelabel") : undefined}
-                className={cx("max-w-full truncate rounded px-1.5 py-0.5 text-xs font-semibold", onSpeakerClick && label && "hover:bg-paper-2 dark:hover:bg-ink-3")}
-                style={{ color: sp.isSelf ? "#C9862A" : speakerColor(sp.key) }}
-              >
-                {sp.isSelf ? t("common.you") : sp.name}
-              </button>
-              {sp.role && <div className="muted truncate text-[10px]">{sp.role}</div>}
-              <div className="muted font-mono text-[10px]">{fmtDuration(g.seg0.startMs)}</div>
+          <div key={g.seg0.id} className={cx("flex flex-col", self ? "items-end" : "items-start")}>
+            <div className={cx("mb-1 flex items-center gap-1.5 px-1 text-xs", self && "flex-row-reverse")}>
+              <span className="font-semibold" style={{ color: self ? undefined : speakerColor(sp.key) }}>
+                {self ? t("common.you") : sp.name}
+              </span>
+              {sp.role && <span className="muted text-[10px]">· {sp.role}</span>}
+              {onSpeakerClick && label && (
+                <button onClick={() => onSpeakerClick(label)} title={t("speakers.reassign")} aria-label={t("speakers.reassign")} className="rounded p-0.5 opacity-50 hover:bg-paper-2 hover:opacity-100 dark:hover:bg-ink-3">
+                  <ArrowUpDown className="size-3" />
+                </button>
+              )}
+              <span className="muted font-mono text-[10px]">{fmtDuration(g.seg0.startMs)}</span>
             </div>
-            <div className={cx("min-w-0 flex-1 border-l-2 pl-3", sp.isSelf ? "border-amber" : "border-paper-3 dark:border-ink-3")}>
+            <div
+              className={cx(
+                "max-w-[85%] rounded-2xl px-3.5 py-2",
+                self ? "rounded-tr-md bg-ink text-paper dark:bg-paper dark:text-ink" : "rounded-tl-md bg-paper-2 dark:bg-ink-2",
+              )}
+            >
               {g.segs.map((s) => (
-                <div key={s.id} id={`seg-${s.id}`} className={cx("rounded px-1 py-0.5", highlight?.has(s.id) && "bg-amber/25")}>
-                  <p className={cx("leading-relaxed", !s.isFinal && "text-ink/45 dark:text-paper/45")}>{s.text}</p>
-                  {s.translation && <p className="muted text-sm leading-relaxed">↳ {s.translation}</p>}
+                <div key={s.id} id={`seg-${s.id}`} className={cx("rounded px-1 py-0.5", highlight?.has(s.id) && "bg-amber/30")}>
+                  <p className={cx("leading-relaxed", !s.isFinal && "opacity-50")}>{s.text}</p>
+                  {s.translation && <p className="text-sm leading-relaxed opacity-70">↳ {s.translation}</p>}
                 </div>
               ))}
             </div>

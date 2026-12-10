@@ -17,9 +17,17 @@ Errors: `{ "error": string, "code"?: string }` with 4xx/5xx.
 | DELETE | /api/me | delete account + data |
 
 ## Voiceprint
-| GET | /api/voiceprints | → `{voiceprint: VoiceprintDTO|null}` |
-| POST | /api/voiceprints/enroll | `{consent:true, sampleRate:16000, samples: string[] /* base64 PCM16LE mono */}` → `{voiceprint}` |
-| DELETE | /api/voiceprints | withdraw consent + delete |
+| GET | /api/voiceprints | → `{voiceprints: VoiceprintDTO[], voiceprint /* newest */, max: 5}` |
+| POST | /api/voiceprints/enroll | `{consent:true, sampleRate:16000, samples: string[] /* base64 PCM16LE mono */, language?: "zh-TW"|"en", replaceId?}` → `{voiceprint}`; one per language (re-recording a language replaces it) |
+| DELETE | /api/voiceprints/:id | delete one voiceprint |
+| DELETE | /api/voiceprints | withdraw consent + delete all |
+| WS | /ws/enroll?language= | reading guide: send `{"type":"passage","index":n}` then PCM16 frames; receives `{"type":"ready","mode":"asr"|"simulated"}` and `{"type":"heard","text"}` |
+| GET | /api/search?q= | → `SearchResultsDTO` (meetings by title/objective/transcript with snippet, projects by name) |
+| GET | /api/auth/methods | → `SignInMethodsDTO` |
+| GET | /api/sessions | → `SessionDTO[]` |
+| DELETE | /api/sessions/:id | sign out one other device |
+| POST | /api/sessions/revoke-others | sign out every other device |
+| PATCH | /api/me | also `jobTitle`, `referralSource`, `avatarUrl` (data URL ≤ ~500 KB or null), `prefs` (partial `UserPrefs`, merged) |
 
 ## Workspace (RBAC: owner/admin/member/viewer)
 | GET | /api/workspace/members | → `MemberDTO[]` |
@@ -60,10 +68,10 @@ Errors: `{ "error": string, "code"?: string }` with 4xx/5xx.
 | POST | /api/meetings/:id/report | `{focus?}` → `ReportDTO` (status "generating"; poll GET) |
 | POST | /api/meetings/:id/report/restore | `{versionId}` → `ReportDTO` |
 | PATCH | /api/followups/:id | `{done}` |
-| GET | /api/meetings/:id/export.md · /export.docx | file download |
-| GET/POST | /api/meetings/:id/shares | POST `{sections: ShareSection[]}` → `ShareLinkDTO` |
+| GET | /api/meetings/:id/export.md?sections=summary,review,transcript · /export.docx | file download |
+| GET/POST | /api/meetings/:id/shares | POST `{sections: ShareSection[] /* + "cards" */, expiresDays: 7\|30\|90\|null (default 30)}` → `ShareLinkDTO`; the shared content is frozen at creation |
 | DELETE | /api/shares/:id | revoke |
-| GET | /api/public/shares/:token | no auth → `{title, startedAt, durationMs, sections, summary?, review?, followups?, stats?, segments?}` |
+| GET | /api/public/shares/:token | no auth → `{title, startedAt, durationMs, sections, summary?, review?, followups?, stats?, segments?, cards?, agentName, projectName, snapshotAt}`; 404 after expiry |
 | POST | /api/meetings/:id/google/participants | import participant names from Google Meet REST API |
 
 ## Settings / BYOK

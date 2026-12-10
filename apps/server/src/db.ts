@@ -238,6 +238,48 @@ export class Db {
     this.raw = new DatabaseSync(path);
     this.raw.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
     this.raw.exec(SCHEMA);
+    this.migrate();
+  }
+
+  /** Additive, idempotent migrations for databases created by earlier versions. */
+  private migrate() {
+    const cols = (t: string) => new Set(this.all<{ name: string }>(`PRAGMA table_info(${t})`).map((c) => c.name));
+    const add = (t: string, col: string, def: string) => {
+      if (!cols(t).has(col)) this.raw.exec(`ALTER TABLE ${t} ADD COLUMN ${col} ${def}`);
+    };
+    add("users", "job_title", "TEXT NOT NULL DEFAULT ''");
+    add("users", "referral_source", "TEXT");
+    add("users", "prefs_json", "TEXT NOT NULL DEFAULT '{}'");
+    add("sessions", "user_agent", "TEXT NOT NULL DEFAULT ''");
+    add("sessions", "ip", "TEXT NOT NULL DEFAULT ''");
+    add("sessions", "last_seen_at", "TEXT");
+    add("share_links", "expires_at", "TEXT");
+    add("share_links", "snapshot_json", "TEXT");
+    // v0.1 allowed one voiceprint per person; now several (e.g. one per language)
+    const vp = this.get<{ sql: string }>("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'voiceprints'");
+    if (vp && /user_id TEXT NOT NULL UNIQUE/.test(vp.sql)) {
+      this.raw.exec("PRAGMA foreign_keys = OFF");
+      this.tx(() => {
+        this.raw.exec(`CREATE TABLE voiceprints_v2 (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          language TEXT NOT NULL DEFAULT 'zh-TW',
+          provider TEXT NOT NULL,
+          embedding_enc TEXT,
+          dims INTEGER NOT NULL DEFAULT 0,
+          pyannote_enc TEXT,
+          sample_seconds REAL NOT NULL DEFAULT 0,
+          consent_at TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        )`);
+        this.raw.exec(`INSERT INTO voiceprints_v2 (id, user_id, language, provider, embedding_enc, dims, pyannote_enc, sample_seconds, consent_at, created_at)
+          SELECT v.id, v.user_id, COALESCE((SELECT locale FROM users u WHERE u.id = v.user_id), 'zh-TW'), v.provider, v.embedding_enc, v.dims, v.pyannote_enc, v.sample_seconds, v.consent_at, v.created_at FROM voiceprints v`);
+        this.raw.exec("DROP TABLE voiceprints");
+        this.raw.exec("ALTER TABLE voiceprints_v2 RENAME TO voiceprints");
+        this.raw.exec("CREATE INDEX IF NOT EXISTS voiceprints_user ON voiceprints(user_id)");
+      });
+      this.raw.exec("PRAGMA foreign_keys = ON");
+    }
   }
   all<T = Row>(sql: string, ...params: SQLInputValue[]): T[] {
     return this.raw.prepare(sql).all(...params) as T[];

@@ -28,6 +28,54 @@ export interface UserDTO {
   onboarded: boolean;
   defaultAgentId: string | null;
   hasVoiceprint: boolean;
+  jobTitle: string;
+  prefs: UserPrefs;
+}
+
+/** Which language AI-written content (cards, summaries, reviews) uses. "auto" = the live-translation target when on, else the interface language. */
+export type AiLanguagePref = "auto" | Locale;
+export type SuggestionFrequency = "restrained" | "moderate" | "proactive";
+
+export interface UserPrefs {
+  aiLanguage: AiLanguagePref;
+  /** live translation target pre-selected for new meetings (null = off) */
+  defaultTranslateTo: Locale | null;
+  /** live suggestion cards; applies immediately to meetings in progress */
+  suggestions: boolean;
+  suggestionFrequency: SuggestionFrequency;
+  autoSummary: boolean;
+  autoReview: boolean;
+}
+
+export const DEFAULT_USER_PREFS: UserPrefs = {
+  aiLanguage: "auto",
+  defaultTranslateTo: null,
+  suggestions: true,
+  suggestionFrequency: "moderate",
+  autoSummary: true,
+  autoReview: true,
+};
+
+export const REFERRAL_SOURCES = ["search", "social", "colleague", "community", "media", "event", "other"] as const;
+export type ReferralSource = (typeof REFERRAL_SOURCES)[number];
+
+export interface SessionDTO {
+  id: string;
+  userAgent: string;
+  ip: string;
+  createdAt: string;
+  lastSeenAt: string | null;
+  current: boolean;
+}
+
+export interface SignInMethodsDTO {
+  email: string;
+  google: { available: boolean; connectedEmail: string | null };
+}
+
+export interface SearchResultsDTO {
+  meetings: { id: string; title: string; status: string; createdAt: string; snippet: string | null }[];
+  projects: { id: string; name: string }[];
 }
 
 export interface WorkspaceDTO {
@@ -225,6 +273,8 @@ export interface TestResultDTO {
 // ---------- Voiceprints ----------
 export interface VoiceprintDTO {
   id: string;
+  /** passage language used when recording (several voiceprints per person are allowed, e.g. one per language) */
+  language: Locale;
   provider: string;
   dims: number;
   sampleSeconds: number;

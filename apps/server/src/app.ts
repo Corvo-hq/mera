@@ -5,6 +5,7 @@ import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { config } from "./config";
 import { authFromToken, HttpError, SESSION_COOKIE } from "./auth";
+import { EnrollGuide } from "./realtime/enroll-guide";
 import { loadMeeting } from "./dto";
 import { seed } from "./seed";
 import { accountRoutes } from "./routes/account";
@@ -59,6 +60,19 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
         socket.send(JSON.stringify({ type: "error", message: (e as Error).message, fatal: true }));
         socket.close(4400, "error");
       }
+    });
+  });
+
+  // Voiceprint enrollment reading guide
+  app.register(async (r) => {
+    r.get<{ Querystring: { language?: string } }>("/ws/enroll", { websocket: true }, (socket, req) => {
+      const a = authFromToken(req.cookies?.[SESSION_COOKIE]);
+      if (!a) {
+        socket.send(JSON.stringify({ type: "error", message: "Not signed in" }));
+        return socket.close(4401, "unauthenticated");
+      }
+      const language = req.query.language === "en" ? "en" : "zh-TW";
+      new EnrollGuide(socket, a, language, { warn: (m) => req.log.warn(m) });
     });
   });
 

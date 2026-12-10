@@ -24,6 +24,8 @@ export interface AuthCtx {
   user: Row;
   workspaceId: string;
   role: WorkspaceRole;
+  /** sha256 of the session cookie (the sessions row id) */
+  sessionId?: string;
 }
 
 declare module "fastify" {
@@ -34,13 +36,15 @@ declare module "fastify" {
 
 export function authFromToken(token: string | undefined): AuthCtx | null {
   if (!token) return null;
-  const s = db().get("SELECT user_id FROM sessions WHERE id = ? AND expires_at > datetime('now')", sha256(token));
+  const sid = sha256(token);
+  const s = db().get("SELECT user_id, last_seen_at FROM sessions WHERE id = ? AND expires_at > datetime('now')", sid);
   if (!s) return null;
+  if (!s.last_seen_at || Date.parse(s.last_seen_at + "Z") < Date.now() - 5 * 60_000) db().run("UPDATE sessions SET last_seen_at = datetime('now') WHERE id = ?", sid);
   const user = db().get("SELECT * FROM users WHERE id = ?", s.user_id);
   if (!user) return null;
   const m = db().get("SELECT workspace_id, role FROM workspace_members WHERE user_id = ? ORDER BY created_at LIMIT 1", user.id);
   if (!m) return null;
-  return { user, workspaceId: m.workspace_id, role: m.role };
+  return { user, workspaceId: m.workspace_id, role: m.role, sessionId: sid };
 }
 
 export async function requireAuth(req: FastifyRequest) {
@@ -60,9 +64,16 @@ export function requireRole(req: FastifyRequest, min: WorkspaceRole) {
   return a;
 }
 
-export function startSession(reply: FastifyReply, userId: string) {
+export function startSession(reply: FastifyReply, userId: string, req?: FastifyRequest) {
   const token = newToken(32);
-  db().run("INSERT INTO sessions (id, user_id, expires_at) VALUES (?, ?, datetime('now', ?))", sha256(token), userId, `+${SESSION_DAYS} days`);
+  db().run(
+    "INSERT INTO sessions (id, user_id, expires_at, user_agent, ip, last_seen_at) VALUES (?, ?, datetime('now', ?), ?, ?, datetime('now'))",
+    sha256(token),
+    userId,
+    `+${SESSION_DAYS} days`,
+    String(req?.headers["user-agent"] ?? "").slice(0, 300),
+    req?.ip ?? "",
+  );
   reply.setCookie(SESSION_COOKIE, token, {
     path: "/",
     httpOnly: true,

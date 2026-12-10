@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import type { FollowupDTO, ReviewDoc, SegmentDTO, ShareSection, SpeakerStatDTO, SummaryDoc } from "@ravenote/shared";
+import type { CardDTO, FollowupDTO, ReviewDoc, SegmentDTO, ShareSection, SpeakerStatDTO, SummaryDoc } from "@ravenote/shared";
 import { api, errMsg } from "../lib/api";
 import { ErrorBox, PageLoader } from "../components/ui";
 import { Logo } from "../components/Logo";
@@ -19,6 +19,9 @@ interface PublicShare {
   followups?: FollowupDTO[];
   stats?: SpeakerStatDTO[];
   segments?: SegmentDTO[];
+  cards?: CardDTO[];
+  agentName?: string | null;
+  projectName?: string | null;
 }
 
 export function SharePage() {
@@ -50,6 +53,8 @@ export function SharePage() {
               <h1 className="text-2xl font-semibold">{data.summary?.title || data.title}</h1>
               <p className="muted text-sm">
                 {fmtDate(data.startedAt, i18n.language)} · {fmtDuration(data.durationMs)}
+                {data.projectName ? ` · ${data.projectName}` : ""}
+                {data.agentName ? ` · ${data.agentName}` : ""}
               </p>
             </div>
             {data.summary && (
@@ -80,6 +85,19 @@ export function SharePage() {
               <section>
                 <h2 className="mb-4 text-lg font-semibold">{t("share.sections.transcript")}</h2>
                 <Transcript segments={data.segments} speakers={[]} />
+              </section>
+            )}
+            {data.cards && data.cards.length > 0 && (
+              <section>
+                <h2 className="mb-4 text-lg font-semibold">{t("share.sections.cards")}</h2>
+                <ul className="space-y-2">
+                  {data.cards.map((c) => (
+                    <li key={c.id} className="surface p-3 text-sm">
+                      <div className="font-medium">{c.title}</div>
+                      <p className="muted">{c.body}</p>
+                    </li>
+                  ))}
+                </ul>
               </section>
             )}
           </>

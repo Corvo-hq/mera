@@ -10,7 +10,7 @@ import type {
 import { db, j, type Row } from "../db";
 import { newId } from "../crypto";
 import type { AuthCtx } from "../auth";
-import { cardDTO, fallbackSpeaker, speakerMap } from "../dto";
+import { aiLocale, cardDTO, fallbackSpeaker, speakerMap, userPrefs } from "../dto";
 import { getAsr } from "../asr";
 import type { AsrSession } from "../asr/types";
 import { getProviderConfig, getSettings } from "../providers/registry";
@@ -63,7 +63,7 @@ export class LiveMeeting {
     private readonly log: { info: (m: string) => void; warn: (m: string) => void },
   ) {
     this.settings = getSettings(meeting.workspace_id);
-    this.locale = (a.user.locale as Locale) ?? "zh-TW";
+    this.locale = aiLocale(db().get("SELECT * FROM users WHERE id = ?", meeting.owner_id) ?? a.user, meeting);
     this.seq = db().get("SELECT COALESCE(MAX(seq), 0) s FROM segments WHERE meeting_id = ?", meeting.id)!.s;
     this.offsetMs = meeting.duration_ms ?? 0;
     this.keepAudio = this.settings.postMeetingIdentify && this.settings.voiceprint === "pyannote";
@@ -286,9 +286,13 @@ export class LiveMeeting {
 
   private async maybeCards() {
     if (!this.settings.liveCards || this.cardsBusy) return;
+    // the owner's preferences are read each time, so turning suggestions off applies to a meeting in progress
+    const prefs = userPrefs(db().get("SELECT prefs_json FROM users WHERE id = ?", this.meeting.owner_id));
+    if (!prefs.suggestions) return;
     const llm = getLlm(this.meeting.workspace_id);
     // gap measured in meeting (audio) time, plus a wall-clock floor for real LLM calls
-    const minGapMs = llm.id === "mock" ? 8000 : 15000;
+    const gapS = { restrained: 30, moderate: 15, proactive: 8 }[prefs.suggestionFrequency];
+    const minGapMs = (llm.id === "mock" ? Math.min(gapS, 8) : gapS) * 1000;
     if (this.finalsSinceCards < 2 || this.elapsed() - this.lastCardsAt < minGapMs) return;
     if (llm.id !== "mock" && Date.now() - this.lastCardsWall < 5000) return;
     this.cardsBusy = true;
@@ -332,7 +336,9 @@ export class LiveMeeting {
     this.send({ type: "ended", meetingId: this.meeting.id });
     live.delete(this.meeting.id);
     // the report starts writing the moment the meeting ends
-    void generateReport(this.meeting.id, this.locale, null, this.a.user.id);
+    const prefs = userPrefs(db().get("SELECT prefs_json FROM users WHERE id = ?", this.meeting.owner_id));
+    if (prefs.autoSummary || prefs.autoReview)
+      void generateReport(this.meeting.id, this.locale, null, this.a.user.id, { summary: prefs.autoSummary, review: prefs.autoReview });
     this.ws.close(1000, "ended");
   }
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Pause, Play, Square, Radio, MonitorSpeaker, Mic, Target, Bot, Languages, Fingerprint, ExternalLink, ArrowDownToLine } from "lucide-react";
+import { Pause, Play, Square, Radio, MonitorSpeaker, Mic, Target, Bot, Languages, Fingerprint, ExternalLink, ArrowDownToLine, ChevronRight } from "lucide-react";
 import type {
   AgentDTO,
   CardDTO,
@@ -18,7 +18,7 @@ import { useMe } from "../lib/auth";
 import { useToast } from "../lib/toast";
 import { emit } from "../lib/data";
 import { startCapture, getSpeechRecognition, type CaptureHandle, type SpeechRecognitionLike, type CaptureMode } from "../audio/capture";
-import { Badge, Button, ErrorBox, LevelMeter, PageLoader } from "../components/ui";
+import { Badge, Button, ErrorBox, LevelMeter, Modal, PageLoader } from "../components/ui";
 import { Transcript, jumpToSegment, resolveSpeaker } from "../components/Transcript";
 import { CardIcon } from "../components/CardIcon";
 import { SpeakerDialog, type RelabelValue } from "../components/SpeakerDialog";
@@ -54,6 +54,8 @@ export function LiveMeetingPage() {
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [stopping, setStopping] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [hasTab, setHasTab] = useState(false);
   const [info, setInfo] = useState<{ asr: string; voiceprint: string; liveVoiceMatching: boolean } | null>(null);
   const [relabel, setRelabel] = useState<string | null>(null);
   const [follow, setFollow] = useState(true);
@@ -213,23 +215,45 @@ export function LiveMeetingPage() {
     rec.start();
   }
 
+  function openCapture(mode: CaptureMode) {
+    return startCapture({
+      mode,
+      onFrame: (pcm) => {
+        if (browserAsr) return;
+        const ws = wsRef.current;
+        if (ws && ws.readyState === WebSocket.OPEN) ws.send(pcm);
+      },
+      onLevel: setLevel,
+      onTabEnded: () => {
+        setHasTab(false);
+        toast(t("live.tabEnded"), "error");
+      },
+    });
+  }
+
+  /** Add the meeting tab's audio mid-meeting (e.g. a mic-only start that moved to a call). */
+  async function shareTab() {
+    try {
+      const next = await openCapture("tab+mic");
+      const prev = capRef.current;
+      capRef.current = next;
+      prev?.stop();
+      setHasTab(next.hasTab);
+      if (phase === "paused") next.setPaused(true);
+    } catch (e) {
+      toast(errMsg(e), "error");
+    }
+  }
+
   async function begin() {
     if (!meeting) return;
     setStarting(true);
     setError(null);
     try {
       const mode: CaptureMode = meeting.captureSource === "mic" ? "mic" : "tab+mic";
-      const cap = await startCapture({
-        mode,
-        onFrame: (pcm) => {
-          if (browserAsr) return;
-          const ws = wsRef.current;
-          if (ws && ws.readyState === WebSocket.OPEN) ws.send(pcm);
-        },
-        onLevel: setLevel,
-        onTabEnded: () => toast(t("live.tabEnded"), "error"),
-      });
+      const cap = await openCapture(mode);
       capRef.current = cap;
+      setHasTab(cap.hasTab);
 
       const proto = location.protocol === "https:" ? "wss:" : "ws:";
       const ws = new WebSocket(`${proto}//${location.host}/ws/meetings/${meeting.id}`);
@@ -312,6 +336,11 @@ export function LiveMeetingPage() {
     <div className="flex h-full flex-col">
       <header className="flex flex-wrap items-center gap-3 border-b border-paper-3 px-5 py-3 dark:border-ink-3">
         <div className="min-w-0 flex-1">
+          <nav aria-label="breadcrumb" className="muted flex items-center gap-1 text-xs">
+            {meeting.projectId ? <Link to={`/projects/${meeting.projectId}`} className="hover:underline">{meeting.projectName}</Link> : <Link to="/meetings" className="hover:underline">{t("nav.meetings")}</Link>}
+            <ChevronRight className="size-3" />
+            <span>{t("live.crumb")}</span>
+          </nav>
           <h1 className="truncate font-semibold">{meeting.title || t("meeting.untitled")}</h1>
           <div className="muted flex flex-wrap items-center gap-3 text-xs">
             <span className="flex items-center gap-1">
@@ -354,12 +383,34 @@ export function LiveMeetingPage() {
                 <Pause className="size-4" /> {t("live.pause")}
               </Button>
             )}
-            <Button variant="danger" onClick={stop} loading={stopping}>
+            {!hasTab && !browserAsr && (
+              <Button variant="secondary" onClick={shareTab} title={t("live.shareTabHint")}>
+                <MonitorSpeaker className="size-4" /> {t("live.shareTab")}
+              </Button>
+            )}
+            <Button variant="danger" onClick={() => setConfirmEnd(true)} loading={stopping}>
               <Square className="size-4" /> {t("live.stop")}
             </Button>
           </>
         )}
       </header>
+      <Modal open={confirmEnd} onClose={() => setConfirmEnd(false)} title={t("live.endTitle")}>
+        <p className="mb-5 text-sm">{segments.length ? t("live.endBody") : t("live.endEmpty")}</p>
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setConfirmEnd(false)}>
+            {t("live.keepGoing")}
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              setConfirmEnd(false);
+              void stop();
+            }}
+          >
+            <Square className="size-4" /> {t("live.stop")}
+          </Button>
+        </div>
+      </Modal>
 
       {error && (
         <div className="px-5 pt-3">

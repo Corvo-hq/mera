@@ -100,6 +100,29 @@ export async function translateLine(llm: Llm, text: string, target: Locale, cont
   return out.translation.trim();
 }
 
+/** Fallback title: the objective's first clause. */
+export function titleFromObjective(objective: string): string {
+  const first = objective.trim().split(/[，,。.;；:：\n]/)[0].trim();
+  if (first.length <= 40) return first;
+  // cut long Latin text at a word boundary instead of mid-word
+  const cut = first.slice(0, 40);
+  const space = cut.lastIndexOf(" ");
+  return (space > 15 ? cut.slice(0, space) : cut) + "…";
+}
+
+/** A short meeting name from the objective, written when the meeting is created. */
+export async function shortTitle(llm: Llm, objective: string, locale: Locale): Promise<string> {
+  if (llm.id === "mock" || !objective.trim()) return titleFromObjective(objective);
+  const out = await llm.json({
+    system: `Name a meeting in ${LANG_NAME[locale]} from its objective: at most 6 words (or 16 Chinese characters), no quotes, no trailing punctuation.`,
+    prompt: objective.slice(0, 2000),
+    schema: z.object({ title: z.string() }),
+    fast: true,
+    maxTokens: 400,
+  });
+  return out.title.trim().slice(0, 60) || titleFromObjective(objective);
+}
+
 export function needsTranslation(lang: string | null, text: string, target: Locale): boolean {
   const isZh = lang ? lang.startsWith("zh") || lang.startsWith("cmn") : /[一-鿿]/.test(text);
   return target === "zh-TW" ? !isZh : isZh;
@@ -215,7 +238,7 @@ function mockSummary(ctx: MeetingContext): SummaryDoc {
   const half = Math.ceil(lines.length / 2);
   const chunk = (ls: TranscriptLine[]) => ls.map((l) => ({ text: `${l.speaker}: ${l.text}`, segmentIds: [l.id] }));
   return {
-    title: ctx.title || (ctx.objective ? ctx.objective.split(/[，,。.;；\n]/)[0].slice(0, 40) : zh(L) ? "會議摘要" : "Meeting summary"),
+    title: ctx.title || (ctx.objective ? titleFromObjective(ctx.objective) : zh(L) ? "會議摘要" : "Meeting summary"),
     overview: zh(L)
       ? `本次會議共有 ${lines.length} 段發言，圍繞「${ctx.objective}」展開。`
       : `${lines.length} turns were captured, centred on "${ctx.objective}".`,

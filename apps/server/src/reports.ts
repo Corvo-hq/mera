@@ -104,7 +104,13 @@ export function reportDTO(meeting: Row, locale: string): ReportDTO {
 const running = new Set<string>();
 
 /** Generate summary + review (a new version; old ones stay in history). */
-export async function generateReport(meetingId: string, locale: Locale, focus: string | null, userId: string): Promise<void> {
+export async function generateReport(
+  meetingId: string,
+  locale: Locale,
+  focus: string | null,
+  userId: string,
+  parts: { summary: boolean; review: boolean } = { summary: true, review: true },
+): Promise<void> {
   if (running.has(meetingId)) return;
   running.add(meetingId);
   db().run("UPDATE meetings SET report_status = 'generating', report_error = NULL WHERE id = ?", meetingId);
@@ -115,14 +121,17 @@ export async function generateReport(meetingId: string, locale: Locale, focus: s
     if (!ctx.lines.length) throw new Error(locale === "zh-TW" ? "沒有逐字稿內容，無法產生報告" : "No transcript to summarize");
     const llm = getLlm(meeting.workspace_id);
     const cards = db().all("SELECT type, title FROM cards WHERE meeting_id = ?", meetingId).map((c) => `[${c.type}] ${c.title}`);
-    const [summary, rev] = await Promise.all([summarize(llm, ctx), review(llm, ctx, cards)]);
+    // the summary also titles the meeting and feeds follow-ups, so it always runs; the review is optional
+    const [summary, rev] = await Promise.all([summarize(llm, ctx), parts.review ? review(llm, ctx, cards) : Promise.resolve(null)]);
     const validIds = new Set(ctx.lines.map((l) => l.id));
     const clean = <T extends { segmentIds: string[] }>(x: T): T => ({ ...x, segmentIds: x.segmentIds.filter((id) => validIds.has(id)) });
     summary.sections = summary.sections.map((s) => ({ ...s, points: s.points.map(clean) }));
     summary.decisions = summary.decisions.map(clean);
     summary.actionItems = summary.actionItems.map(clean);
-    rev.goals = rev.goals.map(clean);
-    rev.keyMoments = rev.keyMoments.map(clean);
+    if (rev) {
+      rev.goals = rev.goals.map(clean);
+      rev.keyMoments = rev.keyMoments.map(clean);
+    }
 
     db().tx(() => {
       const v = (db().get("SELECT MAX(version) v FROM report_versions WHERE meeting_id = ?", meetingId)?.v ?? 0) + 1;
@@ -153,7 +162,7 @@ export async function generateReport(meetingId: string, locale: Locale, focus: s
       db().run("UPDATE meetings SET report_status = 'ready' WHERE id = ?", meetingId);
     });
     recordUsage(meeting.workspace_id, userId, meetingId, "summary", 1);
-    recordUsage(meeting.workspace_id, userId, meetingId, "review", 1);
+    if (rev) recordUsage(meeting.workspace_id, userId, meetingId, "review", 1);
   } catch (e) {
     db().run("UPDATE meetings SET report_status = 'failed', report_error = ? WHERE id = ?", (e as Error).message, meetingId);
   } finally {

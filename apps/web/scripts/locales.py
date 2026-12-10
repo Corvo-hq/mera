@@ -384,6 +384,139 @@ L = {
   },
 }
 
+# ---- v0.2 additions: composer, search, friends sharing, settings regroup, voiceprint flow ----
+ADD = {
+  "nav": {"friends": ("Friends", "好友"), "collapse": ("Collapse sidebar", "收合側欄"), "expand": ("Expand sidebar", "展開側欄")},
+  "search": {
+    "button": ("Search", "搜尋"), "title": ("Search", "搜尋"),
+    "placeholder": ("Search meetings, what was said, projects…", "搜尋會議、說過的話、專案…"),
+    "none": ("Nothing matches yet.", "找不到相符的內容。"),
+  },
+  "composer": {
+    "placeholder": ("What's this meeting for? Who's in it, and anything Ravenote should know…", "這場會議要達成什麼？有誰參加、有什麼背景要讓 Ravenote 知道…"),
+    "agent": ("Agent", "助手"), "manageAgents": ("Manage agents…", "管理助手…"),
+    "translateOff": ("No translation", "不翻譯"), "translateTo": ("Translate → {{lang}}", "翻譯 → {{lang}}"),
+    "advanced": ("More options", "更多選項"), "advancedHint": ("Title, language, audio source, participants and roles", "標題、語言、收音來源、與會者與角色"),
+    "start": ("Create and open the meeting", "建立並開啟會議"),
+  },
+  "live": {
+    "crumb": ("Live", "即時"),
+    "endTitle": ("End this meeting?", "要結束這場會議嗎？"),
+    "endBody": ("Recording stops for good, and Ravenote writes the summary and review from what was said.", "錄音會完全停止，Ravenote 會依內容撰寫摘要與檢討。"),
+    "endEmpty": ("Nothing has been transcribed yet, so there will be nothing to summarize. End anyway?", "目前還沒有任何逐字稿，結束後不會有摘要可看。仍要結束嗎？"),
+    "keepGoing": ("Keep recording", "繼續錄音"),
+    "shareTab": ("Share meeting tab", "加入會議分頁音訊"),
+    "shareTabHint": ("Add the audio of a browser tab (Google Meet, etc.) to this recording", "把瀏覽器分頁（如 Google Meet）的聲音加入這次錄音"),
+  },
+  "speakers": {"reassign": ("Reassign speaker", "改指派說話者")},
+  "report": {"copy": ("Copy", "複製"), "download": ("Download", "下載"), "include": ("Include", "要包含")},
+  "share": {
+    "sections": {"cards": ("Suggestions", "即時建議")},
+    "expires": ("Link expires after", "連結有效期"), "days": ("{{n}} days", "{{n}} 天"), "never": ("Never expires", "永不過期"),
+    "expiresOn": ("expires {{date}}", "{{date}} 到期"),
+    "snapshotNote": ("The link shows a frozen copy, including the agent and project name. Regenerating the report later will not change it.", "連結內容是建立當下的固定版本（含助手與專案名稱）；之後重新產生報告也不會改變它。"),
+  },
+  "projects": {
+    "moveHere": ("Move meetings here", "移入會議"), "moveTitle": ("Move meetings into {{name}}", "把會議移入「{{name}}」"),
+    "moveN": ("Move {{n}}", "移入 {{n}} 場"), "moved": ("Moved {{n}} meetings", "已移入 {{n}} 場會議"),
+    "nothingToMove": ("Every meeting you can see is already in this project.", "你能看到的會議都已在這個專案裡。"),
+  },
+  "friends": {
+    "shareTitle": ("Your profile link", "你的個人連結"),
+    "shareBody": ("Send this link or let someone scan the QR code to add you as a friend.", "把連結傳給對方，或讓對方掃 QR code，就能加你為好友。"),
+    "copyLink": ("Copy link", "複製連結"), "showQr": ("QR code", "QR code"), "qrTitle": ("Scan to add me", "掃描加我好友"),
+    "qrHint": ("Opens Ravenote with your username filled in.", "掃描後會開啟 Ravenote 並自動帶入你的帳號。"),
+    "addTitle": ("Add a friend", "新增好友"),
+    "invitedBy": ("@{{username}} shared their link with you. Send a request below.", "@{{username}} 分享了連結給你，按下方按鈕送出邀請。"),
+    "unfriendNote": ("Removing a friend stops recognizing their voice from the next time a recording starts or resumes.", "移除好友後，從下一次開始或繼續錄音起，就不再辨識對方的聲音。"),
+  },
+  "onboarding": {
+    "stepProfile": ("Profile", "個人資料"), "profileTitle": ("Tell us about you", "介紹一下你自己"),
+    "changeLater": ("You can change all of this later in Settings.", "這些之後都可以在設定裡修改。"),
+    "fullName": ("Full name", "姓名"), "jobTitle": ("Job title", "職稱"), "jobTitlePlaceholder": ("e.g. Product manager", "例如：產品經理"),
+    "referral": ("How did you find Ravenote?", "你從哪裡知道 Ravenote？"), "referralPick": ("Choose one (optional)", "請選擇（可略過）"),
+    "referral_search": ("Search engine", "搜尋引擎"), "referral_social": ("Social media", "社群媒體"), "referral_colleague": ("A friend or colleague", "朋友或同事"),
+    "referral_community": ("Online community", "線上社群"), "referral_media": ("Blog, video or podcast", "部落格、影片或 Podcast"),
+    "referral_event": ("Event or conference", "活動或研討會"), "referral_other": ("Somewhere else", "其他"),
+  },
+  "vpflow": {
+    "exit": ("Exit", "離開"), "stepLanguage": ("Language", "語言"), "stepBuild": ("Build", "建立"), "passageN": ("Passage {{n}}", "第 {{n}} 段"),
+    "languageTitle": ("Which language will you read in?", "你要用哪種語言朗讀？"),
+    "languageBody": ("Record in the language you speak most in meetings. You can add another language later.", "請選你開會最常說的語言，之後還能再加錄其他語言。"),
+    "languageHint_zh": ("Three short passages in Traditional Chinese", "三段繁體中文短文"), "languageHint_en": ("Three short passages in English", "三段英文短文"),
+    "consentLine": ("Continuing means you agree that Ravenote turns these recordings into a voiceprint used only to label your lines in meetings.", "繼續即表示你同意 Ravenote 將這些錄音轉成聲紋，只用來在會議中標示你說的話。"),
+    "beforeLink": ("Before you record", "錄音前須知"), "beforeTitle": ("Before you record", "錄音前須知"),
+    "before_1": ("Find a quiet spot and keep the microphone at a normal speaking distance.", "找個安靜的地方，麥克風保持在平常說話的距離。"),
+    "before_2": ("Read at your everyday pace; the words light up as Ravenote hears them.", "用平常的速度念即可，字會隨著 Ravenote 聽到而亮起。"),
+    "before_3": ("Only a numeric voiceprint is kept. The recordings themselves are discarded right after it is built.", "只保存數值化的聲紋，錄音本身在建立完成後立即丟棄。"),
+    "before_4": ("You can delete or re-record your voiceprint at any time in Settings → Recognition.", "你隨時可以在「設定 → 辨識」刪除或重新錄製聲紋。"),
+    "gotIt": ("Got it", "了解"), "agree": ("Agree and continue", "同意並繼續"), "skip": ("Skip for now", "先略過"),
+    "passageHint": ("Tap the microphone and read passage {{n}} aloud.", "點麥克風，大聲念出第 {{n}} 段。"),
+    "record": ("Start reading", "開始朗讀"), "pause": ("Pause", "暫停"), "restart": ("Start over", "重新開始"),
+    "tapToStart": ("Tap to start", "點一下開始"), "paused": ("Paused — tap to continue", "已暫停，點一下繼續"), "recorded": ("Recorded", "已錄好"),
+    "listening": ("Listening · {{seconds}}s of speech", "聆聽中 · 已收到 {{seconds}} 秒語音"),
+    "quietHint": ("Keep going from the first dim word — or, if you've finished the passage, tap Done reading.", "請從還是淡色的字繼續念；如果已經念完，按「念完了」。"),
+    "doneReading": ("Done reading", "念完了"),
+    "tooShort": ("We need at least {{seconds}} seconds of speech for this passage. Please keep reading.", "這段至少需要 {{seconds}} 秒的語音，請繼續念。"),
+    "buildTitle": ("Build your voiceprint", "建立你的聲紋"),
+    "buildBody": ("All three passages are recorded. Ravenote will now turn them into your voiceprint.", "三段都錄好了，Ravenote 會把它們轉成你的聲紋。"),
+    "build": ("Build voiceprint", "建立聲紋"),
+    "doneTitle": ("Voiceprint ready", "聲紋已建立"),
+    "doneBody": ("Ravenote will recognize you when you speak {{language}} in meetings.", "之後在會議中說{{language}}時，Ravenote 就認得你。"),
+    "released": ("The recordings on this device have been released.", "這台裝置上的錄音已釋放。"),
+    "finish": ("Done", "完成"),
+  },
+  "settings": {"tabs": {"profile": ("Profile", "個人資料"), "meetings": ("Meetings", "會議"), "recognition": ("Recognition", "辨識"), "account": ("Account & security", "帳號與安全")}},
+  "profile": {
+    "description": ("How you appear to teammates and friends.", "你在同事與好友眼中的樣子。"),
+    "upload": ("Upload photo", "上傳照片"), "avatarHint": ("PNG, JPEG or WebP, up to 4 MB.", "PNG、JPEG 或 WebP，最大 4 MB。"),
+    "avatarType": ("Please choose a PNG, JPEG or WebP image.", "請選擇 PNG、JPEG 或 WebP 圖片。"), "avatarSize": ("That image is larger than 4 MB.", "圖片超過 4 MB。"),
+  },
+  "general": {
+    "description": ("Appearance, languages and time.", "外觀、語言與時間。"),
+    "aiLanguage": ("AI content language", "AI 內容語言"),
+    "aiLanguageHint": ("Language of suggestions, summaries and reviews.", "即時建議、摘要與檢討使用的語言。"),
+    "aiAuto": ("Same as the meeting (translation target, else interface)", "跟隨會議（有翻譯時用翻譯語言，否則用介面語言）"),
+    "translateDefault": ("Live translation by default", "預設即時翻譯"),
+    "translateDefaultHint": ("Pre-selected when you start a new meeting.", "開新會議時預先選好的翻譯語言。"),
+    "tzAuto": ("Automatic ({{zone}})", "自動（{{zone}}）"),
+  },
+  "meetingPrefs": {
+    "liveTitle": ("During meetings", "會議進行中"),
+    "liveBody": ("Live suggestion cards from your agent. Changes apply right away, even mid-meeting.", "助手的即時建議卡。修改會立即生效，會議中也一樣。"),
+    "suggestions": ("Show live suggestions", "顯示即時建議"), "frequency": ("How often", "出現頻率"),
+    "freq_restrained": ("Restrained", "克制"), "freq_moderate": ("Moderate", "適中"), "freq_proactive": ("Proactive", "積極"),
+    "freqHint_restrained": ("Only when it really matters", "只在真的重要時出現"),
+    "freqHint_moderate": ("A steady, balanced pace", "穩定、平衡的節奏"),
+    "freqHint_proactive": ("Frequent nudges and ideas", "頻繁提醒與點子"),
+    "afterTitle": ("After meetings", "會議結束後"),
+    "afterBody": ("What Ravenote writes automatically when a meeting ends. You can always generate it later from the report.", "會議結束時 Ravenote 自動撰寫的內容；沒勾選的之後也能在報告頁手動產生。"),
+    "autoSummary": ("Write the summary automatically", "自動撰寫摘要"), "autoReview": ("Write the review automatically", "自動撰寫檢討"),
+  },
+  "recognition": {
+    "voiceprints": ("Voiceprints", "聲紋"), "add": ("Add", "新增"),
+    "enrolledCount": ("{{n}} enrolled", "已錄 {{n}} 組"),
+    "enrolledOn": ("Recorded {{date}} · {{seconds}}s of speech", "錄製於 {{date}} · {{seconds}} 秒語音"),
+  },
+  "security": {
+    "methods": ("Sign-in methods", "登入方式"), "methodsBody": ("Ways you can sign in to this account.", "可以登入此帳號的方式。"),
+    "emailCode": ("Email code", "Email 登入碼"), "connected": ("Connected", "已連結"), "connect": ("Connect", "連結"),
+    "googleNotLinked": ("Not linked", "尚未連結"), "googleUnavailable": ("Not set up on this server", "此伺服器未設定"),
+    "sessions": ("Active sessions", "登入中的裝置"), "sessionsBody": ("Devices currently signed in to your account.", "目前登入你帳號的裝置。"),
+    "current": ("This device", "目前裝置"), "lastSeen": ("last active {{date}}", "最後活動 {{date}}"),
+    "signOutOthers": ("Sign out other devices", "登出其他裝置"), "signedOutOthers": ("Signed out other devices", "已登出其他裝置"), "signedOut": ("Signed out", "已登出"),
+  },
+}
+
+def merge(dst, src):
+    for k, v in src.items():
+        if isinstance(v, dict):
+            merge(dst.setdefault(k, {}), v)
+        else:
+            dst[k] = v
+
+merge(L, ADD)
+
 def split(node, idx):
     if isinstance(node, tuple):
         return node[idx]
