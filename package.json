@@ -1,0 +1,19 @@
+{
+  "name": "corvo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Corvo — internal AI meeting assistant (realtime transcript, voiceprints, live guidance, reports)",
+  "type": "module",
+  "workspaces": ["packages/*", "apps/*"],
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "dev": "npm run dev --workspace @corvo/server & npm run dev --workspace @corvo/web; wait",
+    "dev:server": "npm run dev --workspace @corvo/server",
+    "dev:web": "npm run dev --workspace @corvo/web",
+    "build": "npm run build --workspace @corvo/web",
+    "start": "npm run start --workspace @corvo/server",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "smoke": "tsx scripts/smoke.ts"
+  }
+}

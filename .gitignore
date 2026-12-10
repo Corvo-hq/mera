@@ -1,0 +1,11 @@
+node_modules/
+dist/
+data/
+*.sqlite
+*.sqlite-*
+.env
+.env.local
+coverage/
+__pycache__/
+.venv/
+*.log

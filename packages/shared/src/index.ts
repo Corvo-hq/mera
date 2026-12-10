@@ -1,0 +1,284 @@
+// Shared contract between the Corvo server and web app.
+// Everything the browser and server exchange (REST DTOs + realtime WS messages) is typed here.
+
+export * from "./realtime";
+export * from "./reports";
+
+export type Locale = "zh-TW" | "en";
+export const LOCALES: Locale[] = ["zh-TW", "en"];
+export type ThemePref = "light" | "system" | "dark";
+
+/** Workspace RBAC role. Owner > Admin > Member > Viewer. */
+export type WorkspaceRole = "owner" | "admin" | "member" | "viewer";
+export const ROLE_RANK: Record<WorkspaceRole, number> = { viewer: 0, member: 1, admin: 2, owner: 3 };
+export function roleAtLeast(role: WorkspaceRole | undefined | null, min: WorkspaceRole): boolean {
+  if (!role) return false;
+  return ROLE_RANK[role] >= ROLE_RANK[min];
+}
+
+export interface UserDTO {
+  id: string;
+  email: string;
+  name: string;
+  username: string;
+  avatarUrl: string | null;
+  locale: Locale;
+  theme: ThemePref;
+  timezone: string;
+  onboarded: boolean;
+  defaultAgentId: string | null;
+  hasVoiceprint: boolean;
+}
+
+export interface WorkspaceDTO {
+  id: string;
+  name: string;
+  role: WorkspaceRole;
+}
+
+export interface MeDTO {
+  user: UserDTO;
+  workspace: WorkspaceDTO;
+  /** Which providers the workspace has configured & active (no secrets). */
+  capabilities: CapabilitiesDTO;
+}
+
+export interface CapabilitiesDTO {
+  asr: AsrProviderId;
+  voiceprint: VoiceprintProviderId;
+  llm: LlmProviderId;
+  translation: TranslationProviderId;
+  google: boolean;
+  liveVoiceMatching: boolean;
+}
+
+export interface MemberDTO {
+  userId: string;
+  name: string;
+  email: string;
+  username: string;
+  role: WorkspaceRole;
+  hasVoiceprint: boolean;
+  joinedAt: string;
+}
+
+export interface InviteDTO {
+  id: string;
+  email: string;
+  role: WorkspaceRole;
+  createdAt: string;
+}
+
+export interface FriendDTO {
+  userId: string;
+  name: string;
+  username: string;
+  hasVoiceprint: boolean;
+  status: "accepted" | "incoming" | "outgoing";
+}
+
+// ---------- Agents (AI roles) ----------
+export type CardType =
+  | "question" // a question worth asking now
+  | "context" // background/context note
+  | "knowledge" // answer grounded in attached docs
+  | "response" // response cue: what you could say
+  | "steer" // topic steer back to objective
+  | "decision" // decision captured
+  | "risk"; // risk / objection flagged
+export const CARD_TYPES: CardType[] = ["question", "context", "knowledge", "response", "steer", "decision", "risk"];
+
+export interface AgentDTO {
+  id: string;
+  key: string;
+  name: string;
+  description: string;
+  systemPrompt: string;
+  cardTypes: CardType[];
+  builtin: boolean;
+}
+
+// ---------- Projects & knowledge ----------
+export interface ProjectDTO {
+  id: string;
+  name: string;
+  objective: string;
+  meetingCount: number;
+  fileCount: number;
+  createdAt: string;
+  summary: string | null;
+}
+
+export interface KnowledgeFileDTO {
+  id: string;
+  name: string;
+  mime: string;
+  tokens: number;
+  createdAt: string;
+}
+
+// ---------- Meetings ----------
+export type MeetingStatus = "draft" | "live" | "paused" | "ended";
+export type CaptureSource = "tab" | "mic" | "tab+mic";
+
+export interface SpeakerRoleDTO {
+  /** e.g. "host", "client", "candidate", "interviewer", free text allowed */
+  role: string;
+  /** who: a user id (teammate/friend) or a free-text name */
+  userId?: string | null;
+  name?: string | null;
+}
+
+export interface MeetingSummaryDTO {
+  id: string;
+  title: string;
+  objective: string;
+  status: MeetingStatus;
+  projectId: string | null;
+  projectName: string | null;
+  agentId: string | null;
+  startedAt: string | null;
+  endedAt: string | null;
+  durationMs: number;
+  createdAt: string;
+  hasReport: boolean;
+}
+
+export interface MeetingDTO extends MeetingSummaryDTO {
+  language: "auto" | Locale;
+  translateTo: Locale | null;
+  captureSource: CaptureSource;
+  meetUrl: string | null;
+  googleEventId: string | null;
+  attendees: string[];
+  participants: { userId: string; name: string; hasVoiceprint: boolean }[];
+  speakerRoles: SpeakerRoleDTO[];
+  knowledgeFiles: KnowledgeFileDTO[];
+  canEdit: boolean;
+}
+
+export interface CreateMeetingInput {
+  title?: string;
+  objective: string;
+  agentId?: string | null;
+  projectId?: string | null;
+  language?: "auto" | Locale;
+  translateTo?: Locale | null;
+  captureSource?: CaptureSource;
+  participantIds?: string[];
+  speakerRoles?: SpeakerRoleDTO[];
+  meetUrl?: string | null;
+  googleEventId?: string | null;
+  attendees?: string[];
+}
+
+// ---------- BYOK providers ----------
+export type AsrProviderId = "deepgram" | "soniox" | "speechmatics" | "webspeech" | "mock";
+export type VoiceprintProviderId = "corvo" | "pyannote" | "mock" | "none";
+export type LlmProviderId = "anthropic" | "openai" | "mock";
+export type TranslationProviderId = "llm" | "asr" | "deepl" | "none";
+export type ProviderId = AsrProviderId | VoiceprintProviderId | LlmProviderId | "deepl" | "google";
+
+export interface ProviderFieldDTO {
+  key: string;
+  label: string;
+  secret: boolean;
+  placeholder?: string;
+  required?: boolean;
+}
+
+export interface ProviderStatusDTO {
+  id: ProviderId;
+  kind: "asr" | "voiceprint" | "llm" | "translation" | "integration";
+  fields: ProviderFieldDTO[];
+  /** Non-secret config values + masked secrets ("••••abcd") */
+  values: Record<string, string>;
+  configured: boolean;
+  docsUrl: string;
+}
+
+export interface WorkspaceSettingsDTO {
+  asr: AsrProviderId;
+  voiceprint: VoiceprintProviderId;
+  llm: LlmProviderId;
+  translation: TranslationProviderId;
+  /** cosine similarity threshold for voiceprint match */
+  speakerThreshold: number;
+  /** seconds of clean speech needed before identifying a diarized speaker */
+  speakerMinSeconds: number;
+  liveCards: boolean;
+  postMeetingIdentify: boolean;
+  allowedEmailDomains: string;
+}
+
+export interface ProvidersResponse {
+  settings: WorkspaceSettingsDTO;
+  providers: ProviderStatusDTO[];
+}
+
+export interface TestResultDTO {
+  ok: boolean;
+  message: string;
+  latencyMs?: number;
+}
+
+// ---------- Voiceprints ----------
+export interface VoiceprintDTO {
+  id: string;
+  provider: string;
+  dims: number;
+  sampleSeconds: number;
+  createdAt: string;
+  hasPyannote: boolean;
+}
+
+export const ENROLL_PASSAGES: Record<Locale, string[]> = {
+  "zh-TW": [
+    "烏鴉是很聰明的鳥，牠們會記住人的臉，也會用工具解決問題。今天我想用自己的聲音，讓 Corvo 認得我。",
+    "開會的時候，我希望每一句話都被準確記錄。誰說了什麼、決定了什麼、下一步要做什麼，都能清楚追蹤。",
+    "最後一段：一二三四五，六七八九十。週一早上九點，我們在台北辦公室討論新專案的時程與預算。",
+  ],
+  en: [
+    "Ravens are clever birds. They remember faces and use tools to solve problems. Today I am recording my voice so Corvo can recognize me.",
+    "In a meeting, I want every sentence captured accurately: who said what, what we decided, and what happens next.",
+    "One last passage: one, two, three, four, five. On Monday at nine, we will review the project timeline and the budget together.",
+  ],
+};
+
+// ---------- Integrations ----------
+export interface CalendarEventDTO {
+  id: string;
+  title: string;
+  start: string;
+  end: string;
+  meetUrl: string | null;
+  attendees: string[];
+  description: string;
+}
+
+export interface McpTokenDTO {
+  id: string;
+  name: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+  /** only present right after creation */
+  token?: string;
+}
+
+export interface UsageDTO {
+  month: string;
+  meetingMinutes: number;
+  summaries: number;
+  reviews: number;
+  meetings: number;
+}
+
+export interface VocabularyTermDTO {
+  id: string;
+  term: string;
+}
+
+export interface ApiError {
+  error: string;
+  code?: string;
+}
