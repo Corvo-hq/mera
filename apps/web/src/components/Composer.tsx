@@ -173,7 +173,7 @@ export function Composer({ projectId: initialProject, autoFocus }: { projectId?:
           disabled={!text.trim() || busy || readOnly}
           aria-label={t("composer.start")}
           title={t("composer.start")}
-          className={cx("ml-auto flex size-9 items-center justify-center rounded-full transition", text.trim() && !busy ? "bg-amber text-ink hover:bg-amber-dark" : "bg-paper-3 text-ink/40 dark:bg-ink-3 dark:text-paper/40")}
+          className={cx("ml-auto flex size-9 items-center justify-center rounded-full transition", text.trim() && !busy ? "bg-amber text-white hover:bg-amber-dark" : "bg-paper-3 text-ink/40 dark:bg-ink-3 dark:text-paper/40")}
         >
           {busy ? <Spinner className="size-4" /> : <ArrowUp className="size-4" />}
         </button>

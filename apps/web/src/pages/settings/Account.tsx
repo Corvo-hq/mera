@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Mail, Monitor, LogOut } from "lucide-react";
+import { Mail, Monitor, LogOut, Trash2 } from "lucide-react";
 import type { SessionDTO, SignInMethodsDTO } from "@ravenote/shared";
 import { api, errMsg } from "../../lib/api";
 import { useAuth, useMe } from "../../lib/auth";
@@ -128,12 +128,16 @@ export function AccountSettings() {
       </Section>
 
       <Section title={t("account.dangerTitle")} description={t("account.dangerDescription")}>
-        <p className="mb-2 text-sm">{t("account.typeEmail", { email: me.user.email })}</p>
-        <div className="flex gap-2">
-          <input className="input" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} />
-          <Button variant="danger" onClick={del} loading={busy} disabled={confirmText !== me.user.email}>
-            {t("account.delete")}
-          </Button>
+        <div className="rounded-lg border border-red-200 bg-red-50/60 p-4 dark:border-red-900/50 dark:bg-red-950/20">
+          <label className="mb-1.5 block break-all text-sm" htmlFor="confirm-delete">
+            {t("account.typeEmail", { email: me.user.email })}
+          </label>
+          <input id="confirm-delete" className="input max-w-md" autoComplete="off" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder={me.user.email} />
+          <div className="mt-3 flex justify-end border-t border-red-200 pt-3 dark:border-red-900/50">
+            <Button variant="danger" onClick={del} loading={busy} disabled={confirmText !== me.user.email}>
+              <Trash2 className="size-4" /> {t("account.delete")}
+            </Button>
+          </div>
         </div>
       </Section>
     </>

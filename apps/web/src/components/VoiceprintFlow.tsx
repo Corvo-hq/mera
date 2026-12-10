@@ -105,7 +105,7 @@ export function VoiceprintFlow({
               onClick={() => setLanguage(l)}
               className={cx("surface flex items-center gap-3 p-4 text-left", language === l && "ring-2 ring-amber")}
             >
-              <span className={cx("flex size-5 items-center justify-center rounded-full border", language === l ? "border-amber bg-amber text-ink" : "border-paper-3 dark:border-ink-3")}>
+              <span className={cx("flex size-5 items-center justify-center rounded-full border", language === l ? "border-amber bg-amber text-white" : "border-paper-3 dark:border-ink-3")}>
                 {language === l && <Check className="size-3" />}
               </span>
               <span>

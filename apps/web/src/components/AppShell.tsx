@@ -97,7 +97,7 @@ export function AppShell() {
       </button>
       <button
         onClick={() => nav("/?compose=1")}
-        className="mb-3 flex items-center justify-center gap-2 rounded-lg bg-amber px-3 py-2 text-sm font-medium text-ink hover:bg-amber-dark"
+        className="mb-3 flex items-center justify-center gap-2 rounded-lg bg-ink px-3 py-2 text-sm font-medium text-paper shadow-xs hover:bg-ink-3 dark:bg-paper dark:text-ink dark:hover:bg-paper-2"
       >
         <Plus className="size-4" /> {t("nav.newMeeting")}
       </button>
@@ -217,7 +217,7 @@ export function AppShell() {
           <button className="rounded p-1.5 opacity-70 hover:opacity-100" onClick={() => setSearchOpen(true)} title={t("search.button")} aria-label={t("search.button")}>
             <Search className="size-4" />
           </button>
-          <button className="rounded bg-amber p-1.5 text-ink" onClick={() => nav("/?compose=1")} title={t("nav.newMeeting")} aria-label={t("nav.newMeeting")}>
+          <button className="rounded bg-ink p-1.5 text-paper dark:bg-paper dark:text-ink" onClick={() => nav("/?compose=1")} title={t("nav.newMeeting")} aria-label={t("nav.newMeeting")}>
             <Plus className="size-4" />
           </button>
         </div>

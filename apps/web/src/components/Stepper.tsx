@@ -11,7 +11,7 @@ export function Stepper({ labels, current }: { labels: string[]; current: number
             aria-current={i === current ? "step" : undefined}
             className={cx(
               "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-              i < current && "bg-amber text-ink",
+              i < current && "bg-amber text-white",
               i === current && "bg-ink text-paper dark:bg-paper dark:text-ink",
               i > current && "border border-paper-3 text-ink/50 dark:border-ink-3 dark:text-paper/50",
             )}

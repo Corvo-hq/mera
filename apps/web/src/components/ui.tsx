@@ -14,16 +14,16 @@ export function Button({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: "sm" | "md" | "lg"; loading?: boolean }) {
   const v: Record<Variant, string> = {
     primary: "bg-ink text-paper hover:bg-ink-3 dark:bg-paper dark:text-ink dark:hover:bg-paper-2",
-    accent: "bg-amber text-ink hover:bg-amber-dark",
-    secondary: "border border-paper-3 bg-white hover:bg-paper-2 dark:bg-ink-2 dark:border-ink-3 dark:hover:bg-ink-3",
+    accent: "bg-amber text-white shadow-xs hover:bg-amber-dark",
+    secondary: "border-paper-3 bg-white shadow-xs hover:bg-paper-2 dark:bg-ink-2 dark:border-ink-3 dark:hover:bg-ink-3",
     ghost: "hover:bg-paper-2 dark:hover:bg-ink-3",
-    danger: "bg-red-600 text-white hover:bg-red-700",
+    danger: "bg-red-600 text-white shadow-xs hover:bg-red-700",
   };
   const s = { sm: "px-2.5 py-1 text-xs", md: "px-3.5 py-2 text-sm", lg: "px-5 py-2.5 text-base" }[size];
   return (
     <button
       className={cx(
-        "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-transparent font-medium transition disabled:cursor-not-allowed disabled:opacity-50",
         v[variant],
         s,
         className,
@@ -72,7 +72,7 @@ export function Badge({ children, tone = "neutral", className }: { children: Rea
     green: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
     red: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
   }[tone];
-  return <span className={cx("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium", t, className)}>{children}</span>;
+  return <span className={cx("inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", t, className)}>{children}</span>;
 }
 
 export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {

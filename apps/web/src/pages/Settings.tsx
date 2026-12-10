@@ -37,9 +37,9 @@ export function SettingsPage() {
   const cur = TABS.find((x) => x.id === tab) ?? TABS[0];
   const C = cur.C;
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6 p-6 md:flex-row">
-      <nav className="flex shrink-0 gap-1 overflow-x-auto md:w-52 md:flex-col">
-        <h1 className="mb-2 hidden px-2 text-xl font-semibold md:block">{t("nav.settings")}</h1>
+    <div className="mx-auto flex max-w-6xl flex-col gap-6 p-6 lg:flex-row">
+      <nav className="flex shrink-0 gap-1 overflow-x-auto lg:w-52 lg:flex-col">
+        <h1 className="mb-2 hidden px-2 text-xl font-semibold lg:block">{t("nav.settings")}</h1>
         {TABS.map((x) => (
           <button
             key={x.id}
