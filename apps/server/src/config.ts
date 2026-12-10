@@ -1,0 +1,52 @@
+import { randomBytes } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+export const REPO_ROOT = resolve(here, "../../..");
+
+function loadDotEnv() {
+  for (const name of [".env", ".env.local"]) {
+    const p = resolve(REPO_ROOT, name);
+    if (!existsSync(p)) continue;
+    for (const line of readFileSync(p, "utf8").split("\n")) {
+      const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+      if (!m || process.env[m[1]] !== undefined) continue;
+      process.env[m[1]] = m[2].replace(/^["']|["']$/g, "");
+    }
+  }
+}
+loadDotEnv();
+
+const dataDir = resolve(REPO_ROOT, process.env.CORVO_DATA_DIR ?? "data");
+mkdirSync(dataDir, { recursive: true });
+
+/** CORVO_SECRET encrypts BYOK keys at rest. If unset we generate one into data/.secret (dev convenience). */
+function loadSecret(): string {
+  if (process.env.CORVO_SECRET) return process.env.CORVO_SECRET;
+  const p = resolve(dataDir, ".secret");
+  if (existsSync(p)) return readFileSync(p, "utf8").trim();
+  const s = randomBytes(32).toString("base64");
+  writeFileSync(p, s, { mode: 0o600 });
+  console.warn(`[corvo] CORVO_SECRET not set; generated one at ${p}. Set CORVO_SECRET in production.`);
+  return s;
+}
+
+export const config = {
+  port: Number(process.env.PORT ?? 8787),
+  host: process.env.HOST ?? "0.0.0.0",
+  publicUrl: (process.env.CORVO_PUBLIC_URL ?? "http://localhost:5173").replace(/\/$/, ""),
+  dataDir,
+  dbPath: resolve(dataDir, process.env.CORVO_DB_FILE ?? "corvo.sqlite"),
+  secret: loadSecret(),
+  isProd: process.env.NODE_ENV === "production",
+  /** Return email sign-in codes in the API response (local dev / smoke tests only). */
+  devLogin: process.env.CORVO_DEV_LOGIN === "1",
+  smtp: {
+    url: process.env.SMTP_URL ?? "",
+    from: process.env.SMTP_FROM ?? "Corvo <no-reply@localhost>",
+  },
+  webDist: resolve(REPO_ROOT, "apps/web/dist"),
+  defaultModel: process.env.CORVO_DEFAULT_MODEL ?? "claude-opus-5-5",
+};
