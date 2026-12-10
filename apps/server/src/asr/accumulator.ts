@@ -1,4 +1,4 @@
-import type { NormalizedSegment } from "@corvo/shared";
+import type { NormalizedSegment } from "@ravenote/shared";
 import type { AsrToken } from "./types";
 
 const CJK = /[　-〿㐀-鿿豈-﫿＀-￯]/;

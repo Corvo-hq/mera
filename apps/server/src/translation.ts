@@ -1,4 +1,4 @@
-import type { Locale } from "@corvo/shared";
+import type { Locale } from "@ravenote/shared";
 import { getLlm } from "./llm";
 import { translateLine } from "./llm/tasks";
 import { getProviderConfig, getSettings } from "./providers/registry";

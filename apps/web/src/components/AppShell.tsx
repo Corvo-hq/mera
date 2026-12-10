@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Plus, FolderKanban, Settings, LogOut, Menu, X, Sun, Moon, Monitor, Languages, Home, ListVideo, Radio } from "lucide-react";
-import type { MeetingSummaryDTO, ProjectDTO, ThemePref, Locale, MeDTO } from "@corvo/shared";
+import type { MeetingSummaryDTO, ProjectDTO, ThemePref, Locale, MeDTO } from "@ravenote/shared";
 import { Logo } from "./Logo";
 import { useAuth, useMe } from "../lib/auth";
 import { api } from "../lib/api";

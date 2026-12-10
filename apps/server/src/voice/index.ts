@@ -4,7 +4,7 @@ import { PyannoteClient } from "./pyannote";
 
 /**
  * The embedder used for live matching (and stored at enrollment). pyannoteAI has no live
- * identification, so with pyannote selected we still embed live with the Corvo service if configured.
+ * identification, so with pyannote selected we still embed live with the Ravenote service if configured.
  */
 export function liveEmbedder(workspaceId: string): VoiceEmbedder | null {
   const s = getSettings(workspaceId);

@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import type { Locale, MeetingSummaryDTO, ShareLinkDTO, ShareSection } from "@corvo/shared";
-import { CARD_TYPES, SHARE_SECTIONS } from "@corvo/shared";
+import type { Locale, MeetingSummaryDTO, ShareLinkDTO, ShareSection } from "@ravenote/shared";
+import { CARD_TYPES, SHARE_SECTIONS } from "@ravenote/shared";
 import { auth, HttpError, requireAuth, requireRole } from "../auth";
 import { db, j } from "../db";
 import { newId, newToken } from "../crypto";
@@ -343,7 +343,7 @@ export async function contentRoutes(app: FastifyInstance) {
     const exportInput = (req: any) => {
       const a = auth(req);
       const m = loadMeeting(req.params.id, a);
-      return { title: m.title || "Corvo meeting", objective: m.objective, startedAt: m.started_at, durationMs: m.duration_ms, locale: locale(req), report: reportDTO(m, locale(req)) };
+      return { title: m.title || "Ravenote meeting", objective: m.objective, startedAt: m.started_at, durationMs: m.duration_ms, locale: locale(req), report: reportDTO(m, locale(req)) };
     };
     const fname = (t: string, ext: string) => `attachment; filename="corvo-meeting.${ext}"; filename*=UTF-8''${encodeURIComponent(`${t || "corvo-meeting"}.${ext}`)}`;
     r.get<Params>("/api/meetings/:id/export.md", async (req, reply) => {

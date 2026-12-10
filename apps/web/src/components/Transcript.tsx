@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { SegmentDTO, SpeakerAssignment } from "@corvo/shared";
+import type { SegmentDTO, SpeakerAssignment } from "@ravenote/shared";
 import { cx, fmtDuration } from "../lib/format";
 
 const PALETTE = ["#4F6D8F", "#8F5F4F", "#4F8F6D", "#7A4F8F", "#8F7F4F", "#4F858F", "#8F4F6A"];

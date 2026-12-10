@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import type { CalendarEventDTO } from "@corvo/shared";
+import type { CalendarEventDTO } from "@ravenote/shared";
 import { auth, authFromToken, ensureUser, HttpError, requireAuth, SESSION_COOKIE, startSession } from "../auth";
 import { config } from "../config";
 import { db, j, type Row } from "../db";

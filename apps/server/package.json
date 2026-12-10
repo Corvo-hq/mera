@@ -1,5 +1,5 @@
 {
-  "name": "@corvo/server",
+  "name": "@ravenote/server",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.19.0",
-    "@corvo/shared": "*",
+    "@ravenote/shared": "*",
     "@fastify/cookie": "^11.1.5",
     "@fastify/static": "^9.3.0",
     "@fastify/websocket": "^11.3.8",

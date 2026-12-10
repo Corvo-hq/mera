@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import type { McpTokenDTO, ProviderId, ProvidersResponse, TestResultDTO } from "@corvo/shared";
+import type { McpTokenDTO, ProviderId, ProvidersResponse, TestResultDTO } from "@ravenote/shared";
 import { auth, HttpError, requireAuth, requireRole } from "../auth";
 import { db } from "../db";
 import { newId, newToken, sha256 } from "../crypto";
@@ -31,6 +31,9 @@ async function testProvider(workspaceId: string, id: ProviderId): Promise<string
       const r = await new PyannoteClient(cfg.apiKey).test();
       return `OK · ${r.message || r.status}`;
     }
+    case "aigateway":
+      if (!cfg.apiKey && !process.env.AI_GATEWAY_API_KEY) throw new Error("No API key saved (or set AI_GATEWAY_API_KEY)");
+      return llmFromConfig(id, cfg).test();
     case "anthropic":
     case "openai":
       if (!cfg.apiKey) throw new Error("No API key saved");
@@ -81,7 +84,7 @@ export async function settingsRoutes(app: FastifyInstance) {
         z.object({
           asr: z.enum(["deepgram", "soniox", "speechmatics", "webspeech", "mock"]).optional(),
           voiceprint: z.enum(["corvo", "pyannote", "mock", "none"]).optional(),
-          llm: z.enum(["anthropic", "openai", "mock"]).optional(),
+          llm: z.enum(["aigateway", "anthropic", "openai", "mock"]).optional(),
           translation: z.enum(["llm", "asr", "deepl", "none"]).optional(),
           speakerThreshold: z.number().min(0).max(1).optional(),
           speakerMinSeconds: z.number().min(1).max(30).optional(),

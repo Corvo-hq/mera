@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Fingerprint, Trash2, RotateCcw } from "lucide-react";
-import type { MeDTO, VoiceprintDTO } from "@corvo/shared";
+import type { MeDTO, VoiceprintDTO } from "@ravenote/shared";
 import { api, errMsg } from "../../lib/api";
 import { useAuth, useMe } from "../../lib/auth";
 import { useAsync } from "../../lib/useAsync";

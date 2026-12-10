@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { UsageDTO } from "@corvo/shared";
+import type { UsageDTO } from "@ravenote/shared";
 import { api } from "../../lib/api";
 import { useAsync } from "../../lib/useAsync";
 import { ErrorBox, PageLoader } from "../../components/ui";

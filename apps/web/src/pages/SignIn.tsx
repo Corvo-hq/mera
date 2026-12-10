@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Mail } from "lucide-react";
-import type { MeDTO } from "@corvo/shared";
+import type { MeDTO } from "@ravenote/shared";
 import { api, errMsg } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Button, ErrorBox, PageLoader } from "../components/ui";

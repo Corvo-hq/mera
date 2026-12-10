@@ -1,6 +1,6 @@
 import { z } from "zod";
-import type { AgentDTO, CardType, Locale, ReviewDoc, SummaryDoc } from "@corvo/shared";
-import { CARD_TYPES } from "@corvo/shared";
+import type { AgentDTO, CardType, Locale, ReviewDoc, SummaryDoc } from "@ravenote/shared";
+import { CARD_TYPES } from "@ravenote/shared";
 import type { Llm } from "./types";
 
 export interface TranscriptLine {
@@ -74,7 +74,7 @@ export async function generateCards(llm: Llm, ctx: MeetingContext, recentCards: 
   const allowed = ctx.agent?.cardTypes?.length ? ctx.agent.cardTypes : CARD_TYPES;
   if (llm.id === "mock") return mockCards(ctx, allowed);
   const system = [
-    ctx.agent?.systemPrompt || "You are Corvo, a realtime meeting copilot.",
+    ctx.agent?.systemPrompt || "You are Ravenote, a realtime meeting copilot.",
     "You watch a live meeting transcript and surface at most 2 short guidance cards ONLY at turns worth stepping into. Usually return an empty list.",
     `Allowed card types: ${allowed.join(", ")}. question=a question I should ask now; context=a fact or background note; knowledge=an answer grounded in the attached documents (quote/cite the doc name); response=what I could say next; steer=pull the conversation back to the objective; decision=a decision just made; risk=an objection or risk to address.`,
     "Every card must reference the transcript line id that triggered it (triggerSegmentId). Titles ≤ 8 words, bodies ≤ 40 words. Never repeat a card already shown.",
@@ -118,7 +118,7 @@ const SummarySchema = z.object({
 export async function summarize(llm: Llm, ctx: MeetingContext): Promise<SummaryDoc> {
   if (llm.id === "mock") return mockSummary(ctx);
   const system = [
-    ctx.agent?.systemPrompt || "You are Corvo, an AI meeting assistant.",
+    ctx.agent?.systemPrompt || "You are Ravenote, an AI meeting assistant.",
     "Write a one-page meeting summary from the transcript. Every point, decision and action item MUST cite the transcript line ids it comes from in segmentIds (these are the receipts users click to verify). Do not invent facts.",
     "Sections: group by topic (3-6 sections). Action items: concrete, with owner and due date if stated (else null).",
     `Write in ${LANG_NAME[ctx.outputLocale]}. Title: a short descriptive meeting name.`,
@@ -153,7 +153,7 @@ const ReviewSchema = z.object({
 export async function review(llm: Llm, ctx: MeetingContext, cardsShown: string[]): Promise<ReviewDoc> {
   if (llm.id === "mock") return mockReview(ctx);
   const system = [
-    ctx.agent?.systemPrompt || "You are Corvo, an AI meeting coach.",
+    ctx.agent?.systemPrompt || "You are Ravenote, an AI meeting coach.",
     "Review the meeting against MY objective (I am the speaker marked (me)). Split the objective into 1-4 concrete goals and judge each achieved / partial / missed with evidence and line-id receipts.",
     "keyMoments: 3-6 moments that shaped the outcome (atMs = the line's timestamp in ms), including missed openings with a concrete 'youCouldSay'.",
     "forNextTime: 2-4 specific, actionable suggestions with suggested wording.",

@@ -1,6 +1,6 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
-import type { Locale } from "@corvo/shared";
+import type { Locale } from "@ravenote/shared";
 import en from "./en.json";
 import zhTW from "./zh-TW.json";
 

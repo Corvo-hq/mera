@@ -3,7 +3,7 @@ import type {
   ProviderId,
   ProviderStatusDTO,
   WorkspaceSettingsDTO,
-} from "@corvo/shared";
+} from "@ravenote/shared";
 import { db, j } from "../db";
 import { decrypt, encrypt, mask } from "../crypto";
 
@@ -23,6 +23,11 @@ const f = (key: string, label: string, secret = false, placeholder?: string, req
   placeholder,
   required,
 });
+
+/** Vercel AI Gateway (Anthropic-compatible Messages API). Model ids are "provider/model". */
+export const AI_GATEWAY_BASE_URL = "https://ai-gateway.vercel.sh";
+export const AI_GATEWAY_MODEL = "anthropic/claude-opus-5.5";
+export const AI_GATEWAY_FAST_MODEL = "anthropic/claude-haiku-5.5";
 
 export const PROVIDERS: ProviderDef[] = [
   {
@@ -48,7 +53,7 @@ export const PROVIDERS: ProviderDef[] = [
   {
     id: "corvo",
     kind: "voiceprint",
-    docsUrl: "https://github.com/Corvo-hq/corvo/tree/main/services/voiceprint",
+    docsUrl: "https://github.com/Corvo-hq/ravenote/tree/main/services/voiceprint",
     fields: [f("url", "Service URL", false, "http://localhost:8790", true), f("apiKey", "Service token (optional)", true)],
   },
   {
@@ -56,6 +61,16 @@ export const PROVIDERS: ProviderDef[] = [
     kind: "voiceprint",
     docsUrl: "https://docs.pyannote.ai",
     fields: [f("apiKey", "API key", true, "", true), f("threshold", "Identify threshold (0-100)", false, "50")],
+  },
+  {
+    id: "aigateway",
+    kind: "llm",
+    docsUrl: "https://vercel.com/docs/ai-gateway/sdks-and-apis/anthropic-messages-api",
+    fields: [
+      f("apiKey", "API key", true, "AI_GATEWAY_API_KEY", true),
+      f("model", "Model (reports)", false, AI_GATEWAY_MODEL),
+      f("fastModel", "Live model (cards / translation)", false, AI_GATEWAY_FAST_MODEL),
+    ],
   },
   {
     id: "anthropic",
@@ -96,7 +111,8 @@ export const PROVIDERS: ProviderDef[] = [
 export const DEFAULT_SETTINGS: WorkspaceSettingsDTO = {
   asr: "mock",
   voiceprint: "mock",
-  llm: "mock",
+  // a server-wide AI Gateway key makes real AI the default for new workspaces
+  llm: process.env.AI_GATEWAY_API_KEY ? "aigateway" : "mock",
   translation: "llm",
   speakerThreshold: 0.5,
   speakerMinSeconds: 4,
@@ -156,6 +172,7 @@ export function isConfigured(workspaceId: string, provider: ProviderId): boolean
   const def = PROVIDERS.find((p) => p.id === provider);
   if (!def) return false;
   if (def.keyless) return true;
+  if (provider === "aigateway" && process.env.AI_GATEWAY_API_KEY) return true;
   const cfg = getProviderConfig(workspaceId, provider);
   if (!cfg) return false;
   return def.fields.filter((x) => x.required).every((x) => !!cfg[x.key]);

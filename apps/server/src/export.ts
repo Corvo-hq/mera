@@ -1,5 +1,5 @@
 import { Document, HeadingLevel, Packer, Paragraph, TextRun } from "docx";
-import type { ReportDTO } from "@corvo/shared";
+import type { ReportDTO } from "@ravenote/shared";
 
 export interface ExportInput {
   title: string;
@@ -133,6 +133,6 @@ export async function toDocx(x: ExportInput): Promise<Buffer> {
     kids.push(H(t.speakers, HeadingLevel.HEADING_1));
     for (const s of r.stats) kids.push(B(`${s.name}: ${t.talk} ${ts(s.talkMs)} (${Math.round(s.share * 100)}%), ${t.questions} ${s.questions}`));
   }
-  const doc = new Document({ creator: "Corvo", title: x.title, sections: [{ children: kids }] });
+  const doc = new Document({ creator: "Ravenote", title: x.title, sections: [{ children: kids }] });
   return Packer.toBuffer(doc);
 }

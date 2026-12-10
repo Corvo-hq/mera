@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Fingerprint, UserPlus, Check, X } from "lucide-react";
-import type { FriendDTO } from "@corvo/shared";
+import type { FriendDTO } from "@ravenote/shared";
 import { api, errMsg } from "../../lib/api";
 import { useAsync } from "../../lib/useAsync";
 import { useToast } from "../../lib/toast";

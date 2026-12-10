@@ -1,0 +1,14 @@
+[Unit]
+Description=Ravenote (Corvo AI meeting assistant) on http://localhost:8787
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/ravenote
+ExecStart=/usr/bin/env node %h/ravenote/node_modules/tsx/dist/cli.mjs apps/server/src/index.ts
+Environment=PATH=/usr/bin:/bin
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

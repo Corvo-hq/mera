@@ -1,4 +1,4 @@
-import type { FollowupDTO, Locale, ReportDTO, ReviewDoc, SegmentDTO, SpeakerStatDTO, SummaryDoc } from "@corvo/shared";
+import type { FollowupDTO, Locale, ReportDTO, ReviewDoc, SegmentDTO, SpeakerStatDTO, SummaryDoc } from "@ravenote/shared";
 import { db, j, type Row } from "./db";
 import { newId } from "./crypto";
 import { agentDTO, segmentDTO, speakerMap } from "./dto";

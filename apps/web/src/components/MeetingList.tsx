@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Radio, FileText, Clock } from "lucide-react";
-import type { MeetingSummaryDTO } from "@corvo/shared";
+import type { MeetingSummaryDTO } from "@ravenote/shared";
 import { fmtDate, fmtDuration } from "../lib/format";
 import { Badge } from "./ui";
 

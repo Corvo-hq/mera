@@ -9,7 +9,7 @@ export interface VoiceEmbedder {
 }
 
 /**
- * Self-hosted Corvo Voiceprint Service (services/voiceprint): SpeechBrain ECAPA-TDNN, 192-d.
+ * Self-hosted Ravenote Voiceprint Service (services/voiceprint): SpeechBrain ECAPA-TDNN, 192-d.
  * POST {url}/embed with a WAV body -> { embedding: number[], dims: number }.
  */
 export function corvoEmbedder(cfg: Record<string, string>): VoiceEmbedder {
@@ -36,7 +36,7 @@ export function corvoEmbedder(cfg: Record<string, string>): VoiceEmbedder {
 /**
  * Dependency-free "mock" embedder for development: a long-term spectral-shape + pitch descriptor.
  * It separates clearly different voices in quiet conditions but is NOT a real speaker model —
- * use the Corvo Voiceprint Service (ECAPA) or pyannoteAI for real meetings.
+ * use the Ravenote Voiceprint Service (ECAPA) or pyannoteAI for real meetings.
  */
 export function mockEmbedder(): VoiceEmbedder {
   return {

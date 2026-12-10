@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { ReviewDoc } from "@corvo/shared";
+import type { ReviewDoc } from "@ravenote/shared";
 import { fmtDuration } from "../lib/format";
 
 /** Two emotion curves ("You" and "The room") on one axis, score -2..+2 over meeting time. */

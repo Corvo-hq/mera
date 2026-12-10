@@ -1,5 +1,5 @@
 /**
- * End-to-end smoke test against a running Corvo server using the mock ASR / mock voiceprint / mock LLM
+ * End-to-end smoke test against a running Ravenote server using the mock ASR / mock voiceprint / mock LLM
  * providers (no API keys needed). Synthesizes distinct "voices" so the voiceprint pipeline is exercised.
  *
  *   CORVO_DEV_LOGIN=1 npm run start        # in one terminal (dev login returns the email code)
@@ -73,7 +73,7 @@ async function main() {
   // Project + knowledge
   const project = await api("POST", "/api/projects", { name: "Pilot customers", objective: "Land 3 paid pilots this quarter" });
   await api("POST", `/api/projects/${project.id}/files`, { name: "pricing.md", mime: "text/markdown", text: "# Pilot\nTwo-week pilot, up to 10 seats, no bot joins calls." });
-  await api("POST", "/api/vocabulary", { term: "Corvo" });
+  await api("POST", "/api/vocabulary", { term: "Ravenote" });
 
   // Live translation on, mock everything
   await api("PATCH", "/api/settings/workspace", { translation: "llm", liveCards: true, speakerMinSeconds: 3 });

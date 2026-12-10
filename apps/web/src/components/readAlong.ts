@@ -1,4 +1,4 @@
-import type { Locale } from "@corvo/shared";
+import type { Locale } from "@ravenote/shared";
 
 /** Split a passage into highlightable tokens. zh: per character; en: per word. */
 export function tokenize(text: string, locale: Locale): { text: string; match: string }[] {

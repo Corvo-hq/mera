@@ -44,7 +44,7 @@
     "viewerReadOnly": "Your role is Viewer: you can read meetings but not create or change them."
   },
   "signIn": {
-    "title": "Sign in to Corvo",
+    "title": "Sign in to Ravenote",
     "subtitle": "Your meeting companion: it listens, keeps score, and remembers.",
     "email": "Work email",
     "continueEmail": "Email me a code",
@@ -59,26 +59,26 @@
   "onboarding": {
     "stepOf": "Step {{n}} of {{total}}",
     "welcomeTitle": "Welcome, {{name}}",
-    "welcomeBody": "A few quick steps and Corvo will be ready for your next meeting.",
+    "welcomeBody": "A few quick steps and Ravenote will be ready for your next meeting.",
     "welcome_b1": "Pick your language and look",
-    "welcome_b2": "Read three short passages so Corvo can tell your voice apart",
+    "welcome_b2": "Read three short passages so Ravenote can tell your voice apart",
     "welcome_b3": "Choose the AI agent that fits most of your meetings",
     "start": "Let's begin",
     "prefsTitle": "Language and appearance",
     "micTitle": "Microphone check",
-    "micBody": "Corvo listens through your browser. Allow microphone access and say something — the meter should move.",
+    "micBody": "Ravenote listens through your browser. Allow microphone access and say something — the meter should move.",
     "micAllow": "Allow microphone",
     "micRetest": "Test again",
     "micOk": "Microphone is working",
     "micDenied": "Could not open the microphone: {{error}}",
-    "voiceTitle": "Teach Corvo your voice",
-    "voiceBody": "Read each passage aloud at a normal pace. Corvo turns your voice into a numeric voiceprint so your lines are labeled as yours in every meeting. The recording itself is not kept.",
+    "voiceTitle": "Teach Ravenote your voice",
+    "voiceBody": "Read each passage aloud at a normal pace. Ravenote turns your voice into a numeric voiceprint so your lines are labeled as yours in every meeting. The recording itself is not kept.",
     "voiceDone": "Voiceprint saved.",
     "agentTitle": "Choose your default agent",
     "agentBody": "The agent decides what kind of live guidance you get. You can switch per meeting.",
     "doneTitle": "You're all set",
-    "doneBody": "Start a meeting, share the tab or use your microphone, and Corvo will take it from there.",
-    "enter": "Go to Corvo"
+    "doneBody": "Start a meeting, share the tab or use your microphone, and Ravenote will take it from there.",
+    "enter": "Go to Ravenote"
   },
   "enroll": {
     "progress": "Passages",
@@ -91,7 +91,7 @@
     "next": "Next passage",
     "tooShort": "That was too short — please read for at least {{seconds}} seconds.",
     "micError": "Microphone error: {{error}}",
-    "consent": "I agree that Corvo computes a voice embedding from my own voice to recognize me in meetings. It stores only the numbers, never the audio, and I can delete it anytime.",
+    "consent": "I agree that Ravenote computes a voice embedding from my own voice to recognize me in meetings. It stores only the numbers, never the audio, and I can delete it anytime.",
     "create": "Create my voiceprint",
     "skip": "Skip for now — I'll do it later in Settings"
   },
@@ -101,16 +101,16 @@
     "greet_evening": "Good evening, {{name}}",
     "subtitle": "Know what the meeting is for before it starts.",
     "inPerson": "In-person meeting",
-    "noVoiceprint": "You haven't recorded a voiceprint yet, so Corvo can't tell your voice apart from others.",
+    "noVoiceprint": "You haven't recorded a voiceprint yet, so Ravenote can't tell your voice apart from others.",
     "enrollNow": "Record now",
     "upcoming": "Upcoming on your calendar",
     "connectGoogleTitle": "Connect Google Calendar",
-    "connectGoogleHint": "See upcoming Google Meet calls here and start Corvo with one click.",
+    "connectGoogleHint": "See upcoming Google Meet calls here and start Ravenote with one click.",
     "configureGoogleHint": "An admin first needs to add a Google OAuth client in Settings → Providers.",
     "openSettings": "Open settings",
     "noEvents": "Nothing scheduled in the next 7 days.",
     "noMeetLink": "No Meet link",
-    "startForEvent": "Start Corvo",
+    "startForEvent": "Start Ravenote",
     "recent": "Recent meetings",
     "noMeetings": "No meetings yet",
     "noMeetingsHint": "Write down what you want from your next meeting and press start."
@@ -129,12 +129,12 @@
   },
   "newMeeting": {
     "title": "New meeting",
-    "subtitle": "Say what this meeting has to achieve; Corvo measures every turn against it.",
+    "subtitle": "Say what this meeting has to achieve; Ravenote measures every turn against it.",
     "objective": "Objective",
     "objectiveHint": "One or two concrete goals work best. They become the yardstick of the review.",
     "objectivePlaceholder": "e.g. Find out whether they would run a two-week pilot, and who signs off",
     "meetingTitle": "Title",
-    "meetingTitleHint": "Leave empty and Corvo will name it from the objective.",
+    "meetingTitleHint": "Leave empty and Ravenote will name it from the objective.",
     "agent": "Agent",
     "project": "Project",
     "noProject": "No project",
@@ -163,7 +163,7 @@
     "filesHint": "Markdown, text or PDF. Text is extracted in your browser; the files themselves are not uploaded.",
     "attach": "Attach files",
     "chars": "{{n}} characters",
-    "consent": "Tell everyone in the meeting that Corvo is transcribing, and get their consent first.",
+    "consent": "Tell everyone in the meeting that Ravenote is transcribing, and get their consent first.",
     "start": "Create and open"
   },
   "live": {
@@ -184,7 +184,7 @@
     "tipTab": "When the browser asks, pick the tab your meeting runs in and turn on “Share tab audio”. Only the audio is used; nothing joins the call.",
     "tipMicToo": "Your microphone is mixed in so your own voice is captured, even on headphones.",
     "tipMic": "Place the device where it can hear everyone in the room.",
-    "tipCalibrate": "For the first moments Corvo calibrates: it separates you and the people you added from everyone else.",
+    "tipCalibrate": "For the first moments Ravenote calibrates: it separates you and the people you added from everyone else.",
     "webSpeechNote": "This workspace uses the browser's built-in speech recognition: no API key needed, but no speaker separation and Chrome only.",
     "noWebSpeech": "This browser has no built-in speech recognition. Use Chrome or configure a speech-to-text provider.",
     "calibratingHint": "Calibrating speakers… keep talking.",
@@ -275,7 +275,7 @@
     "youCouldSay": "You could say",
     "forNextTime": "For next time",
     "emotionTitle": "Emotion curve",
-    "emotionNote": "Corvo draws your curve and one for the room as a whole; it never scores individual participants.",
+    "emotionNote": "Ravenote draws your curve and one for the room as a whole; it never scores individual participants.",
     "you": "You",
     "room": "The room",
     "emotionLevel": {
@@ -364,10 +364,10 @@
     "theme": "Theme"
   },
   "voiceprint": {
-    "description": "Your voiceprint lets Corvo label your speech as yours — in your meetings and in the meetings of friends who add you.",
+    "description": "Your voiceprint lets Ravenote label your speech as yours — in your meetings and in the meetings of friends who add you.",
     "enrolled": "Voiceprint enrolled",
     "meta": "Created {{date}} · {{seconds}}s of speech · {{dims}} dimensions",
-    "none": "You have no voiceprint. Without one, Corvo cannot tell you apart from other speakers.",
+    "none": "You have no voiceprint. Without one, Ravenote cannot tell you apart from other speakers.",
     "enroll": "Record voiceprint",
     "reenroll": "Record again",
     "delete": "Delete voiceprint",
@@ -473,9 +473,10 @@
       "speechmatics": "Speechmatics",
       "webspeech": "Browser (Web Speech)",
       "mock": "Mock (testing)",
-      "corvo": "Corvo Voiceprint Service",
+      "corvo": "Ravenote Voiceprint Service",
       "pyannote": "pyannoteAI",
       "none": "Off",
+      "aigateway": "Vercel AI Gateway",
       "anthropic": "Anthropic Claude",
       "openai": "OpenAI-compatible",
       "llm": "Language model",
@@ -488,7 +489,7 @@
         "deepgram": "Nova-3 streaming with diarization and keyterms; good Mandarin/English coverage.",
         "soniox": "Low-latency multilingual model with diarization, language ID and built-in translation.",
         "speechmatics": "Real-time API with speaker diarization and custom vocabulary.",
-        "webspeech": "No key needed. Chrome only, no speaker separation — for trying Corvo out.",
+        "webspeech": "No key needed. Chrome only, no speaker separation — for trying Ravenote out.",
         "mock": "Plays a scripted conversation so you can test without any key."
       },
       "voiceprint": {
@@ -498,6 +499,7 @@
         "none": "Speakers keep their diarization labels; you can rename them by hand."
       },
       "llm": {
+        "aigateway": "One key for many models. Defaults: anthropic/claude-opus-5.5 for reports, anthropic/claude-haiku-5.5 for live cards and translation. Leave the key empty if the server sets AI_GATEWAY_API_KEY.",
         "anthropic": "Default model claude-opus-5-5. Model name is configurable.",
         "openai": "Any OpenAI-compatible endpoint (base URL + model).",
         "mock": "Template output for testing without a key."
@@ -528,7 +530,7 @@
     "allowedDomainsHint": "Comma-separated. People with these domains may join the workspace as Members; others need an invitation."
   },
   "integrations": {
-    "googleDescription": "See upcoming Meet calls on Home, start Corvo with the title and attendees filled in, and import participant names after the call.",
+    "googleDescription": "See upcoming Meet calls on Home, start Ravenote with the title and attendees filled in, and import participant names after the call.",
     "googleNotConfigured": "An admin needs to add a Google OAuth client first:",
     "googleConnected": "Connected as {{email}}",
     "connectGoogle": "Connect Google",

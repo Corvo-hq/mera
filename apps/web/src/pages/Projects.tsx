@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { FolderPlus, FolderKanban, FileText, Video } from "lucide-react";
-import type { ProjectDTO } from "@corvo/shared";
+import type { ProjectDTO } from "@ravenote/shared";
 import { api, errMsg } from "../lib/api";
 import { useAsync } from "../lib/useAsync";
 import { useMe } from "../lib/auth";

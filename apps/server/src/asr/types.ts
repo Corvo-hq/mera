@@ -1,4 +1,4 @@
-import type { NormalizedSegment } from "@corvo/shared";
+import type { NormalizedSegment } from "@ravenote/shared";
 
 export interface AsrStartOptions {
   config: Record<string, string>;

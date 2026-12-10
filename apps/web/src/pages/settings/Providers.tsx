@@ -8,7 +8,7 @@ import {
   type TestResultDTO,
   type WorkspaceSettingsDTO,
   type MeDTO,
-} from "@corvo/shared";
+} from "@ravenote/shared";
 import { api, errMsg } from "../../lib/api";
 import { useAuth, useMe } from "../../lib/auth";
 import { useToast } from "../../lib/toast";
@@ -22,7 +22,7 @@ type Kind = "asr" | "voiceprint" | "llm" | "translation";
 const OPTIONS: Record<Kind, string[]> = {
   asr: ["deepgram", "soniox", "speechmatics", "webspeech", "mock"],
   voiceprint: ["corvo", "pyannote", "mock", "none"],
-  llm: ["anthropic", "openai", "mock"],
+  llm: ["aigateway", "anthropic", "openai", "mock"],
   translation: ["llm", "asr", "deepl", "none"],
 };
 

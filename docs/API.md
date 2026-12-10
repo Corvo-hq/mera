@@ -1,4 +1,4 @@
-# Corvo HTTP / WebSocket API
+# Ravenote HTTP / WebSocket API
 
 All JSON. Auth = `corvo_session` httpOnly cookie (set by sign-in). Types live in `packages/shared/src`.
 Errors: `{ "error": string, "code"?: string }` with 4xx/5xx.

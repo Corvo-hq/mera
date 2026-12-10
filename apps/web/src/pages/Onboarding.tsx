@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, Mic, Sun, Moon, Monitor, Check, Sparkles } from "lucide-react";
-import type { AgentDTO, Locale, MeDTO, ThemePref } from "@corvo/shared";
+import type { AgentDTO, Locale, MeDTO, ThemePref } from "@ravenote/shared";
 import { api, errMsg } from "../lib/api";
 import { useAuth, useMe } from "../lib/auth";
 import { startCapture, type CaptureHandle } from "../audio/capture";

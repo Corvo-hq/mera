@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import type { FollowupDTO, ReviewDoc, SegmentDTO, ShareSection, SpeakerStatDTO, SummaryDoc } from "@corvo/shared";
+import type { FollowupDTO, ReviewDoc, SegmentDTO, ShareSection, SpeakerStatDTO, SummaryDoc } from "@ravenote/shared";
 import { api, errMsg } from "../lib/api";
 import { ErrorBox, PageLoader } from "../components/ui";
 import { Logo } from "../components/Logo";

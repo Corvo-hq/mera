@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Locale, MeDTO, ThemePref } from "@corvo/shared";
+import type { Locale, MeDTO, ThemePref } from "@ravenote/shared";
 import { api, errMsg } from "../../lib/api";
 import { useAuth, useMe } from "../../lib/auth";
 import { useToast } from "../../lib/toast";

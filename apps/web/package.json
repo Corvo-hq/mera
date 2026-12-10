@@ -1,5 +1,5 @@
 {
-  "name": "@corvo/web",
+  "name": "@ravenote/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@corvo/shared": "*",
+    "@ravenote/shared": "*",
     "i18next": "^27.2.11",
     "lucide-react": "^1.89.0",
     "pdfjs-dist": "^6.5.438",

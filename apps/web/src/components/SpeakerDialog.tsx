@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { FriendDTO, MemberDTO } from "@corvo/shared";
+import type { FriendDTO, MemberDTO } from "@ravenote/shared";
 import { api } from "../lib/api";
 import { useMe } from "../lib/auth";
 import { Button, Field, Modal } from "./ui";

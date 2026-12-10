@@ -1,4 +1,4 @@
-// Corvo capture worklet: mixes all input channels to mono, resamples to 16 kHz,
+// Ravenote capture worklet: mixes all input channels to mono, resamples to 16 kHz,
 // converts to PCM16 and posts ~100 ms frames (1600 samples) plus an RMS level.
 class CorvoPcmProcessor extends AudioWorkletProcessor {
   constructor(options) {

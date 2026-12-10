@@ -1,7 +1,7 @@
-"""Corvo Voiceprint Service.
+"""Ravenote Voiceprint Service.
 
 A small HTTP service that turns a short WAV clip into a speaker embedding with
-SpeechBrain's ECAPA-TDNN model (192 dimensions, trained on VoxCeleb). Corvo's
+SpeechBrain's ECAPA-TDNN model (192 dimensions, trained on VoxCeleb). Ravenote's
 server compares these embeddings by cosine similarity to recognise enrolled
 speakers in live meetings. Audio is processed in memory and never stored.
 
@@ -29,7 +29,7 @@ MIN_SECONDS = float(os.environ.get("CORVO_VOICEPRINT_MIN_SECONDS", "1.0"))
 MAX_BYTES = 30 * 1024 * 1024
 SAMPLE_RATE = 16000
 
-app = FastAPI(title="Corvo Voiceprint Service")
+app = FastAPI(title="Ravenote Voiceprint Service")
 _model = None
 _lock = threading.Lock()
 

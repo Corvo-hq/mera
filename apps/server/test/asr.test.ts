@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { NormalizedSegment } from "@corvo/shared";
+import type { NormalizedSegment } from "@ravenote/shared";
 import { normalizeDeepgram, deepgramUrl } from "../src/asr/deepgram";
 import { handleSonioxMessage, sonioxStartMessage } from "../src/asr/soniox";
 import { handleSpeechmaticsMessage, speechmaticsStart } from "../src/asr/speechmatics";
@@ -28,11 +28,11 @@ describe("Deepgram normalization", () => {
     expect(normalizeDeepgram({ type: "Results", start: 0, duration: 1, is_final: true, channel: { alternatives: [{ transcript: " ", words: [] }] } })).toEqual([]);
   });
   it("builds a nova-3 multilingual diarized URL with key terms", () => {
-    const u = new URL(deepgramUrl({ config: {}, language: "auto", vocabulary: ["Corvo", "pyannote"] }));
+    const u = new URL(deepgramUrl({ config: {}, language: "auto", vocabulary: ["Ravenote", "pyannote"] }));
     expect(u.searchParams.get("model")).toBe("nova-3");
     expect(u.searchParams.get("language")).toBe("multi");
     expect(u.searchParams.get("diarize_model")).toBe("latest");
-    expect(u.searchParams.getAll("keyterm")).toEqual(["Corvo", "pyannote"]);
+    expect(u.searchParams.getAll("keyterm")).toEqual(["Ravenote", "pyannote"]);
     expect(new URL(deepgramUrl({ config: {}, language: "zh-TW", vocabulary: [] })).searchParams.get("language")).toBe("zh-TW");
   });
 });
@@ -63,8 +63,8 @@ describe("Soniox normalization", () => {
     expect(updates).toEqual([{ segmentId: "sx-1", translation: "Thanks a lot" }]);
   });
   it("start message uses stt-rt-v6, diarization, language id and terms", () => {
-    const m = sonioxStartMessage({ config: {}, language: "auto", vocabulary: ["Corvo"], translateTo: "en" }) as any;
-    expect(m).toMatchObject({ model: "stt-rt-v6", audio_format: "pcm_s16le", sample_rate: 16000, num_channels: 1, enable_speaker_diarization: true, enable_language_identification: true, context: { terms: ["Corvo"] } });
+    const m = sonioxStartMessage({ config: {}, language: "auto", vocabulary: ["Ravenote"], translateTo: "en" }) as any;
+    expect(m).toMatchObject({ model: "stt-rt-v6", audio_format: "pcm_s16le", sample_rate: 16000, num_channels: 1, enable_speaker_diarization: true, enable_language_identification: true, context: { terms: ["Ravenote"] } });
     expect(m.translation.type).toBe("two_way");
   });
 });
@@ -87,8 +87,8 @@ describe("Speechmatics normalization", () => {
     handleSpeechmaticsMessage({ message: "AddTranscript", results: [word("好", 0, "UU"), word("的", 0.3, "UU")] }, acc, { tokens: [] });
     acc.flush();
     expect(segs.at(-1)).toMatchObject({ text: "好的", speakerLabel: null });
-    const start = speechmaticsStart({ config: {}, language: "auto", vocabulary: ["Corvo"] }) as any;
-    expect(start.transcription_config).toMatchObject({ language: "cmn_en", output_locale: "cmn-Hant", diarization: "speaker", enable_partials: true, additional_vocab: ["Corvo"] });
+    const start = speechmaticsStart({ config: {}, language: "auto", vocabulary: ["Ravenote"] }) as any;
+    expect(start.transcription_config).toMatchObject({ language: "cmn_en", output_locale: "cmn-Hant", diarization: "speaker", enable_partials: true, additional_vocab: ["Ravenote"] });
   });
 });
 

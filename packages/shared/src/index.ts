@@ -1,4 +1,4 @@
-// Shared contract between the Corvo server and web app.
+// Shared contract between the Ravenote server and web app.
 // Everything the browser and server exchange (REST DTOs + realtime WS messages) is typed here.
 
 export * from "./realtime";
@@ -175,7 +175,7 @@ export interface CreateMeetingInput {
 // ---------- BYOK providers ----------
 export type AsrProviderId = "deepgram" | "soniox" | "speechmatics" | "webspeech" | "mock";
 export type VoiceprintProviderId = "corvo" | "pyannote" | "mock" | "none";
-export type LlmProviderId = "anthropic" | "openai" | "mock";
+export type LlmProviderId = "aigateway" | "anthropic" | "openai" | "mock";
 export type TranslationProviderId = "llm" | "asr" | "deepl" | "none";
 export type ProviderId = AsrProviderId | VoiceprintProviderId | LlmProviderId | "deepl" | "google";
 
@@ -234,12 +234,12 @@ export interface VoiceprintDTO {
 
 export const ENROLL_PASSAGES: Record<Locale, string[]> = {
   "zh-TW": [
-    "烏鴉是很聰明的鳥，牠們會記住人的臉，也會用工具解決問題。今天我想用自己的聲音，讓 Corvo 認得我。",
+    "烏鴉是很聰明的鳥，牠們會記住人的臉，也會用工具解決問題。今天我想用自己的聲音，讓 Ravenote 認得我。",
     "開會的時候，我希望每一句話都被準確記錄。誰說了什麼、決定了什麼、下一步要做什麼，都能清楚追蹤。",
     "最後一段：一二三四五，六七八九十。週一早上九點，我們在台北辦公室討論新專案的時程與預算。",
   ],
   en: [
-    "Ravens are clever birds. They remember faces and use tools to solve problems. Today I am recording my voice so Corvo can recognize me.",
+    "Ravens are clever birds. They remember faces and use tools to solve problems. Today I am recording my voice so Ravenote can recognize me.",
     "In a meeting, I want every sentence captured accurately: who said what, what we decided, and what happens next.",
     "One last passage: one, two, three, four, five. On Monday at nine, we will review the project timeline and the budget together.",
   ],

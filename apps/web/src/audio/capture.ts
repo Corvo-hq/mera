@@ -1,6 +1,6 @@
 // Audio capture: tab audio (getDisplayMedia) and/or microphone, mixed into one mono
 // stream, resampled to 16 kHz PCM16 by an AudioWorklet, delivered as ~100 ms frames.
-import { AUDIO_SAMPLE_RATE } from "@corvo/shared";
+import { AUDIO_SAMPLE_RATE } from "@ravenote/shared";
 
 export type CaptureMode = "mic" | "tab" | "tab+mic";
 

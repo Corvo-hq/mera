@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Mic, RotateCcw, Square, Check, ShieldCheck } from "lucide-react";
-import { ENROLL_PASSAGES, AUDIO_SAMPLE_RATE, type Locale, type VoiceprintDTO } from "@corvo/shared";
+import { ENROLL_PASSAGES, AUDIO_SAMPLE_RATE, type Locale, type VoiceprintDTO } from "@ravenote/shared";
 import { startCapture, getSpeechRecognition, type CaptureHandle, type SpeechRecognitionLike } from "../audio/capture";
 import { api, errMsg } from "../lib/api";
 import { bytesToBase64, cx } from "../lib/format";

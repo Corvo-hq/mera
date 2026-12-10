@@ -1,4 +1,4 @@
-import type { ThemePref } from "@corvo/shared";
+import type { ThemePref } from "@ravenote/shared";
 
 const KEY = "corvo.theme";
 let mql: MediaQueryList | null = null;

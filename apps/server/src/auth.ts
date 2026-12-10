@@ -1,7 +1,7 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import nodemailer from "nodemailer";
-import type { WorkspaceRole } from "@corvo/shared";
-import { roleAtLeast } from "@corvo/shared";
+import type { WorkspaceRole } from "@ravenote/shared";
+import { roleAtLeast } from "@ravenote/shared";
 import { config } from "./config";
 import { db, type Row } from "./db";
 import { newId, newToken, sha256 } from "./crypto";
@@ -158,7 +158,7 @@ export async function startEmailLogin(emailRaw: string, log: (m: string) => void
     sha256(`${email}:${code}`),
     Date.now() + CODE_TTL_MS,
   );
-  const sent = await sendMail(email, `Corvo sign-in code: ${code}`, `Your Corvo sign-in code is ${code}. It expires in 10 minutes.`).catch((e) => {
+  const sent = await sendMail(email, `Ravenote sign-in code: ${code}`, `Your Ravenote sign-in code is ${code}. It expires in 10 minutes.`).catch((e) => {
     log(`[auth] SMTP failed: ${e.message}`);
     return false;
   });

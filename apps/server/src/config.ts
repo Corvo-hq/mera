@@ -45,7 +45,7 @@ export const config = {
   devLogin: process.env.CORVO_DEV_LOGIN === "1",
   smtp: {
     url: process.env.SMTP_URL ?? "",
-    from: process.env.SMTP_FROM ?? "Corvo <no-reply@localhost>",
+    from: process.env.SMTP_FROM ?? "Ravenote <no-reply@localhost>",
   },
   webDist: resolve(REPO_ROOT, "apps/web/dist"),
   defaultModel: process.env.CORVO_DEFAULT_MODEL ?? "claude-opus-5-5",

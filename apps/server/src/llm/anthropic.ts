@@ -7,7 +7,7 @@ import type { Llm } from "./types";
  * Claude via the official SDK. Structured output through `output_config.format` (JSON schema from zod);
  * depth via `output_config.effort` (live path uses "low", reports use "high"). No temperature: current models reject it.
  */
-export function anthropicLlm(cfg: Record<string, string>): Llm {
+export function anthropicLlm(cfg: Record<string, string>, id = "anthropic"): Llm {
   const client = new Anthropic({ apiKey: cfg.apiKey, baseURL: cfg.baseUrl || undefined, maxRetries: 2 });
   const model = cfg.model || appConfig.defaultModel;
   const fastModel = cfg.fastModel || model;
@@ -18,7 +18,7 @@ export function anthropicLlm(cfg: Record<string, string>): Llm {
   };
 
   return {
-    id: "anthropic",
+    id,
     model,
     async json(req) {
       const res = await client.messages.parse({
@@ -44,6 +44,11 @@ export function anthropicLlm(cfg: Record<string, string>): Llm {
       return res.content.map((b) => (b.type === "text" ? b.text : "")).join("").trim();
     },
     async test() {
+      if (id === "aigateway") {
+        // the gateway has no Anthropic-style model lookup; a one-token round trip checks key, credit and model
+        const res = await client.messages.create({ model: fastModel, max_tokens: 16, messages: [{ role: "user", content: "Reply with OK." }] });
+        return `OK · ${res.model} via Vercel AI Gateway`;
+      }
       const m = await client.models.retrieve(model);
       return `OK · ${m.display_name ?? m.id}`;
     },

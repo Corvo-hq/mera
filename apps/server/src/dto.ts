@@ -10,8 +10,8 @@ import type {
   SegmentDTO,
   SpeakerAssignment,
   UserDTO,
-} from "@corvo/shared";
-import { roleAtLeast } from "@corvo/shared";
+} from "@ravenote/shared";
+import { roleAtLeast } from "@ravenote/shared";
 import { db, j, type Row } from "./db";
 import type { AuthCtx } from "./auth";
 import { getSettings, isConfigured } from "./providers/registry";
