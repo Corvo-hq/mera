@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-ink: #0f1115;
+  --color-ink-2: #181b22;
+  --color-ink-3: #232733;
+  --color-paper: #faf8f4;
+  --color-paper-2: #f2efe8;
+  --color-paper-3: #e7e2d8;
+  --color-amber: #e8a33d;
+  --color-amber-dark: #c9862a;
+  --color-slate-blue: #4f6d8f;
+  --font-sans: "Inter", "Noto Sans TC", ui-sans-serif, system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
+}
+
+html, body, #root { height: 100%; }
+body {
+  @apply bg-paper text-ink antialiased dark:bg-ink dark:text-paper;
+  font-family: var(--font-sans);
+}
+
+.surface { @apply bg-white border border-paper-3 rounded-xl dark:bg-ink-2 dark:border-ink-3; }
+.muted { @apply text-ink/60 dark:text-paper/60; }
+.input {
+  @apply w-full rounded-lg border border-paper-3 bg-white px-3 py-2 text-sm outline-none
+    focus:border-slate-blue focus:ring-2 focus:ring-slate-blue/20
+    dark:bg-ink dark:border-ink-3 dark:text-paper disabled:opacity-60;
+}
+.label { @apply block text-xs font-medium uppercase tracking-wide text-ink/60 dark:text-paper/60 mb-1; }
+.highlight-flash { animation: flash 1.6s ease-out; }
+@keyframes flash { 0% { background: rgb(232 163 61 / 0.45); } 100% { background: transparent; } }

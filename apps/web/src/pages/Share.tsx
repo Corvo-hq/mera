@@ -1,0 +1,90 @@
+import { useEffect, useState } from "react";
+import { useParams } from "react-router";
+import { useTranslation } from "react-i18next";
+import type { FollowupDTO, ReviewDoc, SegmentDTO, ShareSection, SpeakerStatDTO, SummaryDoc } from "@corvo/shared";
+import { api, errMsg } from "../lib/api";
+import { ErrorBox, PageLoader } from "../components/ui";
+import { Logo } from "../components/Logo";
+import { SummaryView, ReviewView, StatsView, FollowupsView } from "../components/ReportViews";
+import { Transcript } from "../components/Transcript";
+import { fmtDate, fmtDuration } from "../lib/format";
+
+interface PublicShare {
+  title: string;
+  startedAt: string | null;
+  durationMs: number;
+  sections: ShareSection[];
+  summary?: SummaryDoc | null;
+  review?: ReviewDoc | null;
+  followups?: FollowupDTO[];
+  stats?: SpeakerStatDTO[];
+  segments?: SegmentDTO[];
+}
+
+export function SharePage() {
+  const { token } = useParams();
+  const { t, i18n } = useTranslation();
+  const [data, setData] = useState<PublicShare | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api.get<PublicShare>(`/api/public/shares/${token}`).then(setData).catch((e) => setError(errMsg(e)));
+  }, [token]);
+
+  return (
+    <div className="min-h-full bg-paper dark:bg-ink">
+      <header className="border-b border-paper-3 px-6 py-3 dark:border-ink-3">
+        <div className="mx-auto flex max-w-3xl items-center justify-between">
+          <Logo />
+          <span className="muted text-xs">{t("share.readOnly")}</span>
+        </div>
+      </header>
+      <main className="mx-auto max-w-3xl space-y-10 px-6 py-8">
+        {error ? (
+          <ErrorBox message={t("share.unavailable", { error })} />
+        ) : !data ? (
+          <PageLoader />
+        ) : (
+          <>
+            <div>
+              <h1 className="text-2xl font-semibold">{data.summary?.title || data.title}</h1>
+              <p className="muted text-sm">
+                {fmtDate(data.startedAt, i18n.language)} · {fmtDuration(data.durationMs)}
+              </p>
+            </div>
+            {data.summary && (
+              <section>
+                <h2 className="mb-4 text-lg font-semibold">{t("share.sections.summary")}</h2>
+                <SummaryView summary={data.summary} />
+              </section>
+            )}
+            {data.review && (
+              <section>
+                <h2 className="mb-4 text-lg font-semibold">{t("share.sections.review")}</h2>
+                <ReviewView review={data.review} durationMs={data.durationMs} />
+              </section>
+            )}
+            {data.followups && (
+              <section>
+                <h2 className="mb-4 text-lg font-semibold">{t("share.sections.followups")}</h2>
+                <FollowupsView followups={data.followups} />
+              </section>
+            )}
+            {data.stats && (
+              <section>
+                <h2 className="mb-4 text-lg font-semibold">{t("share.sections.stats")}</h2>
+                <StatsView stats={data.stats} />
+              </section>
+            )}
+            {data.segments && (
+              <section>
+                <h2 className="mb-4 text-lg font-semibold">{t("share.sections.transcript")}</h2>
+                <Transcript segments={data.segments} speakers={[]} />
+              </section>
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

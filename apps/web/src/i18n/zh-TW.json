@@ -1,0 +1,564 @@
+{
+  "common": {
+    "add": "新增",
+    "back": "上一步",
+    "cancel": "取消",
+    "close": "關閉",
+    "continue": "繼續",
+    "copied": "已複製",
+    "create": "建立",
+    "delete": "刪除",
+    "edit": "編輯",
+    "hasVoiceprint": "已錄聲紋",
+    "loading": "載入中…",
+    "me": "我",
+    "noVoiceprint": "未錄聲紋",
+    "remove": "移除",
+    "save": "儲存",
+    "saved": "已儲存",
+    "you": "你"
+  },
+  "nav": {
+    "home": "首頁",
+    "meetings": "會議",
+    "menu": "選單",
+    "newMeeting": "新會議",
+    "noRecents": "還沒有會議",
+    "projects": "專案",
+    "recents": "最近",
+    "settings": "設定",
+    "signOut": "登出"
+  },
+  "theme": {
+    "light": "淺色",
+    "system": "跟隨系統",
+    "dark": "深色"
+  },
+  "roles": {
+    "owner": "擁有者",
+    "admin": "管理員",
+    "member": "成員",
+    "viewer": "檢視者"
+  },
+  "errors": {
+    "viewerReadOnly": "你的角色是「檢視者」：可以閱讀會議，但無法建立或修改。"
+  },
+  "signIn": {
+    "title": "登入 Corvo",
+    "subtitle": "你的會議夥伴：聽得懂、記得住、幫你把話說到重點。",
+    "email": "工作信箱",
+    "continueEmail": "寄送登入碼",
+    "codeSent": "我們已將 6 位數登入碼寄到 {{email}}。",
+    "code": "登入碼",
+    "verify": "登入",
+    "useOther": "改用其他信箱",
+    "devCode": "開發模式：登入碼為 {{code}}",
+    "or": "或",
+    "continueGoogle": "使用 Google 帳號繼續"
+  },
+  "onboarding": {
+    "stepOf": "第 {{n}} 步，共 {{total}} 步",
+    "welcomeTitle": "歡迎，{{name}}",
+    "welcomeBody": "只要幾個步驟，Corvo 就能陪你開下一場會。",
+    "welcome_b1": "選擇介面語言與外觀",
+    "welcome_b2": "朗讀三段短文，讓 Corvo 認得你的聲音",
+    "welcome_b3": "選一位最適合你會議型態的 AI 助手",
+    "start": "開始設定",
+    "prefsTitle": "語言與外觀",
+    "micTitle": "麥克風測試",
+    "micBody": "Corvo 透過瀏覽器收音。請允許麥克風權限並說幾句話，音量條應該會跳動。",
+    "micAllow": "允許使用麥克風",
+    "micRetest": "重新測試",
+    "micOk": "麥克風運作正常",
+    "micDenied": "無法開啟麥克風：{{error}}",
+    "voiceTitle": "讓 Corvo 認得你的聲音",
+    "voiceBody": "請用平常的語速朗讀每一段文字。Corvo 會把你的聲音轉成一組數值聲紋，之後每場會議都能把你說的話標記為「你」。錄音本身不會被保存。",
+    "voiceDone": "聲紋已建立。",
+    "agentTitle": "選擇預設 AI 助手",
+    "agentBody": "助手決定會議中你會收到哪種即時建議，每場會議都可以再更換。",
+    "doneTitle": "設定完成",
+    "doneBody": "開始一場會議，分享分頁或使用麥克風，其餘交給 Corvo。",
+    "enter": "進入 Corvo"
+  },
+  "enroll": {
+    "progress": "朗讀進度",
+    "followMode": "螢光會跟著你的聲音前進",
+    "timedMode": "螢光依朗讀速度前進",
+    "record": "開始朗讀",
+    "rerecord": "重新錄製",
+    "stop": "完成",
+    "keepReading": "請繼續朗讀… {{seconds}} 秒",
+    "next": "下一段",
+    "tooShort": "錄音太短，請至少朗讀 {{seconds}} 秒。",
+    "micError": "麥克風錯誤：{{error}}",
+    "consent": "我同意 Corvo 從我本人的聲音計算聲紋向量，用於在會議中辨識我。系統只保存數值、不保存錄音，我可以隨時刪除。",
+    "create": "建立我的聲紋",
+    "skip": "先略過，稍後再到設定中錄製"
+  },
+  "home": {
+    "greet_morning": "早安，{{name}}",
+    "greet_afternoon": "午安，{{name}}",
+    "greet_evening": "晚安，{{name}}",
+    "subtitle": "開會前，先想清楚這場會要達成什麼。",
+    "inPerson": "實體會議",
+    "noVoiceprint": "你還沒有錄製聲紋，Corvo 目前無法把你的聲音和其他人區分開來。",
+    "enrollNow": "立即錄製",
+    "upcoming": "行事曆上的會議",
+    "connectGoogleTitle": "連結 Google 日曆",
+    "connectGoogleHint": "在這裡看到即將開始的 Google Meet 會議，一鍵啟動 Corvo。",
+    "configureGoogleHint": "需要管理員先在「設定 → 服務供應商」填入 Google OAuth 用戶端。",
+    "openSettings": "前往設定",
+    "noEvents": "未來 7 天沒有排定的會議。",
+    "noMeetLink": "無 Meet 連結",
+    "startForEvent": "啟動 Corvo",
+    "recent": "最近的會議",
+    "noMeetings": "還沒有任何會議",
+    "noMeetingsHint": "寫下你希望下一場會議達成的目標，然後按下開始。"
+  },
+  "meetings": {
+    "search": "搜尋標題、目標與逐字稿"
+  },
+  "meeting": {
+    "untitled": "未命名會議",
+    "status": {
+      "draft": "尚未開始",
+      "live": "進行中",
+      "paused": "已暫停",
+      "ended": "已結束"
+    }
+  },
+  "newMeeting": {
+    "title": "新會議",
+    "subtitle": "說清楚這場會議要達成什麼，Corvo 會以此衡量每一段對話。",
+    "objective": "會議目標",
+    "objectiveHint": "一到兩個具體目標效果最好，它們會成為會後檢討的標準。",
+    "objectivePlaceholder": "例如：確認對方是否願意試用兩週，以及誰有最終決定權",
+    "meetingTitle": "會議名稱",
+    "meetingTitleHint": "留白的話，Corvo 會依目標自動命名。",
+    "agent": "AI 助手",
+    "project": "專案",
+    "noProject": "不指定專案",
+    "language": "會議語言",
+    "langAuto": "自動偵測（可中英混用）",
+    "translateTo": "即時翻譯",
+    "translateOff": "關閉",
+    "translateHint": "每一句話下方即時顯示翻譯。",
+    "capture": "收音來源",
+    "captureTab": "會議分頁 + 麥克風",
+    "captureTabHint": "瀏覽器中的 Google Meet、Zoom、Teams",
+    "captureMic": "僅麥克風",
+    "captureMicHint": "實體會議",
+    "participants": "與會者",
+    "participantsHint": "加入的同事與好友會透過聲紋辨識，並標上他們的名字。",
+    "noPeople": "目前還沒有同事或好友。",
+    "calendarAttendees": "行事曆邀請名單：{{list}}",
+    "roles": "發言角色",
+    "rolesHint": "告訴 AI 每個人扮演的角色，例如客戶、面試者、決策者。",
+    "rolePlaceholder": "角色，例如：客戶",
+    "roleWhoUnknown": "其他人",
+    "roleWhoName": "輸入名字…",
+    "roleNamePlaceholder": "名字",
+    "addRole": "新增角色",
+    "files": "參考資料",
+    "filesHint": "支援 Markdown、文字檔、PDF。文字在瀏覽器中擷取，檔案本身不會上傳。",
+    "attach": "附加檔案",
+    "chars": "{{n}} 字元",
+    "consent": "開始前請告知所有與會者 Corvo 正在轉錄，並取得同意。",
+    "start": "建立並開啟"
+  },
+  "live": {
+    "start": "開始收音",
+    "resume": "重新連線並繼續",
+    "resumeBtn": "繼續",
+    "pause": "暫停",
+    "stop": "結束會議",
+    "phase": {
+      "idle": "未錄音",
+      "connecting": "連線中",
+      "calibrating": "校準中",
+      "live": "進行中",
+      "paused": "已暫停",
+      "ended": "已結束"
+    },
+    "readyTitle": "準備好就可以開始",
+    "tipTab": "瀏覽器詢問時，選擇會議所在的分頁並勾選「分享分頁音訊」。只會使用音訊，不會有機器人加入會議。",
+    "tipMicToo": "同時混入你的麥克風，即使戴耳機也能收到你自己的聲音。",
+    "tipMic": "請把裝置放在能聽到所有人說話的位置。",
+    "tipCalibrate": "開始後的前幾分鐘 Corvo 會進行校準：把你和你加入的與會者，從其他聲音中區分出來。",
+    "webSpeechNote": "此工作區使用瀏覽器內建語音辨識：不需 API 金鑰，但無法區分說話者，且僅支援 Chrome。",
+    "noWebSpeech": "這個瀏覽器沒有內建語音辨識，請改用 Chrome，或設定語音辨識服務。",
+    "calibratingHint": "正在校準說話者…請繼續對話。",
+    "listening": "聆聽中…",
+    "latest": "最新",
+    "guidance": "即時建議",
+    "noCards": "在值得介入的時刻會出現建議卡片，每張都附上觸發它的那句話。",
+    "jumpToLine": "查看原句",
+    "lineNotFound": "找不到這句話",
+    "voiceMatchOn": "聲紋辨識開啟",
+    "voiceMatchOff": "聲紋辨識關閉",
+    "matchScore": "聲紋相似度 {{score}}",
+    "translatingTo": "翻譯為 {{lang}}",
+    "tabEnded": "分頁分享已停止，目前只錄製麥克風。",
+    "noTabAudio": "沒有分享到分頁音訊。請選擇瀏覽器分頁並勾選「分享分頁音訊」。",
+    "captureError": "無法開始收音：{{error}}",
+    "disconnected": "連線中斷。會議內容已保存，按「重新連線」即可繼續。"
+  },
+  "speakers": {
+    "relabelTitle": "這是誰？",
+    "relabelHint": "只會修正這場會議中的標記，不會改變任何人的聲紋。",
+    "who": "說話者",
+    "typeName": "輸入名字",
+    "name": "名字",
+    "role": "角色（選填）",
+    "clickToRelabel": "點擊以修正說話者",
+    "clickHint": "點擊說話者名稱即可修正錯誤標記。"
+  },
+  "cards": {
+    "question": "可以問",
+    "context": "背景",
+    "knowledge": "來自資料",
+    "response": "可以這樣回",
+    "steer": "拉回主題",
+    "decision": "決議",
+    "risk": "注意風險"
+  },
+  "report": {
+    "tabs": {
+      "summary": "摘要",
+      "review": "檢討",
+      "speakers": "發言分析",
+      "followups": "待辦",
+      "transcript": "逐字稿",
+      "cards": "建議卡"
+    },
+    "generate": "產生報告",
+    "regenerate": "換個角度重寫",
+    "generating": "正在撰寫摘要與檢討…",
+    "failed": "報告產生失敗：{{error}}，請再試一次。",
+    "versionLabel": "第 {{n}} 版 · {{date}}",
+    "backToLive": "回到會議畫面",
+    "importParticipants": "匯入 Meet 與會者",
+    "importedParticipants": "已匯入 {{n}} 位與會者",
+    "confirmDelete": "確定刪除這場會議、逐字稿與報告？此動作無法復原。",
+    "differentRead": "換個角度重寫",
+    "differentReadHint": "說明新版本要聚焦的重點，整份報告會重寫，目前版本會保留在歷史紀錄中。",
+    "focusPlaceholder": "例如：聚焦在價格疑慮以及我們做出的承諾",
+    "regenerateSame": "直接重寫",
+    "regenerateFocus": "依此重點重寫",
+    "noSummary": "尚無摘要",
+    "noSummaryHint": "按下「產生報告」，取得摘要、依目標的檢討與待辦事項。",
+    "noTranscriptHint": "這場會議還沒有逐字稿。",
+    "noReview": "尚無檢討",
+    "noStats": "尚無發言資料。",
+    "noFollowups": "沒有待辦事項。",
+    "noTranscript": "沒有逐字稿。",
+    "noCards": "這場會議沒有出現建議卡。",
+    "decisions": "決議",
+    "actionItems": "行動項目",
+    "showSource": "查看出處"
+  },
+  "review": {
+    "goalCount": "共 {{total}} 個目標：達成 {{achieved}}、部分達成 {{partial}}、未達成 {{missed}}。",
+    "goals": "目標",
+    "status": {
+      "achieved": "達成",
+      "partial": "部分達成",
+      "missed": "未達成"
+    },
+    "keyMoments": "關鍵時刻",
+    "kind": {
+      "turn": "轉折",
+      "missed": "錯失機會",
+      "win": "得分",
+      "risk": "風險"
+    },
+    "youCouldSay": "你可以說",
+    "forNextTime": "下次可以",
+    "emotionTitle": "情緒曲線",
+    "emotionNote": "Corvo 只畫出你和整體與會者的曲線，不會對任何個別參與者評分。",
+    "you": "你",
+    "room": "全場",
+    "emotionLevel": {
+      "2": "非常正面",
+      "1": "正面",
+      "0": "中性",
+      "-1": "負面",
+      "-2": "非常負面"
+    }
+  },
+  "stats": {
+    "speaker": "說話者",
+    "talkTime": "發言時間",
+    "share": "占比",
+    "turns": "發言次數",
+    "questions": "提問數"
+  },
+  "share": {
+    "button": "分享",
+    "title": "分享唯讀報告",
+    "hint": "任何拿到連結的人都能閱讀你選擇的段落，不需登入。",
+    "sections": {
+      "summary": "摘要",
+      "review": "檢討",
+      "followups": "待辦",
+      "stats": "發言分析",
+      "transcript": "逐字稿"
+    },
+    "create": "建立並複製連結",
+    "created": "已建立並複製連結",
+    "existing": "已建立的連結",
+    "none": "還沒有連結。",
+    "revoke": "撤銷",
+    "revoked": "已撤銷",
+    "warning": "撤銷後連結會失效，但無法收回別人已另存的內容。",
+    "readOnly": "唯讀分享報告",
+    "unavailable": "無法開啟此報告：{{error}}"
+  },
+  "projects": {
+    "subtitle": "把相關的會議歸在一起，並提供共用的參考資料。",
+    "new": "新專案",
+    "name": "名稱",
+    "namePlaceholder": "例如：種子輪募資",
+    "objective": "專案目標",
+    "objectiveHint": "專案內所有會議共用的背景脈絡。",
+    "empty": "還沒有專案",
+    "emptyHint": "專案能把相關會議與檔案放在一起，例如「招募」或「投資人」。",
+    "noObjective": "尚未設定目標",
+    "meetingCount": "{{n}} 場會議",
+    "fileCount": "{{n}} 份檔案",
+    "newMeetingHere": "在此專案開會",
+    "summary": "專案總結",
+    "generateSummary": "彙整會議",
+    "refreshSummary": "更新總結",
+    "noSummary": "把專案內所有會議報告彙整成一份總覽。",
+    "knowledge": "參考資料",
+    "knowledgeHint": "專案內每場會議的 AI 助手都能參考。",
+    "addFiles": "新增檔案",
+    "noFiles": "還沒有檔案。",
+    "tokens": "約 {{n}} tokens",
+    "noMeetings": "此專案還沒有會議。",
+    "delete": "刪除專案",
+    "confirmDelete": "確定刪除專案？會議會保留，但不再歸類於此專案。"
+  },
+  "settings": {
+    "tabs": {
+      "general": "一般",
+      "voiceprint": "聲紋",
+      "team": "團隊與權限",
+      "friends": "好友",
+      "agents": "AI 助手",
+      "vocabulary": "自訂詞彙",
+      "providers": "服務供應商 (BYOK)",
+      "integrations": "整合",
+      "usage": "使用量",
+      "account": "帳號"
+    },
+    "profile": "個人資料",
+    "name": "顯示名稱",
+    "username": "使用者名稱",
+    "usernameHint": "其他人可用這個名稱找到你。",
+    "email": "電子郵件",
+    "timezone": "時區",
+    "appearance": "外觀",
+    "language": "介面語言",
+    "theme": "主題"
+  },
+  "voiceprint": {
+    "description": "聲紋讓 Corvo 能把你的發言標記為「你」，包括你的會議，以及把你加入會議的好友的會議。",
+    "enrolled": "已建立聲紋",
+    "meta": "建立於 {{date}} · {{seconds}} 秒語音 · {{dims}} 維",
+    "none": "你尚未建立聲紋，Corvo 無法把你和其他說話者區分開來。",
+    "enroll": "錄製聲紋",
+    "reenroll": "重新錄製",
+    "delete": "刪除聲紋",
+    "confirmDelete": "確定刪除聲紋？過去會議中已標記的內容不會改變。",
+    "deleted": "聲紋已刪除",
+    "saved": "聲紋已儲存",
+    "privacy": "只保存數值向量，不保存錄音，也絕不會用來模仿任何人的聲音。"
+  },
+  "team": {
+    "workspace": "工作區名稱",
+    "members": "成員",
+    "membersHint": "同事可以被加入會議，並透過聲紋辨識。",
+    "confirmRemove": "確定將此成員移出工作區？",
+    "invites": "邀請",
+    "invitesHint": "受邀者第一次以該信箱登入時，會以指定的角色加入。",
+    "invite": "邀請",
+    "invited": "已建立邀請",
+    "noInvites": "沒有待處理的邀請。",
+    "rbacTitle": "各角色權限",
+    "rbac": {
+      "owner": "所有權限，包含重新命名工作區與指派其他擁有者。",
+      "admin": "管理成員、邀請、API 金鑰（BYOK）與工作區設定。",
+      "member": "開會、管理專案、檔案、AI 助手與自己的報告。",
+      "viewer": "閱讀工作區內的會議與報告，無法錄音或編輯。"
+    }
+  },
+  "friends": {
+    "description": "工作區以外的好友也可以加入你的會議，他們的聲紋會把發言標上名字。",
+    "yourUsername": "你的使用者名稱：@{{username}}",
+    "usernamePlaceholder": "對方的使用者名稱",
+    "add": "送出邀請",
+    "sent": "已送出好友邀請",
+    "none": "還沒有好友。",
+    "accept": "接受",
+    "decline": "拒絕",
+    "pending": "等待回覆",
+    "remove": "解除好友",
+    "confirmRemove": "確定解除好友？之後的會議將不再辨識對方。"
+  },
+  "agents": {
+    "description": "AI 助手決定會議中出現哪些建議卡，以及報告的撰寫方式。內建助手適用大多數會議，特殊需求可以自訂。",
+    "new": "新增助手",
+    "edit": "編輯助手",
+    "builtinBadge": "內建",
+    "default": "你的預設",
+    "viewPrompt": "查看提示詞",
+    "name": "名稱",
+    "descriptionLabel": "簡短說明",
+    "systemPrompt": "指示",
+    "systemPromptHint": "說明 AI 在會議中該如何思考。會議目標、角色與參考資料會自動加入。",
+    "cardTypes": "可顯示的建議卡類型",
+    "confirmDelete": "確定刪除這個助手？",
+    "builtin": {
+      "general": {
+        "name": "通用",
+        "description": "適用各種會議的平衡建議：該問的問題、背景與決議。"
+      },
+      "sales": {
+        "name": "業務",
+        "description": "客戶會談的需求探索、異議處理與下一步。"
+      },
+      "meeting": {
+        "name": "內部會議",
+        "description": "讓內部會議不離題，並記下決議與負責人。"
+      }
+    }
+  },
+  "vocabulary": {
+    "description": "讓語音辨識更準確的人名、產品名與專有名詞。",
+    "placeholder": "新增詞彙，以逗號分隔",
+    "none": "還沒有自訂詞彙。",
+    "count": "共 {{n}} 個詞彙"
+  },
+  "providers": {
+    "byokTitle": "自備金鑰（BYOK）",
+    "byokBody": "語音辨識、聲紋、翻譯與 AI 都透過你在這裡設定的服務供應商運作。金鑰在伺服器端加密保存，不會回傳到瀏覽器。",
+    "adminOnly": "只有管理員可以修改服務供應商。",
+    "kinds": {
+      "asr": {
+        "title": "語音辨識與說話者分離",
+        "description": "串流會議音訊，回傳附帶說話者標記的文字。"
+      },
+      "voiceprint": {
+        "title": "聲紋",
+        "description": "把語音轉成向量，用來辨識你和你加入的與會者。"
+      },
+      "llm": {
+        "title": "語言模型",
+        "description": "撰寫即時建議卡、摘要、檢討，以及（可選）翻譯。"
+      },
+      "translation": {
+        "title": "即時翻譯",
+        "description": "在繁體中文與英文之間翻譯每一句話。"
+      },
+      "integration": {
+        "title": "Google",
+        "description": "用於 Google 登入、日曆與 Meet 的 OAuth 用戶端。"
+      }
+    },
+    "names": {
+      "deepgram": "Deepgram",
+      "soniox": "Soniox",
+      "speechmatics": "Speechmatics",
+      "webspeech": "瀏覽器內建（Web Speech）",
+      "mock": "模擬（測試用）",
+      "corvo": "Corvo 聲紋服務",
+      "pyannote": "pyannoteAI",
+      "none": "關閉",
+      "anthropic": "Anthropic Claude",
+      "openai": "OpenAI 相容",
+      "llm": "語言模型",
+      "asr": "語音服務內建（Soniox）",
+      "deepl": "DeepL",
+      "google": "Google OAuth 用戶端"
+    },
+    "notes": {
+      "asr": {
+        "deepgram": "Nova-3 串流，支援說話者分離與關鍵詞，中英文表現良好。",
+        "soniox": "低延遲多語模型，支援說話者分離、語言偵測與內建翻譯。",
+        "speechmatics": "即時 API，支援說話者分離與自訂詞彙。",
+        "webspeech": "不需金鑰。僅限 Chrome、無法區分說話者，適合試用。",
+        "mock": "播放預設的對話腳本，不需任何金鑰即可測試。"
+      },
+      "voiceprint": {
+        "corvo": "自架的 ECAPA-TDNN 向量服務（services/voiceprint），支援即時聲紋比對。",
+        "pyannote": "雲端聲紋服務；比對在會後辨識階段進行。",
+        "mock": "伺服器端簡易特徵，可展示用，但準確度有限。",
+        "none": "說話者只保留分離標記，可手動改名。"
+      },
+      "llm": {
+        "anthropic": "預設模型為 claude-opus-5-5，可自行調整。",
+        "openai": "任何 OpenAI 相容端點（Base URL + 模型）。",
+        "mock": "以範本產生內容，可在沒有金鑰時測試。"
+      },
+      "translation": {
+        "llm": "使用上方設定的語言模型。",
+        "asr": "使用 Soniox 內建翻譯（需將語音服務設為 Soniox）。",
+        "deepl": "DeepL API（Free 或 Pro 金鑰）。",
+        "none": "即時翻譯停用。"
+      }
+    },
+    "configured": "已設定",
+    "notConfigured": "未設定",
+    "active": "使用中",
+    "docs": "文件",
+    "test": "測試連線",
+    "noFields": "不需要設定。",
+    "secretNote": "金鑰留白即保留原本的設定。",
+    "threshold": "比對門檻：{{value}}",
+    "thresholdHint": "標記說話者所需的餘弦相似度。越高越保守。",
+    "minSeconds": "開始比對前需要的語音秒數",
+    "minSecondsHint": "每位說話者需收集多少乾淨語音才開始辨識。",
+    "postIdentify": "會後執行聲紋再辨識（pyannoteAI）",
+    "liveCards": "會議中顯示即時建議卡",
+    "googleRedirect": "請在 Google Cloud 註冊此重新導向 URI：{{url}}",
+    "access": "登入權限",
+    "allowedDomains": "允許的信箱網域",
+    "allowedDomainsHint": "以逗號分隔。這些網域的使用者可直接以「成員」身分加入，其他人需要邀請。"
+  },
+  "integrations": {
+    "googleDescription": "在首頁看到即將開始的 Meet 會議，一鍵帶入標題與與會者啟動 Corvo，會後還能匯入參與者名單。",
+    "googleNotConfigured": "需要管理員先設定 Google OAuth 用戶端：",
+    "googleConnected": "已連結：{{email}}",
+    "connectGoogle": "連結 Google",
+    "disconnect": "中斷連結",
+    "googleScopes": "僅讀取權限：日曆活動與 Meet 會議參與者。",
+    "mcpTitle": "連接 AI 助理（MCP）",
+    "mcpDescription": "讓 Claude 或其他 MCP 用戶端讀取你的會議、逐字稿、報告與專案。僅限讀取，無法修改任何內容。",
+    "mcpUrl": "連接器網址",
+    "mcpHowTo": "在 AI 助理中新增自訂連接器並貼上此網址，再使用下方的權杖作為 Bearer token。",
+    "tokenName": "權杖名稱",
+    "createToken": "建立權杖",
+    "tokenOnce": "請立即複製此權杖，之後不會再顯示。",
+    "noTokens": "還沒有權杖。",
+    "created": "建立於 {{date}}",
+    "lastUsed": "上次使用 {{date}}",
+    "neverUsed": "尚未使用",
+    "revoke": "撤銷"
+  },
+  "usage": {
+    "title": "使用量 · {{month}}",
+    "description": "本月此工作區的用量。費用由你自己的服務供應商計費。",
+    "meetings": "會議數",
+    "minutes": "錄音分鐘數",
+    "summaries": "摘要數",
+    "reviews": "檢討數"
+  },
+  "account": {
+    "dangerTitle": "刪除帳號",
+    "dangerDescription": "刪除你的個人資料、聲紋、你擁有的會議、報告與權杖。",
+    "typeEmail": "請輸入 {{email}} 以確認。",
+    "delete": "刪除我的帳號"
+  }
+}

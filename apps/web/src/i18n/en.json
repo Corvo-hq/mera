@@ -1,0 +1,564 @@
+{
+  "common": {
+    "add": "Add",
+    "back": "Back",
+    "cancel": "Cancel",
+    "close": "Close",
+    "continue": "Continue",
+    "copied": "Copied",
+    "create": "Create",
+    "delete": "Delete",
+    "edit": "Edit",
+    "hasVoiceprint": "Voiceprint",
+    "loading": "Loading…",
+    "me": "Me",
+    "noVoiceprint": "no voiceprint",
+    "remove": "Remove",
+    "save": "Save",
+    "saved": "Saved",
+    "you": "You"
+  },
+  "nav": {
+    "home": "Home",
+    "meetings": "Meetings",
+    "menu": "Menu",
+    "newMeeting": "New meeting",
+    "noRecents": "No meetings yet",
+    "projects": "Projects",
+    "recents": "Recent",
+    "settings": "Settings",
+    "signOut": "Sign out"
+  },
+  "theme": {
+    "light": "Light",
+    "system": "System",
+    "dark": "Dark"
+  },
+  "roles": {
+    "owner": "Owner",
+    "admin": "Admin",
+    "member": "Member",
+    "viewer": "Viewer"
+  },
+  "errors": {
+    "viewerReadOnly": "Your role is Viewer: you can read meetings but not create or change them."
+  },
+  "signIn": {
+    "title": "Sign in to Corvo",
+    "subtitle": "Your meeting companion: it listens, keeps score, and remembers.",
+    "email": "Work email",
+    "continueEmail": "Email me a code",
+    "codeSent": "We sent a 6-digit code to {{email}}.",
+    "code": "Sign-in code",
+    "verify": "Sign in",
+    "useOther": "Use a different email",
+    "devCode": "Dev mode: your code is {{code}}",
+    "or": "or",
+    "continueGoogle": "Continue with Google"
+  },
+  "onboarding": {
+    "stepOf": "Step {{n}} of {{total}}",
+    "welcomeTitle": "Welcome, {{name}}",
+    "welcomeBody": "A few quick steps and Corvo will be ready for your next meeting.",
+    "welcome_b1": "Pick your language and look",
+    "welcome_b2": "Read three short passages so Corvo can tell your voice apart",
+    "welcome_b3": "Choose the AI agent that fits most of your meetings",
+    "start": "Let's begin",
+    "prefsTitle": "Language and appearance",
+    "micTitle": "Microphone check",
+    "micBody": "Corvo listens through your browser. Allow microphone access and say something — the meter should move.",
+    "micAllow": "Allow microphone",
+    "micRetest": "Test again",
+    "micOk": "Microphone is working",
+    "micDenied": "Could not open the microphone: {{error}}",
+    "voiceTitle": "Teach Corvo your voice",
+    "voiceBody": "Read each passage aloud at a normal pace. Corvo turns your voice into a numeric voiceprint so your lines are labeled as yours in every meeting. The recording itself is not kept.",
+    "voiceDone": "Voiceprint saved.",
+    "agentTitle": "Choose your default agent",
+    "agentBody": "The agent decides what kind of live guidance you get. You can switch per meeting.",
+    "doneTitle": "You're all set",
+    "doneBody": "Start a meeting, share the tab or use your microphone, and Corvo will take it from there.",
+    "enter": "Go to Corvo"
+  },
+  "enroll": {
+    "progress": "Passages",
+    "followMode": "Highlight follows your voice",
+    "timedMode": "Highlight advances at reading pace",
+    "record": "Start reading",
+    "rerecord": "Record again",
+    "stop": "Done",
+    "keepReading": "Keep reading… {{seconds}}s",
+    "next": "Next passage",
+    "tooShort": "That was too short — please read for at least {{seconds}} seconds.",
+    "micError": "Microphone error: {{error}}",
+    "consent": "I agree that Corvo computes a voice embedding from my own voice to recognize me in meetings. It stores only the numbers, never the audio, and I can delete it anytime.",
+    "create": "Create my voiceprint",
+    "skip": "Skip for now — I'll do it later in Settings"
+  },
+  "home": {
+    "greet_morning": "Good morning, {{name}}",
+    "greet_afternoon": "Good afternoon, {{name}}",
+    "greet_evening": "Good evening, {{name}}",
+    "subtitle": "Know what the meeting is for before it starts.",
+    "inPerson": "In-person meeting",
+    "noVoiceprint": "You haven't recorded a voiceprint yet, so Corvo can't tell your voice apart from others.",
+    "enrollNow": "Record now",
+    "upcoming": "Upcoming on your calendar",
+    "connectGoogleTitle": "Connect Google Calendar",
+    "connectGoogleHint": "See upcoming Google Meet calls here and start Corvo with one click.",
+    "configureGoogleHint": "An admin first needs to add a Google OAuth client in Settings → Providers.",
+    "openSettings": "Open settings",
+    "noEvents": "Nothing scheduled in the next 7 days.",
+    "noMeetLink": "No Meet link",
+    "startForEvent": "Start Corvo",
+    "recent": "Recent meetings",
+    "noMeetings": "No meetings yet",
+    "noMeetingsHint": "Write down what you want from your next meeting and press start."
+  },
+  "meetings": {
+    "search": "Search titles, objectives and transcripts"
+  },
+  "meeting": {
+    "untitled": "Untitled meeting",
+    "status": {
+      "draft": "Not started",
+      "live": "Live",
+      "paused": "Paused",
+      "ended": "Ended"
+    }
+  },
+  "newMeeting": {
+    "title": "New meeting",
+    "subtitle": "Say what this meeting has to achieve; Corvo measures every turn against it.",
+    "objective": "Objective",
+    "objectiveHint": "One or two concrete goals work best. They become the yardstick of the review.",
+    "objectivePlaceholder": "e.g. Find out whether they would run a two-week pilot, and who signs off",
+    "meetingTitle": "Title",
+    "meetingTitleHint": "Leave empty and Corvo will name it from the objective.",
+    "agent": "Agent",
+    "project": "Project",
+    "noProject": "No project",
+    "language": "Spoken language",
+    "langAuto": "Detect automatically (mixed OK)",
+    "translateTo": "Live translation",
+    "translateOff": "Off",
+    "translateHint": "Each line gets a translation underneath, as it is spoken.",
+    "capture": "Audio source",
+    "captureTab": "Meeting tab + mic",
+    "captureTabHint": "Google Meet, Zoom or Teams in the browser",
+    "captureMic": "Microphone only",
+    "captureMicHint": "In-person meetings",
+    "participants": "Who is joining",
+    "participantsHint": "Teammates and friends you add are recognized by their voiceprints and labeled with their names.",
+    "noPeople": "No teammates or friends yet.",
+    "calendarAttendees": "From the calendar invite: {{list}}",
+    "roles": "Speaker roles",
+    "rolesHint": "Tell the agent who plays which part, e.g. client, candidate, decision maker.",
+    "rolePlaceholder": "Role, e.g. client",
+    "roleWhoUnknown": "Someone else",
+    "roleWhoName": "Type a name…",
+    "roleNamePlaceholder": "Name",
+    "addRole": "Add role",
+    "files": "Knowledge files",
+    "filesHint": "Markdown, text or PDF. Text is extracted in your browser; the files themselves are not uploaded.",
+    "attach": "Attach files",
+    "chars": "{{n}} characters",
+    "consent": "Tell everyone in the meeting that Corvo is transcribing, and get their consent first.",
+    "start": "Create and open"
+  },
+  "live": {
+    "start": "Start listening",
+    "resume": "Reconnect and continue",
+    "resumeBtn": "Resume",
+    "pause": "Pause",
+    "stop": "End meeting",
+    "phase": {
+      "idle": "Not recording",
+      "connecting": "Connecting",
+      "calibrating": "Calibrating",
+      "live": "Live",
+      "paused": "Paused",
+      "ended": "Ended"
+    },
+    "readyTitle": "Ready when you are",
+    "tipTab": "When the browser asks, pick the tab your meeting runs in and turn on “Share tab audio”. Only the audio is used; nothing joins the call.",
+    "tipMicToo": "Your microphone is mixed in so your own voice is captured, even on headphones.",
+    "tipMic": "Place the device where it can hear everyone in the room.",
+    "tipCalibrate": "For the first moments Corvo calibrates: it separates you and the people you added from everyone else.",
+    "webSpeechNote": "This workspace uses the browser's built-in speech recognition: no API key needed, but no speaker separation and Chrome only.",
+    "noWebSpeech": "This browser has no built-in speech recognition. Use Chrome or configure a speech-to-text provider.",
+    "calibratingHint": "Calibrating speakers… keep talking.",
+    "listening": "Listening…",
+    "latest": "Latest",
+    "guidance": "Live guidance",
+    "noCards": "Cards show up at the moments worth stepping in, each tied to the line that triggered it.",
+    "jumpToLine": "Show the line",
+    "lineNotFound": "That line is no longer in view",
+    "voiceMatchOn": "Voice matching on",
+    "voiceMatchOff": "Voice matching off",
+    "matchScore": "Voiceprint match {{score}}",
+    "translatingTo": "Translating to {{lang}}",
+    "tabEnded": "Tab sharing stopped — only the microphone is being recorded now.",
+    "noTabAudio": "No tab audio was shared. Pick a browser tab and tick “Share tab audio”.",
+    "captureError": "Could not start audio capture: {{error}}",
+    "disconnected": "Connection lost. The meeting is saved — press reconnect to continue."
+  },
+  "speakers": {
+    "relabelTitle": "Who is this?",
+    "relabelHint": "Fixes the label in this meeting only. It does not change anyone's voiceprint.",
+    "who": "Speaker",
+    "typeName": "Type a name",
+    "name": "Name",
+    "role": "Role (optional)",
+    "clickToRelabel": "Click to fix this speaker",
+    "clickHint": "Click a speaker name to fix a wrong label."
+  },
+  "cards": {
+    "question": "Ask this",
+    "context": "Context",
+    "knowledge": "From your files",
+    "response": "You could say",
+    "steer": "Steer back",
+    "decision": "Decision",
+    "risk": "Watch out"
+  },
+  "report": {
+    "tabs": {
+      "summary": "Summary",
+      "review": "Review",
+      "speakers": "Speakers",
+      "followups": "Follow-ups",
+      "transcript": "Transcript",
+      "cards": "Cards"
+    },
+    "generate": "Write the report",
+    "regenerate": "Ask for a different read",
+    "generating": "Writing the summary and review…",
+    "failed": "The report could not be generated: {{error}}. Try again.",
+    "versionLabel": "Version {{n}} · {{date}}",
+    "backToLive": "Back to the live view",
+    "importParticipants": "Import Meet participants",
+    "importedParticipants": "Imported {{n}} participants",
+    "confirmDelete": "Delete this meeting, its transcript and report? This cannot be undone.",
+    "differentRead": "Ask for a different read",
+    "differentReadHint": "Say what the next version should focus on. The whole report is rewritten; the current version stays in the history.",
+    "focusPlaceholder": "e.g. Focus on pricing objections and what we promised",
+    "regenerateSame": "Rewrite as is",
+    "regenerateFocus": "Rewrite with this focus",
+    "noSummary": "No summary yet",
+    "noSummaryHint": "Press “Write the report” to get a summary, a review against your objective and follow-ups.",
+    "noTranscriptHint": "This meeting has no transcript yet.",
+    "noReview": "No review yet",
+    "noStats": "No speaker data yet.",
+    "noFollowups": "No follow-ups.",
+    "noTranscript": "No transcript.",
+    "noCards": "No cards were shown in this meeting.",
+    "decisions": "Decisions",
+    "actionItems": "Action items",
+    "showSource": "Show the source lines"
+  },
+  "review": {
+    "goalCount": "{{total}} goals: {{achieved}} achieved, {{partial}} partly, {{missed}} missed.",
+    "goals": "Goals",
+    "status": {
+      "achieved": "Achieved",
+      "partial": "Partly achieved",
+      "missed": "Missed"
+    },
+    "keyMoments": "Key moments",
+    "kind": {
+      "turn": "Turning point",
+      "missed": "Missed opening",
+      "win": "Win",
+      "risk": "Risk"
+    },
+    "youCouldSay": "You could say",
+    "forNextTime": "For next time",
+    "emotionTitle": "Emotion curve",
+    "emotionNote": "Corvo draws your curve and one for the room as a whole; it never scores individual participants.",
+    "you": "You",
+    "room": "The room",
+    "emotionLevel": {
+      "2": "Very positive",
+      "1": "Positive",
+      "0": "Neutral",
+      "-1": "Negative",
+      "-2": "Very negative"
+    }
+  },
+  "stats": {
+    "speaker": "Speaker",
+    "talkTime": "Talk time",
+    "share": "Share",
+    "turns": "Turns",
+    "questions": "Questions"
+  },
+  "share": {
+    "button": "Share",
+    "title": "Share a read-only report",
+    "hint": "Anyone with the link can read the sections you pick, without signing in.",
+    "sections": {
+      "summary": "Summary",
+      "review": "Review",
+      "followups": "Follow-ups",
+      "stats": "Speakers",
+      "transcript": "Transcript"
+    },
+    "create": "Create link and copy",
+    "created": "Link created and copied",
+    "existing": "Links",
+    "none": "No links yet.",
+    "revoke": "Revoke",
+    "revoked": "Revoked",
+    "warning": "Revoking stops the link from working, but cannot recall copies someone already saved.",
+    "readOnly": "Shared read-only report",
+    "unavailable": "This report is not available: {{error}}"
+  },
+  "projects": {
+    "subtitle": "Group meetings that belong together and give them shared knowledge.",
+    "new": "New project",
+    "name": "Name",
+    "namePlaceholder": "e.g. Seed round",
+    "objective": "Project objective",
+    "objectiveHint": "Shared context for every meeting in this project.",
+    "empty": "No projects yet",
+    "emptyHint": "Projects keep related meetings and files together, e.g. Hiring or Investors.",
+    "noObjective": "No objective set",
+    "meetingCount": "{{n}} meetings",
+    "fileCount": "{{n}} files",
+    "newMeetingHere": "New meeting in project",
+    "summary": "Project summary",
+    "generateSummary": "Summarize meetings",
+    "refreshSummary": "Refresh summary",
+    "noSummary": "Summarize all meeting reports in this project into one overview.",
+    "knowledge": "Knowledge",
+    "knowledgeHint": "Available to the agent in every meeting of this project.",
+    "addFiles": "Add files",
+    "noFiles": "No files yet.",
+    "tokens": "~{{n}} tokens",
+    "noMeetings": "No meetings in this project yet.",
+    "delete": "Delete project",
+    "confirmDelete": "Delete this project? Its meetings are kept but no longer grouped."
+  },
+  "settings": {
+    "tabs": {
+      "general": "General",
+      "voiceprint": "Voiceprint",
+      "team": "Team & roles",
+      "friends": "Friends",
+      "agents": "Agents",
+      "vocabulary": "Vocabulary",
+      "providers": "Providers (BYOK)",
+      "integrations": "Integrations",
+      "usage": "Usage",
+      "account": "Account"
+    },
+    "profile": "Profile",
+    "name": "Display name",
+    "username": "Username",
+    "usernameHint": "Others find you by this exact username.",
+    "email": "Email",
+    "timezone": "Time zone",
+    "appearance": "Appearance",
+    "language": "Interface language",
+    "theme": "Theme"
+  },
+  "voiceprint": {
+    "description": "Your voiceprint lets Corvo label your speech as yours — in your meetings and in the meetings of friends who add you.",
+    "enrolled": "Voiceprint enrolled",
+    "meta": "Created {{date}} · {{seconds}}s of speech · {{dims}} dimensions",
+    "none": "You have no voiceprint. Without one, Corvo cannot tell you apart from other speakers.",
+    "enroll": "Record voiceprint",
+    "reenroll": "Record again",
+    "delete": "Delete voiceprint",
+    "confirmDelete": "Delete your voiceprint? Labels already given in past meetings stay as they are.",
+    "deleted": "Voiceprint deleted",
+    "saved": "Voiceprint saved",
+    "privacy": "Only a numeric vector is stored — never the audio — and it is never used to imitate a voice."
+  },
+  "team": {
+    "workspace": "Workspace name",
+    "members": "Members",
+    "membersHint": "Teammates can be added to meetings and recognized by their voiceprints.",
+    "confirmRemove": "Remove this member from the workspace?",
+    "invites": "Invitations",
+    "invitesHint": "Invited people join with the chosen role when they first sign in with that email.",
+    "invite": "Invite",
+    "invited": "Invitation saved",
+    "noInvites": "No pending invitations.",
+    "rbacTitle": "What each role can do",
+    "rbac": {
+      "owner": "Everything, including renaming the workspace and appointing other owners.",
+      "admin": "Manage members, invitations, API keys (BYOK) and workspace settings.",
+      "member": "Run meetings, manage projects, files, agents and their own reports.",
+      "viewer": "Read meetings and reports shared within the workspace; cannot record or edit."
+    }
+  },
+  "friends": {
+    "description": "Friends outside your workspace can be added to your meetings; their voiceprints label their speech with their names.",
+    "yourUsername": "Your username: @{{username}}",
+    "usernamePlaceholder": "Their exact username",
+    "add": "Send request",
+    "sent": "Friend request sent",
+    "none": "No friends yet.",
+    "accept": "Accept",
+    "decline": "Decline",
+    "pending": "Pending",
+    "remove": "Unfriend",
+    "confirmRemove": "Remove this friend? They will no longer be recognized in your meetings."
+  },
+  "agents": {
+    "description": "An agent decides which live cards appear and how the report reads. Built-ins cover most meetings; write your own for special cases.",
+    "new": "New agent",
+    "edit": "Edit agent",
+    "builtinBadge": "Built-in",
+    "default": "Your default",
+    "viewPrompt": "View prompt",
+    "name": "Name",
+    "descriptionLabel": "Short description",
+    "systemPrompt": "Instructions",
+    "systemPromptHint": "How the agent should think during the meeting. The objective, roles and files are added automatically.",
+    "cardTypes": "Card types it may show",
+    "confirmDelete": "Delete this agent?",
+    "builtin": {
+      "general": {
+        "name": "General",
+        "description": "Balanced guidance for any meeting: questions to ask, context and decisions."
+      },
+      "sales": {
+        "name": "Sales",
+        "description": "Discovery, objections and next steps for client conversations."
+      },
+      "meeting": {
+        "name": "Meeting",
+        "description": "Keeps internal meetings on agenda and captures decisions and owners."
+      }
+    }
+  },
+  "vocabulary": {
+    "description": "Names, products and jargon that speech recognition should get right.",
+    "placeholder": "Add terms, separated by commas",
+    "none": "No custom terms yet.",
+    "count": "{{n}} terms"
+  },
+  "providers": {
+    "byokTitle": "Bring your own keys",
+    "byokBody": "Speech recognition, voiceprints, translation and AI all run through providers you configure here. Keys are encrypted on the server and never sent back to the browser.",
+    "adminOnly": "Only admins can change providers.",
+    "kinds": {
+      "asr": {
+        "title": "Speech-to-text & diarization",
+        "description": "Streams meeting audio and returns text with speaker labels."
+      },
+      "voiceprint": {
+        "title": "Voiceprints",
+        "description": "Turns speech into embeddings to recognize you and the people you add."
+      },
+      "llm": {
+        "title": "Language model",
+        "description": "Writes live cards, summaries, reviews and (optionally) translations."
+      },
+      "translation": {
+        "title": "Live translation",
+        "description": "Translates each line between Traditional Chinese and English."
+      },
+      "integration": {
+        "title": "Google",
+        "description": "OAuth client for Google sign-in, Calendar and Meet."
+      }
+    },
+    "names": {
+      "deepgram": "Deepgram",
+      "soniox": "Soniox",
+      "speechmatics": "Speechmatics",
+      "webspeech": "Browser (Web Speech)",
+      "mock": "Mock (testing)",
+      "corvo": "Corvo Voiceprint Service",
+      "pyannote": "pyannoteAI",
+      "none": "Off",
+      "anthropic": "Anthropic Claude",
+      "openai": "OpenAI-compatible",
+      "llm": "Language model",
+      "asr": "Speech provider (Soniox)",
+      "deepl": "DeepL",
+      "google": "Google OAuth client"
+    },
+    "notes": {
+      "asr": {
+        "deepgram": "Nova-3 streaming with diarization and keyterms; good Mandarin/English coverage.",
+        "soniox": "Low-latency multilingual model with diarization, language ID and built-in translation.",
+        "speechmatics": "Real-time API with speaker diarization and custom vocabulary.",
+        "webspeech": "No key needed. Chrome only, no speaker separation — for trying Corvo out.",
+        "mock": "Plays a scripted conversation so you can test without any key."
+      },
+      "voiceprint": {
+        "corvo": "Self-hosted ECAPA-TDNN embeddings (services/voiceprint). Enables live voice matching.",
+        "pyannote": "Hosted voiceprints; matching runs as a post-meeting identification pass.",
+        "mock": "Lightweight on-server features. Fine for demos, not accurate.",
+        "none": "Speakers keep their diarization labels; you can rename them by hand."
+      },
+      "llm": {
+        "anthropic": "Default model claude-opus-5-5. Model name is configurable.",
+        "openai": "Any OpenAI-compatible endpoint (base URL + model).",
+        "mock": "Template output for testing without a key."
+      },
+      "translation": {
+        "llm": "Uses the language model above.",
+        "asr": "Uses Soniox's native translation (requires Soniox as speech provider).",
+        "deepl": "DeepL API (Free or Pro key).",
+        "none": "Live translation is unavailable."
+      }
+    },
+    "configured": "Configured",
+    "notConfigured": "not set",
+    "active": "Active",
+    "docs": "Docs",
+    "test": "Test connection",
+    "noFields": "Nothing to configure.",
+    "secretNote": "Leave a key empty to keep the saved one.",
+    "threshold": "Match threshold: {{value}}",
+    "thresholdHint": "Cosine similarity needed to label a speaker. Higher = fewer but safer matches.",
+    "minSeconds": "Seconds of speech before matching",
+    "minSecondsHint": "How much clean speech per speaker is collected before identifying them.",
+    "postIdentify": "Run a post-meeting identification pass (pyannoteAI)",
+    "liveCards": "Show live guidance cards during meetings",
+    "googleRedirect": "Authorized redirect URI to register in Google Cloud: {{url}}",
+    "access": "Sign-in access",
+    "allowedDomains": "Allowed email domains",
+    "allowedDomainsHint": "Comma-separated. People with these domains may join the workspace as Members; others need an invitation."
+  },
+  "integrations": {
+    "googleDescription": "See upcoming Meet calls on Home, start Corvo with the title and attendees filled in, and import participant names after the call.",
+    "googleNotConfigured": "An admin needs to add a Google OAuth client first:",
+    "googleConnected": "Connected as {{email}}",
+    "connectGoogle": "Connect Google",
+    "disconnect": "Disconnect",
+    "googleScopes": "Read-only access: calendar events and Meet conference participants.",
+    "mcpTitle": "Connect AI assistants (MCP)",
+    "mcpDescription": "Let Claude or other MCP clients read your meetings, transcripts, reports and projects. Read-only: they cannot change anything.",
+    "mcpUrl": "Connector URL",
+    "mcpHowTo": "Add this URL as a custom connector in your assistant and use a token below as the Bearer token.",
+    "tokenName": "Token name",
+    "createToken": "Create token",
+    "tokenOnce": "Copy this token now — it won't be shown again.",
+    "noTokens": "No tokens yet.",
+    "created": "Created {{date}}",
+    "lastUsed": "Last used {{date}}",
+    "neverUsed": "Never used",
+    "revoke": "Revoke"
+  },
+  "usage": {
+    "title": "Usage · {{month}}",
+    "description": "Counted for this workspace this month. Costs are billed by your own providers.",
+    "meetings": "Meetings",
+    "minutes": "Recorded minutes",
+    "summaries": "Summaries",
+    "reviews": "Reviews"
+  },
+  "account": {
+    "dangerTitle": "Delete account",
+    "dangerDescription": "Deletes your profile, voiceprint, meetings you own, reports and tokens.",
+    "typeEmail": "Type {{email}} to confirm.",
+    "delete": "Delete my account"
+  }
+}
