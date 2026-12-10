@@ -280,6 +280,11 @@ export class Db {
       });
       this.raw.exec("PRAGMA foreign_keys = ON");
     }
+    // The self-hosted voiceprint provider was renamed "corvo" → "builtin" with the product rename to Mera.
+    for (const t of this.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table'").map((r) => r.name)) {
+      if (cols(t).has("provider")) this.raw.exec(`UPDATE ${t} SET provider = 'builtin' WHERE provider = 'corvo'`);
+    }
+    this.raw.exec(`UPDATE workspaces SET settings_json = replace(settings_json, '"voiceprint":"corvo"', '"voiceprint":"builtin"') WHERE settings_json LIKE '%"voiceprint":"corvo"%'`);
   }
   all<T = Row>(sql: string, ...params: SQLInputValue[]): T[] {
     return this.raw.prepare(sql).all(...params) as T[];

@@ -1,4 +1,4 @@
-import type { SpeakerAssignment } from "@ravenote/shared";
+import type { SpeakerAssignment } from "@mera/shared";
 import { db, j } from "../db";
 import { decrypt } from "../crypto";
 import { AudioRing, concatInt16, voicedOnly, SAMPLE_RATE } from "../voice/audio";

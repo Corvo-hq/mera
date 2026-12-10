@@ -9,8 +9,8 @@ describe("simulated reading guide", () => {
     expect(simulatedHeard(p, "en", 60_000)).toBe(p);
   });
   it("counts Chinese characters, not punctuation", () => {
-    const p = "烏鴉，很聰明。";
-    expect(simulatedHeard(p, "zh-TW", 500)).toBe("烏鴉，");
+    const p = "早安，天氣好。";
+    expect(simulatedHeard(p, "zh-TW", 500)).toBe("早安，");
     expect(simulatedHeard(p, "zh-TW", 10_000)).toBe(p);
   });
 });

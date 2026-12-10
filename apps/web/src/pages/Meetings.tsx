@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
-import type { MeetingSummaryDTO } from "@ravenote/shared";
+import type { MeetingSummaryDTO } from "@mera/shared";
 import { api } from "../lib/api";
 import { useAsync } from "../lib/useAsync";
 import { Empty, ErrorBox, PageLoader } from "../components/ui";

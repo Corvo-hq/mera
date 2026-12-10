@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { CalendarDays, Video, Mic, Link2 } from "lucide-react";
-import type { CalendarEventDTO, MeetingSummaryDTO } from "@ravenote/shared";
+import type { CalendarEventDTO, MeetingSummaryDTO } from "@mera/shared";
 import { api, errMsg } from "../lib/api";
 import { useMe } from "../lib/auth";
 import { useAsync } from "../lib/useAsync";

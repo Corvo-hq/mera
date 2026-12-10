@@ -1,6 +1,6 @@
-# Ravenote Voiceprint Service
+# Mera Voiceprint Service
 
-Self-hosted speaker embeddings for Ravenote's live speaker recognition. It wraps
+Self-hosted speaker embeddings for Mera's live speaker recognition. It wraps
 SpeechBrain's ECAPA-TDNN (`speechbrain/spkrec-ecapa-voxceleb`, 192-d). Audio is
 processed in memory; nothing is written to disk except the downloaded model.
 
@@ -18,13 +18,13 @@ The first request downloads the model (~80 MB) into `pretrained_models/`.
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `PORT` / `HOST` | `8790` / `127.0.0.1` | Listen address |
-| `CORVO_VOICEPRINT_TOKEN` | empty | When set, requests need `Authorization: Bearer <token>` |
-| `CORVO_VOICEPRINT_MODEL` | `speechbrain/spkrec-ecapa-voxceleb` | Any SpeechBrain speaker encoder |
-| `CORVO_VOICEPRINT_MIN_SECONDS` | `1.0` | Shortest clip accepted |
+| `MERA_VOICEPRINT_TOKEN` | empty | When set, requests need `Authorization: Bearer <token>` |
+| `MERA_VOICEPRINT_MODEL` | `speechbrain/spkrec-ecapa-voxceleb` | Any SpeechBrain speaker encoder |
+| `MERA_VOICEPRINT_MIN_SECONDS` | `1.0` | Shortest clip accepted |
 
-## Connect Ravenote
+## Connect Mera
 
-Settings → Providers (BYOK) → Voiceprint → **Ravenote Voiceprint Service**: set the
+Settings → Providers (BYOK) → Voiceprint → **Mera Voiceprint Service**: set the
 URL (for example `http://localhost:8790`) and the token if you set one, then
 press **Test connection**. Members must re-record their voiceprint after you
 switch embedders, because embeddings from different models are not comparable.

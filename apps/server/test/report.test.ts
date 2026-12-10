@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ReportDTO, SegmentDTO } from "@ravenote/shared";
+import type { ReportDTO, SegmentDTO } from "@mera/shared";
 import { toDocx, toMarkdown } from "../src/export";
 import { computeStats } from "../src/reports";
 import { decrypt, encrypt, mask } from "../src/crypto";

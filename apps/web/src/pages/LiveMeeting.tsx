@@ -12,7 +12,7 @@ import type {
   SegmentDTO,
   ServerMessage,
   SpeakerAssignment,
-} from "@ravenote/shared";
+} from "@mera/shared";
 import { api, errMsg } from "../lib/api";
 import { useMe } from "../lib/auth";
 import { useToast } from "../lib/toast";

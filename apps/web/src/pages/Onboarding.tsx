@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, Languages, Sun, Moon, Monitor } from "lucide-react";
-import { REFERRAL_SOURCES, type Locale, type MeDTO, type ReferralSource, type ThemePref } from "@ravenote/shared";
+import { REFERRAL_SOURCES, type Locale, type MeDTO, type ReferralSource, type ThemePref } from "@mera/shared";
 import { api, errMsg } from "../lib/api";
 import { useAuth, useMe } from "../lib/auth";
 import { Button, ErrorBox, Field } from "../components/ui";

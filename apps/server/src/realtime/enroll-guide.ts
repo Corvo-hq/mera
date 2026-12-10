@@ -1,5 +1,5 @@
 import type { WebSocket } from "ws";
-import { ENROLL_PASSAGES, type Locale } from "@ravenote/shared";
+import { ENROLL_PASSAGES, type Locale } from "@mera/shared";
 import type { AuthCtx } from "../auth";
 import { getAsr } from "../asr";
 import type { AsrSession } from "../asr/types";

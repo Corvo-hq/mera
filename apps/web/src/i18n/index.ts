@@ -1,10 +1,10 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
-import type { Locale } from "@ravenote/shared";
+import type { Locale } from "@mera/shared";
 import en from "./en.json";
 import zhTW from "./zh-TW.json";
 
-const KEY = "corvo.locale";
+const KEY = "mera.locale";
 
 export function detectLocale(): Locale {
   const stored = localStorage.getItem(KEY);

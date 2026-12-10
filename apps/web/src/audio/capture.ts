@@ -1,6 +1,6 @@
 // Audio capture: tab audio (getDisplayMedia) and/or microphone, mixed into one mono
 // stream, resampled to 16 kHz PCM16 by an AudioWorklet, delivered as ~100 ms frames.
-import { AUDIO_SAMPLE_RATE } from "@ravenote/shared";
+import { AUDIO_SAMPLE_RATE } from "@mera/shared";
 
 export type CaptureMode = "mic" | "tab" | "tab+mic";
 
@@ -53,7 +53,7 @@ export async function startCapture(opts: CaptureOptions): Promise<CaptureHandle>
 
   const ctx = new AudioContext();
   await ctx.audioWorklet.addModule("/pcm-worklet.js");
-  const node = new AudioWorkletNode(ctx, "corvo-pcm", {
+  const node = new AudioWorkletNode(ctx, "mera-pcm", {
     numberOfInputs: 1,
     numberOfOutputs: 0,
     channelCount: 1,

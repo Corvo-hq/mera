@@ -6,7 +6,7 @@ import type {
   SegmentDTO,
   ServerMessage,
   SpeakerAssignment,
-} from "@ravenote/shared";
+} from "@mera/shared";
 import { db, j, type Row } from "../db";
 import { newId } from "../crypto";
 import type { AuthCtx } from "../auth";

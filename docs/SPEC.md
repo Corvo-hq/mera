@@ -1,4 +1,4 @@
-# Ravenote 功能規格
+# Mera 功能規格
 
 版本 0.1.0（2026-12-10）。✅ 已完成並測過、🟡 已完成但需要真實金鑰或真實會議驗證、⬜ 未做。
 
@@ -93,7 +93,7 @@
 
 ## 8. 已知限制
 
-- 模擬聲紋（頻譜描述子）只適合開發；真實會議請用 Ravenote Voiceprint Service 或 pyannote。
+- 模擬聲紋（頻譜描述子）只適合開發；真實會議請用 Mera Voiceprint Service 或 pyannote。
 - Deepgram `language=multi` 的中文輸出是簡體；要繁體請用 `zh-TW`（單語）或改用 Speechmatics。
 - Soniox 中文輸出能否指定繁體在文件中沒寫明，需用實際會議確認。
 - 真實 ASR／LLM／Google 的串接已依官方文件實作並有單元測試，但還沒有用真實金鑰跑過。

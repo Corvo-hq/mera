@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { AiLanguagePref, Locale, MeDTO, ThemePref, UserPrefs } from "@ravenote/shared";
+import type { AiLanguagePref, Locale, MeDTO, ThemePref, UserPrefs } from "@mera/shared";
 import { api, errMsg } from "../../lib/api";
 import { useAuth, useMe } from "../../lib/auth";
 import { useToast } from "../../lib/toast";

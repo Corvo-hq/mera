@@ -1,13 +1,13 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import type { McpTokenDTO, ProviderId, ProvidersResponse, TestResultDTO } from "@ravenote/shared";
+import type { McpTokenDTO, ProviderId, ProvidersResponse, TestResultDTO } from "@mera/shared";
 import { auth, HttpError, requireAuth, requireRole } from "../auth";
 import { db } from "../db";
 import { newId, newToken, sha256 } from "../crypto";
 import { getSettings, getProviderConfig, PROVIDERS, providerStatuses, saveProviderConfig, updateSettings } from "../providers/registry";
 import { getAsr } from "../asr";
 import { llmFromConfig } from "../llm";
-import { corvoEmbedder } from "../voice/embedders";
+import { builtinEmbedder } from "../voice/embedders";
 import { PyannoteClient } from "../voice/pyannote";
 import { deeplTest } from "../translation";
 import { usageFor } from "../usage";
@@ -24,8 +24,8 @@ async function testProvider(workspaceId: string, id: ProviderId): Promise<string
       return getAsr(id)!.test(cfg);
     case "webspeech":
       return "OK · runs in the browser (Chrome/Edge), no key, no diarization";
-    case "corvo":
-      return corvoEmbedder(cfg).test();
+    case "builtin":
+      return builtinEmbedder(cfg).test();
     case "pyannote": {
       if (!cfg.apiKey) throw new Error("No API key saved");
       const r = await new PyannoteClient(cfg.apiKey).test();
@@ -83,7 +83,7 @@ export async function settingsRoutes(app: FastifyInstance) {
       const p = body(
         z.object({
           asr: z.enum(["deepgram", "soniox", "speechmatics", "webspeech", "mock"]).optional(),
-          voiceprint: z.enum(["corvo", "pyannote", "mock", "none"]).optional(),
+          voiceprint: z.enum(["builtin", "pyannote", "mock", "none"]).optional(),
           llm: z.enum(["aigateway", "anthropic", "openai", "mock"]).optional(),
           translation: z.enum(["llm", "asr", "deepl", "none"]).optional(),
           speakerThreshold: z.number().min(0).max(1).optional(),
@@ -122,7 +122,7 @@ export async function settingsRoutes(app: FastifyInstance) {
     r.post("/api/mcp/tokens", async (req): Promise<McpTokenDTO> => {
       const a = auth(req);
       const { name } = body(z.object({ name: z.string().min(1).max(60) }), req.body);
-      const token = `corvo_mcp_${newToken(24)}`;
+      const token = `mera_${newToken(24)}`;
       const id = newId("mt_");
       db().run("INSERT INTO mcp_tokens (id, user_id, name, token_hash) VALUES (?, ?, ?, ?)", id, a.user.id, name, sha256(token));
       return { id, name, createdAt: new Date().toISOString(), lastUsedAt: null, token };

@@ -1,5 +1,5 @@
 import WebSocket from "ws";
-import type { NormalizedSegment } from "@ravenote/shared";
+import type { NormalizedSegment } from "@mera/shared";
 import type { AsrProvider, AsrSession, AsrStartOptions } from "./types";
 import { joinWords } from "./accumulator";
 

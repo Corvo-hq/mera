@@ -21,7 +21,7 @@ export class PyannoteClient {
 
   /** Upload a WAV to pyannote temporary storage and return its media:// URL. */
   async upload(pcm: Int16Array): Promise<string> {
-    const key = `corvo/${newId()}.wav`;
+    const key = `mera/${newId()}.wav`;
     const media = `media://${key}`;
     const { url } = await this.req<{ url: string }>("/v1/media/input", { method: "POST", body: JSON.stringify({ url: media }) });
     const put = await fetch(url, { method: "PUT", headers: { "content-type": "application/octet-stream" }, body: new Uint8Array(pcmToWav(pcm)) });

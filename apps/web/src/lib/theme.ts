@@ -1,6 +1,6 @@
-import type { ThemePref } from "@ravenote/shared";
+import type { ThemePref } from "@mera/shared";
 
-const KEY = "corvo.theme";
+const KEY = "mera.theme";
 let mql: MediaQueryList | null = null;
 
 export function getStoredTheme(): ThemePref {

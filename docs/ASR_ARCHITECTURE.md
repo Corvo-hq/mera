@@ -1,4 +1,4 @@
-# 會議即時語音辨識：業界做法與 Ravenote 的架構
+# 會議即時語音辨識：業界做法與 Mera 的架構
 
 ## 1. 一般最佳做法
 
@@ -27,7 +27,7 @@
 | --- | --- | --- | --- | --- | --- |
 | **Soniox** `stt-rt-v6` | ✅ language hints `zh`,`en` | ⚠️ 文件只列 `zh`，未確認能否指定繁體，請實測 | ✅ | ✅ 單向／雙向 | 延遲低、原生翻譯；`<end>` token 標示一句結束 |
 | **Deepgram** `nova-3` | `language=multi` 可中英混說 | ⚠️ multi 模式輸出簡體；`zh-TW` 為單語 | ✅ `diarize_model=latest` | ❌ | 需定期送 KeepAlive，結束送 CloseStream |
-| **Speechmatics** | ✅ `cmn_en` 雙語包 | ✅ `output_locale=cmn-Hant` | ✅ | 有 API（Ravenote 目前改用 DeepL／LLM） | 結束送 EndOfStream（帶 last_seq_no） |
+| **Speechmatics** | ✅ `cmn_en` 雙語包 | ✅ `output_locale=cmn-Hant` | ✅ | 有 API（Mera 目前改用 DeepL／LLM） | 結束送 EndOfStream（帶 last_seq_no） |
 | 瀏覽器 Web Speech | 單一語言 | 依瀏覽器 | ❌ | ❌ | 免金鑰，僅 Chrome，無法分辨說話者 |
 | 模擬（mock） | — | — | ✅ | — | 開發與測試用，播放預設腳本 |
 
@@ -35,13 +35,13 @@
 
 | 服務 | 用法 | 備註 |
 | --- | --- | --- |
-| **Ravenote Voiceprint Service**（`services/voiceprint`） | 自架，SpeechBrain ECAPA-TDNN，192 維 | 即時比對用；音訊只在記憶體處理 |
-| **pyannoteAI** | 建立 voiceprint（最多 30 秒）＋ identify | 非即時；Ravenote 用在「會後重新辨識」選項 |
+| **Mera Voiceprint Service**（`services/voiceprint`） | 自架，SpeechBrain ECAPA-TDNN，192 維 | 即時比對用；音訊只在記憶體處理 |
+| **pyannoteAI** | 建立 voiceprint（最多 30 秒）＋ identify | 非即時；Mera 用在「會後重新辨識」選項 |
 | 模擬 | 頻譜特徵描述子 | 只適合開發，不是真的說話者模型 |
 
 翻譯：Soniox 原生翻譯（最即時）＞ DeepL（`ZH-HANT`／`EN-US`）＞ LLM 翻譯。
 
-## 3. Ravenote 的資料流
+## 3. Mera 的資料流
 
 ```
 瀏覽器
@@ -66,13 +66,13 @@
 
 ## 4. 建議設定
 
-- 中英混說、一定要繁體輸出：**Speechmatics**（`cmn_en`＋`cmn-Hant`）＋**Ravenote Voiceprint Service**＋**Anthropic**。
-- 最低延遲、要原生即時翻譯：**Soniox**＋**Ravenote Voiceprint Service**＋**Anthropic**（先用自己的會議實測中文輸出是不是繁體）。
+- 中英混說、一定要繁體輸出：**Speechmatics**（`cmn_en`＋`cmn-Hant`）＋**Mera Voiceprint Service**＋**Anthropic**。
+- 最低延遲、要原生即時翻譯：**Soniox**＋**Mera Voiceprint Service**＋**Anthropic**（先用自己的會議實測中文輸出是不是繁體）。
 - 已有 Deepgram 合約：Deepgram（英文或純中文會議）＋DeepL 翻譯。
 - 純體驗：Web Speech（免金鑰）或模擬模式。
 
 ## 5. Vercel AI Gateway（2026-12-10 查證）
 
-- **LLM**：走 Gateway 的 Anthropic 相容 Messages API（`baseURL https://ai-gateway.vercel.sh`，模型 `provider/model`），結構化輸出與 effort 都支援。Ravenote 預設 `anthropic/claude-opus-5.5`（摘要、檢討、專案彙整）與 `anthropic/claude-haiku-5.5`（即時建議卡、逐句翻譯）。
+- **LLM**：走 Gateway 的 Anthropic 相容 Messages API（`baseURL https://ai-gateway.vercel.sh`，模型 `provider/model`），結構化輸出與 effort 都支援。Mera 預設 `anthropic/claude-opus-5.5`（摘要、檢討、專案彙整）與 `anthropic/claude-haiku-5.5`（即時建議卡、逐句翻譯）。
 - **語音轉文字**：Gateway 有串流 STT 模型（`elevenlabs/scribe-v2-realtime`、`microsoft/mai-transcribe-2-streaming`、`openai/gpt-live-transcribe`、`google/gemini-3.5-transcribe-live`、`spacexai/grok-stt`），但官方文件只透過 AI SDK 的 `experimental_streamTranscribe` 使用，原始 WebSocket 協定沒公開，串流模式是否回傳說話者分離也沒寫明。批次轉錄（`/v4/ai/transcription-model`）有 ElevenLabs 的說話者標籤，但不是即時。所以即時逐字稿目前仍建議 Soniox／Speechmatics／Deepgram；Gateway STT 列為下一步評估項目。
 - **Embedding**：有文字 embedding，但沒有聲紋（speaker embedding）模型，聲紋仍用自架服務或 pyannote。

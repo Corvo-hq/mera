@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Mail } from "lucide-react";
-import type { MeDTO } from "@ravenote/shared";
+import type { MeDTO } from "@mera/shared";
 import { api, errMsg } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Button, ErrorBox, PageLoader } from "../components/ui";
-import { RavenMark } from "../components/Logo";
+import { MarkIcon } from "../components/Logo";
 import { setLocale } from "../i18n";
 
 export function SignInPage() {
@@ -61,7 +61,7 @@ export function SignInPage() {
     <div className="flex min-h-full items-center justify-center bg-gradient-to-b from-paper to-paper-2 p-4 dark:from-ink dark:to-ink-2">
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center gap-3 text-center">
-          <RavenMark className="size-12" />
+          <MarkIcon className="size-12" />
           <h1 className="text-2xl font-semibold tracking-tight">{t("signIn.title")}</h1>
           <p className="muted text-sm">{t("signIn.subtitle")}</p>
         </div>

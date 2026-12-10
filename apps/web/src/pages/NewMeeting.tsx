@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Paperclip, Plus, Trash2, Mic, MonitorSpeaker, ShieldAlert, Fingerprint, Play } from "lucide-react";
-import type { AgentDTO, CaptureSource, CreateMeetingInput, FriendDTO, Locale, MeetingDTO, MemberDTO, ProjectDTO, SpeakerRoleDTO } from "@ravenote/shared";
+import type { AgentDTO, CaptureSource, CreateMeetingInput, FriendDTO, Locale, MeetingDTO, MemberDTO, ProjectDTO, SpeakerRoleDTO } from "@mera/shared";
 import { api, errMsg } from "../lib/api";
 import { useMe } from "../lib/auth";
 import { emit } from "../lib/data";

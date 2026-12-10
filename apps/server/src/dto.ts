@@ -12,8 +12,8 @@ import type {
   UserDTO,
   UserPrefs,
   Locale,
-} from "@ravenote/shared";
-import { DEFAULT_USER_PREFS, roleAtLeast } from "@ravenote/shared";
+} from "@mera/shared";
+import { DEFAULT_USER_PREFS, roleAtLeast } from "@mera/shared";
 import { db, j, type Row } from "./db";
 import type { AuthCtx } from "./auth";
 import { getSettings, isConfigured } from "./providers/registry";
@@ -56,7 +56,7 @@ export function capabilities(workspaceId: string): CapabilitiesDTO {
     llm: s.llm,
     translation: s.translation,
     google: isConfigured(workspaceId, "google"),
-    liveVoiceMatching: s.voiceprint === "mock" || (s.voiceprint === "corvo" && isConfigured(workspaceId, "corvo")) || (s.voiceprint === "pyannote" && isConfigured(workspaceId, "corvo")),
+    liveVoiceMatching: s.voiceprint === "mock" || (s.voiceprint === "builtin" && isConfigured(workspaceId, "builtin")) || (s.voiceprint === "pyannote" && isConfigured(workspaceId, "builtin")),
   };
 }
 

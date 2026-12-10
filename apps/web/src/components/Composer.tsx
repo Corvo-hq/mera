@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ArrowUp, Bot, FolderKanban, Languages, Paperclip, X, SlidersHorizontal } from "lucide-react";
-import type { AgentDTO, Locale, MeetingDTO, ProjectDTO } from "@ravenote/shared";
+import type { AgentDTO, Locale, MeetingDTO, ProjectDTO } from "@mera/shared";
 import { api, errMsg } from "../lib/api";
 import { useMe } from "../lib/auth";
 import { useToast } from "../lib/toast";

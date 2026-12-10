@@ -19,34 +19,40 @@ function loadDotEnv() {
 }
 loadDotEnv();
 
-const dataDir = resolve(REPO_ROOT, process.env.CORVO_DATA_DIR ?? "data");
+/** Read MERA_<name>, falling back to the pre-rename CORVO_<name> so older .env files keep working. */
+export function env(name: string): string | undefined {
+  return process.env[`MERA_${name}`] ?? process.env[`CORVO_${name}`];
+}
+
+const dataDir = resolve(REPO_ROOT, env("DATA_DIR") ?? "data");
 mkdirSync(dataDir, { recursive: true });
 
-/** CORVO_SECRET encrypts BYOK keys at rest. If unset we generate one into data/.secret (dev convenience). */
+/** MERA_SECRET encrypts BYOK keys at rest. If unset we generate one into data/.secret (dev convenience). */
 function loadSecret(): string {
-  if (process.env.CORVO_SECRET) return process.env.CORVO_SECRET;
+  const fromEnv = env("SECRET");
+  if (fromEnv) return fromEnv;
   const p = resolve(dataDir, ".secret");
   if (existsSync(p)) return readFileSync(p, "utf8").trim();
   const s = randomBytes(32).toString("base64");
   writeFileSync(p, s, { mode: 0o600 });
-  console.warn(`[corvo] CORVO_SECRET not set; generated one at ${p}. Set CORVO_SECRET in production.`);
+  console.warn(`[mera] MERA_SECRET not set; generated one at ${p}. Set MERA_SECRET in production.`);
   return s;
 }
 
 export const config = {
   port: Number(process.env.PORT ?? 8787),
   host: process.env.HOST ?? "0.0.0.0",
-  publicUrl: (process.env.CORVO_PUBLIC_URL ?? "http://localhost:5173").replace(/\/$/, ""),
+  publicUrl: (env("PUBLIC_URL") ?? "http://localhost:5173").replace(/\/$/, ""),
   dataDir,
-  dbPath: resolve(dataDir, process.env.CORVO_DB_FILE ?? "corvo.sqlite"),
+  dbPath: resolve(dataDir, env("DB_FILE") ?? (existsSync(resolve(dataDir, "corvo.sqlite")) && !existsSync(resolve(dataDir, "mera.sqlite")) ? "corvo.sqlite" : "mera.sqlite")),
   secret: loadSecret(),
   isProd: process.env.NODE_ENV === "production",
   /** Return email sign-in codes in the API response (local dev / smoke tests only). */
-  devLogin: process.env.CORVO_DEV_LOGIN === "1",
+  devLogin: env("DEV_LOGIN") === "1",
   smtp: {
     url: process.env.SMTP_URL ?? "",
-    from: process.env.SMTP_FROM ?? "Ravenote <no-reply@localhost>",
+    from: process.env.SMTP_FROM ?? "Mera <no-reply@localhost>",
   },
   webDist: resolve(REPO_ROOT, "apps/web/dist"),
-  defaultModel: process.env.CORVO_DEFAULT_MODEL ?? "claude-opus-5-5",
+  defaultModel: env("DEFAULT_MODEL") ?? "claude-opus-5-5",
 };

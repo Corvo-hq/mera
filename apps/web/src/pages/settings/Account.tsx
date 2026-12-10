@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Mail, Monitor, LogOut, Trash2 } from "lucide-react";
-import type { SessionDTO, SignInMethodsDTO } from "@ravenote/shared";
+import type { SessionDTO, SignInMethodsDTO } from "@mera/shared";
 import { api, errMsg } from "../../lib/api";
 import { useAuth, useMe } from "../../lib/auth";
 import { useAsync } from "../../lib/useAsync";

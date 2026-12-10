@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { SegmentDTO, SpeakerAssignment } from "@ravenote/shared";
+import type { SegmentDTO, SpeakerAssignment } from "@mera/shared";
 import { ArrowUpDown } from "lucide-react";
 import { cx, fmtDuration } from "../lib/format";
 

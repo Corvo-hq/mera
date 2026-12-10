@@ -3,7 +3,7 @@ import type {
   ProviderId,
   ProviderStatusDTO,
   WorkspaceSettingsDTO,
-} from "@ravenote/shared";
+} from "@mera/shared";
 import { db, j } from "../db";
 import { decrypt, encrypt, mask } from "../crypto";
 
@@ -51,9 +51,9 @@ export const PROVIDERS: ProviderDef[] = [
   { id: "webspeech", kind: "asr", docsUrl: "https://developer.mozilla.org/docs/Web/API/SpeechRecognition", fields: [], keyless: true },
   { id: "mock", kind: "asr", docsUrl: "", fields: [], keyless: true },
   {
-    id: "corvo",
+    id: "builtin",
     kind: "voiceprint",
-    docsUrl: "https://github.com/Corvo-hq/ravenote/tree/main/services/voiceprint",
+    docsUrl: "https://github.com/Corvo-hq/mera/tree/main/services/voiceprint",
     fields: [f("url", "Service URL", false, "http://localhost:8790", true), f("apiKey", "Service token (optional)", true)],
   },
   {

@@ -1,5 +1,5 @@
 import { HelpCircle, Info, BookOpen, MessageSquareQuote, Compass, Gavel, AlertTriangle } from "lucide-react";
-import type { CardType } from "@ravenote/shared";
+import type { CardType } from "@mera/shared";
 
 const MAP: Record<CardType, { icon: typeof Info; cls: string }> = {
   question: { icon: HelpCircle, cls: "text-slate-blue" },

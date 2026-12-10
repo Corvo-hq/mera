@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import type { ExportSection, Locale, MeetingSummaryDTO, SearchResultsDTO, ShareLinkDTO, ShareSection } from "@ravenote/shared";
-import { CARD_TYPES, SHARE_SECTIONS } from "@ravenote/shared";
+import type { ExportSection, Locale, MeetingSummaryDTO, SearchResultsDTO, ShareLinkDTO, ShareSection } from "@mera/shared";
+import { CARD_TYPES, SHARE_SECTIONS } from "@mera/shared";
 import { auth, HttpError, requireAuth, requireRole } from "../auth";
 import { db, j } from "../db";
 import { newId, newToken } from "../crypto";
@@ -395,7 +395,7 @@ export async function contentRoutes(app: FastifyInstance) {
       const m = loadMeeting(req.params.id, a);
       const want = String(req.query?.sections ?? "summary,review").split(",").filter((x: string) => ["summary", "review", "transcript"].includes(x)) as ExportSection[];
       return {
-        title: m.title || "Ravenote meeting",
+        title: m.title || "Mera meeting",
         objective: m.objective,
         startedAt: m.started_at,
         durationMs: m.duration_ms,
@@ -405,7 +405,7 @@ export async function contentRoutes(app: FastifyInstance) {
         transcript: want.includes("transcript") ? meetingSegments(m, locale(req)) : undefined,
       };
     };
-    const fname = (t: string, ext: string) => `attachment; filename="corvo-meeting.${ext}"; filename*=UTF-8''${encodeURIComponent(`${t || "corvo-meeting"}.${ext}`)}`;
+    const fname = (t: string, ext: string) => `attachment; filename="mera-meeting.${ext}"; filename*=UTF-8''${encodeURIComponent(`${t || "mera-meeting"}.${ext}`)}`;
     r.get<Params>("/api/meetings/:id/export.md", async (req, reply) => {
       const x = exportInput(req);
       reply.header("content-type", "text/markdown; charset=utf-8").header("content-disposition", fname(x.report.summary?.title || x.title, "md"));

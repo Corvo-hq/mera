@@ -1,14 +1,14 @@
-"""Ravenote Voiceprint Service.
+"""Mera Voiceprint Service.
 
 A small HTTP service that turns a short WAV clip into a speaker embedding with
-SpeechBrain's ECAPA-TDNN model (192 dimensions, trained on VoxCeleb). Ravenote's
+SpeechBrain's ECAPA-TDNN model (192 dimensions, trained on VoxCeleb). Mera's
 server compares these embeddings by cosine similarity to recognise enrolled
 speakers in live meetings. Audio is processed in memory and never stored.
 
     POST /embed   body: WAV (any rate, mono or stereo)  -> {"embedding": [...], "dims": 192}
     GET  /health                                         -> {"model": "...", "dims": 192}
 
-Set CORVO_VOICEPRINT_TOKEN to require "Authorization: Bearer <token>".
+Set MERA_VOICEPRINT_TOKEN to require "Authorization: Bearer <token>".
 """
 
 from __future__ import annotations
@@ -23,13 +23,13 @@ import torch
 import torchaudio
 from fastapi import FastAPI, Header, HTTPException, Request
 
-MODEL_SOURCE = os.environ.get("CORVO_VOICEPRINT_MODEL", "speechbrain/spkrec-ecapa-voxceleb")
-TOKEN = os.environ.get("CORVO_VOICEPRINT_TOKEN", "")
-MIN_SECONDS = float(os.environ.get("CORVO_VOICEPRINT_MIN_SECONDS", "1.0"))
+MODEL_SOURCE = os.environ.get("MERA_VOICEPRINT_MODEL", "speechbrain/spkrec-ecapa-voxceleb")
+TOKEN = os.environ.get("MERA_VOICEPRINT_TOKEN", "")
+MIN_SECONDS = float(os.environ.get("MERA_VOICEPRINT_MIN_SECONDS", "1.0"))
 MAX_BYTES = 30 * 1024 * 1024
 SAMPLE_RATE = 16000
 
-app = FastAPI(title="Ravenote Voiceprint Service")
+app = FastAPI(title="Mera Voiceprint Service")
 _model = None
 _lock = threading.Lock()
 
@@ -45,7 +45,7 @@ def model():
             device = "cuda" if torch.cuda.is_available() else "cpu"
             _model = EncoderClassifier.from_hparams(
                 source=MODEL_SOURCE,
-                savedir=os.environ.get("CORVO_VOICEPRINT_CACHE", "pretrained_models/ecapa"),
+                savedir=os.environ.get("MERA_VOICEPRINT_CACHE", "pretrained_models/ecapa"),
                 run_opts={"device": device},
             )
         return _model

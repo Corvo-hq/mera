@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import type { FriendDTO, InviteDTO, MemberDTO, SessionDTO, SignInMethodsDTO, VoiceprintDTO } from "@ravenote/shared";
-import { ENROLL_PASSAGES, REFERRAL_SOURCES } from "@ravenote/shared";
+import type { FriendDTO, InviteDTO, MemberDTO, SessionDTO, SignInMethodsDTO, VoiceprintDTO } from "@mera/shared";
+import { ENROLL_PASSAGES, REFERRAL_SOURCES } from "@mera/shared";
 import { auth, endSession, HttpError, requireAuth, requireRole, startEmailLogin, startSession, verifyEmailCode } from "../auth";
 import { db, j } from "../db";
 import { encrypt, newId } from "../crypto";

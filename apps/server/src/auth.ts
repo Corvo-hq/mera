@@ -1,13 +1,13 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import nodemailer from "nodemailer";
-import type { WorkspaceRole } from "@ravenote/shared";
-import { roleAtLeast } from "@ravenote/shared";
+import type { WorkspaceRole } from "@mera/shared";
+import { roleAtLeast } from "@mera/shared";
 import { config } from "./config";
 import { db, type Row } from "./db";
 import { newId, newToken, sha256 } from "./crypto";
 import { getSettings } from "./providers/registry";
 
-export const SESSION_COOKIE = "corvo_session";
+export const SESSION_COOKIE = "mera_session";
 const SESSION_DAYS = 30;
 
 export class HttpError extends Error {
@@ -98,7 +98,7 @@ function uniqueUsername(email: string): string {
 
 /**
  * Find or create the user for a verified email, and make sure they belong to a workspace:
- * pending invite → that workspace/role; first user ever → owner of a new "Corvo" workspace;
+ * pending invite → that workspace/role; first user ever → owner of a new workspace named after them;
  * email domain allowed by an existing workspace → member; otherwise → owner of a personal workspace.
  */
 export function ensureUser(emailRaw: string, profile: { name?: string; avatarUrl?: string | null; locale?: string } = {}): Row {
@@ -139,7 +139,7 @@ export function ensureUser(emailRaw: string, profile: { name?: string; avatarUrl
       else {
         const first = !db().get("SELECT 1 FROM workspaces");
         const wsId = newId("w_");
-        db().run("INSERT INTO workspaces (id, name) VALUES (?, ?)", wsId, first ? "Corvo" : `${user.name}'s workspace`);
+        db().run("INSERT INTO workspaces (id, name) VALUES (?, ?)", wsId, `${user.name}'s workspace`);
         db().run("INSERT INTO workspace_members (workspace_id, user_id, role) VALUES (?, ?, 'owner')", wsId, user.id);
       }
     }
@@ -169,7 +169,7 @@ export async function startEmailLogin(emailRaw: string, log: (m: string) => void
     sha256(`${email}:${code}`),
     Date.now() + CODE_TTL_MS,
   );
-  const sent = await sendMail(email, `Ravenote sign-in code: ${code}`, `Your Ravenote sign-in code is ${code}. It expires in 10 minutes.`).catch((e) => {
+  const sent = await sendMail(email, `Mera sign-in code: ${code}`, `Your Mera sign-in code is ${code}. It expires in 10 minutes.`).catch((e) => {
     log(`[auth] SMTP failed: ${e.message}`);
     return false;
   });

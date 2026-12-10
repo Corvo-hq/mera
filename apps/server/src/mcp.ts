@@ -12,7 +12,7 @@ import { meetingSegments, reportDTO } from "./reports";
 const TOOLS = [
   {
     name: "list_meetings",
-    description: "List the user's recent Ravenote meetings (id, title, objective, date, duration, project).",
+    description: "List the user's recent Mera meetings (id, title, objective, date, duration, project).",
     inputSchema: { type: "object", properties: { query: { type: "string", description: "optional text filter" }, limit: { type: "number" } } },
   },
   { name: "get_meeting", description: "Meeting details and the current report (summary, review, follow-ups, speaker stats).", inputSchema: { type: "object", properties: { meeting_id: { type: "string" } }, required: ["meeting_id"] } },
@@ -81,7 +81,7 @@ function callTool(name: string, args: Record<string, any>, ctx: { user: any; wor
 
 export async function mcpRoutes(app: FastifyInstance) {
   const unauthorized = (reply: FastifyReply) =>
-    reply.code(401).header("www-authenticate", 'Bearer realm="ravenote"').send({ error: "Missing or revoked Ravenote MCP token" });
+    reply.code(401).header("www-authenticate", 'Bearer realm="mera"').send({ error: "Missing or revoked Mera MCP token" });
 
   app.get("/mcp", async (_req, reply) => reply.code(405).header("allow", "POST").send({ error: "Use POST (JSON-RPC)" }));
 
@@ -99,8 +99,8 @@ export async function mcpRoutes(app: FastifyInstance) {
             return ok({
               protocolVersion: params?.protocolVersion ?? "2025-06-18",
               capabilities: { tools: { listChanged: false } },
-              serverInfo: { name: "ravenote", version: "0.1.0" },
-              instructions: "Read-only access to the user's Ravenote meetings, transcripts, reports and projects.",
+              serverInfo: { name: "mera", version: "0.1.0" },
+              instructions: "Read-only access to the user's Mera meetings, transcripts, reports and projects.",
             });
           case "ping":
             return ok({});

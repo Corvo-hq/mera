@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { CheckCircle2, CircleDashed, XCircle, Quote, Gavel, ListChecks, Flag } from "lucide-react";
-import type { FollowupDTO, GoalStatus, ReviewDoc, SpeakerStatDTO, SummaryDoc } from "@ravenote/shared";
+import type { FollowupDTO, GoalStatus, ReviewDoc, SpeakerStatDTO, SummaryDoc } from "@mera/shared";
 import { Badge } from "./ui";
 import { EmotionChart } from "./EmotionChart";
 import { cx, fmtDuration } from "../lib/format";

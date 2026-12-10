@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Upload, Trash2 } from "lucide-react";
-import type { MeDTO } from "@ravenote/shared";
+import type { MeDTO } from "@mera/shared";
 import { api, errMsg } from "../../lib/api";
 import { useAuth, useMe } from "../../lib/auth";
 import { useToast } from "../../lib/toast";

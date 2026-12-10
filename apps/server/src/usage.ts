@@ -1,4 +1,4 @@
-import type { UsageDTO } from "@ravenote/shared";
+import type { UsageDTO } from "@mera/shared";
 import { db } from "./db";
 import { newId } from "./crypto";
 

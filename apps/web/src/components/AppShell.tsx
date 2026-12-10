@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Plus, FolderKanban, Settings, LogOut, Menu, X, Sun, Moon, Monitor, Languages, Home, ListVideo, Radio, Search, UserPlus, PanelLeftClose, PanelLeftOpen, ChevronsUpDown, UserRound } from "lucide-react";
-import type { MeetingSummaryDTO, ProjectDTO, ThemePref, Locale, MeDTO } from "@ravenote/shared";
+import type { MeetingSummaryDTO, ProjectDTO, ThemePref, Locale, MeDTO } from "@mera/shared";
 import { Logo } from "./Logo";
 import { useAuth, useMe } from "../lib/auth";
 import { api } from "../lib/api";
@@ -12,7 +12,7 @@ import { Avatar } from "./Avatar";
 import { CommandPalette } from "./CommandPalette";
 import { MenuDivider, MenuItem, Popover } from "./Popover";
 
-const COLLAPSE_KEY = "ravenote.sidebarCollapsed";
+const COLLAPSE_KEY = "mera.sidebarCollapsed";
 
 function SideLink({ to, icon, children, end }: { to: string; icon: React.ReactNode; children: React.ReactNode; end?: boolean }) {
   return (

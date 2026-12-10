@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import type { MeDTO } from "@ravenote/shared";
+import type { MeDTO } from "@mera/shared";
 import { api, ApiError } from "./api";
 import { setLocale } from "../i18n";
 import { applyTheme } from "./theme";

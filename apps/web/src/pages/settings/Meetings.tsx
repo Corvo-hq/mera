@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { SuggestionFrequency, UserPrefs } from "@ravenote/shared";
+import type { SuggestionFrequency, UserPrefs } from "@mera/shared";
 import { useMe } from "../../lib/auth";
 import { Toggle } from "../../components/ui";
 import { cx } from "../../lib/format";

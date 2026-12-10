@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router";
 import QRCode from "qrcode";
 import { useTranslation } from "react-i18next";
 import { Fingerprint, UserPlus, Check, X, Copy, QrCode, Info } from "lucide-react";
-import type { FriendDTO } from "@ravenote/shared";
+import type { FriendDTO } from "@mera/shared";
 import { api, errMsg } from "../lib/api";
 import { useAsync } from "../lib/useAsync";
 import { useToast } from "../lib/toast";

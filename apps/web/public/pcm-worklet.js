@@ -1,6 +1,6 @@
-// Ravenote capture worklet: mixes all input channels to mono, resamples to 16 kHz,
+// Mera capture worklet: mixes all input channels to mono, resamples to 16 kHz,
 // converts to PCM16 and posts ~100 ms frames (1600 samples) plus an RMS level.
-class CorvoPcmProcessor extends AudioWorkletProcessor {
+class MeraPcmProcessor extends AudioWorkletProcessor {
   constructor(options) {
     super();
     this.target = (options && options.processorOptions && options.processorOptions.targetRate) || 16000;
@@ -47,4 +47,4 @@ class CorvoPcmProcessor extends AudioWorkletProcessor {
     return true;
   }
 }
-registerProcessor("corvo-pcm", CorvoPcmProcessor);
+registerProcessor("mera-pcm", MeraPcmProcessor);

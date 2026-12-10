@@ -1,5 +1,5 @@
 import { Document, HeadingLevel, Packer, Paragraph, TextRun } from "docx";
-import type { ExportSection, ReportDTO, SegmentDTO } from "@ravenote/shared";
+import type { ExportSection, ReportDTO, SegmentDTO } from "@mera/shared";
 
 export interface ExportInput {
   title: string;
@@ -149,6 +149,6 @@ export async function toDocx(x: ExportInput): Promise<Buffer> {
     kids.push(H(t.transcript, HeadingLevel.HEADING_1));
     for (const s of x.transcript) kids.push(P(line(s)));
   }
-  const doc = new Document({ creator: "Ravenote", title: x.title, sections: [{ children: kids }] });
+  const doc = new Document({ creator: "Mera", title: x.title, sections: [{ children: kids }] });
   return Packer.toBuffer(doc);
 }

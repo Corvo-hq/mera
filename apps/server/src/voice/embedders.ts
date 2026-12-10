@@ -9,15 +9,15 @@ export interface VoiceEmbedder {
 }
 
 /**
- * Self-hosted Ravenote Voiceprint Service (services/voiceprint): SpeechBrain ECAPA-TDNN, 192-d.
+ * Self-hosted Mera Voiceprint Service (services/voiceprint): SpeechBrain ECAPA-TDNN, 192-d.
  * POST {url}/embed with a WAV body -> { embedding: number[], dims: number }.
  */
-export function corvoEmbedder(cfg: Record<string, string>): VoiceEmbedder {
+export function builtinEmbedder(cfg: Record<string, string>): VoiceEmbedder {
   const base = (cfg.url || "http://localhost:8790").replace(/\/$/, "");
   const headers: Record<string, string> = { "content-type": "audio/wav" };
   if (cfg.apiKey) headers.authorization = `Bearer ${cfg.apiKey}`;
   return {
-    id: "corvo",
+    id: "builtin",
     async embed(pcm) {
       const r = await fetch(`${base}/embed`, { method: "POST", headers, body: new Uint8Array(pcmToWav(pcm)) });
       if (!r.ok) throw new Error(`Voiceprint service HTTP ${r.status}: ${await r.text()}`);
@@ -36,7 +36,7 @@ export function corvoEmbedder(cfg: Record<string, string>): VoiceEmbedder {
 /**
  * Dependency-free "mock" embedder for development: a long-term spectral-shape + pitch descriptor.
  * It separates clearly different voices in quiet conditions but is NOT a real speaker model —
- * use the Ravenote Voiceprint Service (ECAPA) or pyannoteAI for real meetings.
+ * use the Mera Voiceprint Service (ECAPA) or pyannoteAI for real meetings.
  */
 export function mockEmbedder(): VoiceEmbedder {
   return {

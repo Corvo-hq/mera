@@ -33,7 +33,7 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
     return reply.code(500).send({ error: err.message || "Internal error" });
   });
 
-  app.get("/api/health", async () => ({ ok: true, name: "ravenote", version: "0.1.0" }));
+  app.get("/api/health", async () => ({ ok: true, name: "mera", version: "0.1.0" }));
 
   await app.register(accountRoutes);
   await app.register(contentRoutes);

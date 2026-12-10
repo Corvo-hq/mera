@@ -1,4 +1,4 @@
-import type { NormalizedSegment } from "@ravenote/shared";
+import type { NormalizedSegment } from "@mera/shared";
 
 export interface AsrStartOptions {
   config: Record<string, string>;

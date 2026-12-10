@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import type { Locale, MeDTO } from "@ravenote/shared";
+import type { Locale, MeDTO } from "@mera/shared";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { FlowShell } from "../components/FlowShell";

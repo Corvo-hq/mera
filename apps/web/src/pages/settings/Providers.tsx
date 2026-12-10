@@ -8,7 +8,7 @@ import {
   type TestResultDTO,
   type WorkspaceSettingsDTO,
   type MeDTO,
-} from "@ravenote/shared";
+} from "@mera/shared";
 import { api, errMsg } from "../../lib/api";
 import { useAuth, useMe } from "../../lib/auth";
 import { useToast } from "../../lib/toast";
@@ -21,7 +21,7 @@ type Kind = "asr" | "voiceprint" | "llm" | "translation";
 
 const OPTIONS: Record<Kind, string[]> = {
   asr: ["deepgram", "soniox", "speechmatics", "webspeech", "mock"],
-  voiceprint: ["corvo", "pyannote", "mock", "none"],
+  voiceprint: ["builtin", "pyannote", "mock", "none"],
   llm: ["aigateway", "anthropic", "openai", "mock"],
   translation: ["llm", "asr", "deepl", "none"],
 };
@@ -163,7 +163,7 @@ export function ProvidersSettings() {
             value={settings.allowedEmailDomains}
             onChange={(e) => setSettings({ ...settings, allowedEmailDomains: e.target.value })}
             onBlur={() => patchSettings({ allowedEmailDomains: settings.allowedEmailDomains })}
-            placeholder="corvoai.io"
+            placeholder="example.com"
           />
         </Field>
       </Section>

@@ -1,8 +1,8 @@
 /**
- * End-to-end smoke test against a running Ravenote server using the mock ASR / mock voiceprint / mock LLM
+ * End-to-end smoke test against a running Mera server using the mock ASR / mock voiceprint / mock LLM
  * providers (no API keys needed). Synthesizes distinct "voices" so the voiceprint pipeline is exercised.
  *
- *   CORVO_DEV_LOGIN=1 npm run start        # in one terminal (dev login returns the email code)
+ *   MERA_DEV_LOGIN=1 npm run start        # in one terminal (dev login returns the email code)
  *   npm run smoke                          # BASE=http://localhost:8787 by default
  */
 import WebSocket from "ws";
@@ -53,9 +53,9 @@ const VOICES: Record<string, [number, number[]]> = { "1": [118, [700, 1200, 2600
 const b64 = (a: Int16Array) => Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString("base64");
 
 async function main() {
-  const email = `smoke+${Date.now()}@corvo.test`;
+  const email = `smoke+${Date.now()}@example.test`;
   const start = await api("POST", "/api/auth/email/start", { email });
-  assert(start.devCode, "server must run with CORVO_DEV_LOGIN=1 for the smoke test");
+  assert(start.devCode, "server must run with MERA_DEV_LOGIN=1 for the smoke test");
   const me = await api("POST", "/api/auth/email/verify", { email, code: start.devCode });
   log("signed in", me.user.email, "role", me.workspace.role, "asr", me.capabilities.asr);
 
@@ -73,7 +73,7 @@ async function main() {
   // Project + knowledge
   const project = await api("POST", "/api/projects", { name: "Pilot customers", objective: "Land 3 paid pilots this quarter" });
   await api("POST", `/api/projects/${project.id}/files`, { name: "pricing.md", mime: "text/markdown", text: "# Pilot\nTwo-week pilot, up to 10 seats, no bot joins calls." });
-  await api("POST", "/api/vocabulary", { term: "Ravenote" });
+  await api("POST", "/api/vocabulary", { term: "Mera" });
 
   // Live translation on, mock everything
   await api("PATCH", "/api/settings/workspace", { translation: "llm", liveCards: true, speakerMinSeconds: 3 });
@@ -161,7 +161,7 @@ async function main() {
   const tok = await api("POST", "/api/mcp/tokens", { name: "smoke" });
   const mcp = async (method: string, params: unknown = {}) =>
     (await (await fetch(`${BASE}/mcp`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${tok.token}` }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) })).json()) as any;
-  assert((await mcp("initialize", { protocolVersion: "2025-06-18" })).result.serverInfo.name === "corvo", "MCP initialize");
+  assert((await mcp("initialize", { protocolVersion: "2025-06-18" })).result.serverInfo.name === "mera", "MCP initialize");
   const tr = await mcp("tools/call", { name: "get_transcript", arguments: { meeting_id: meeting.id } });
   assert(tr.result.content[0].text.includes("Alex (Legal)"), "MCP transcript reflects the corrected label");
   log("MCP tools", (await mcp("tools/list")).result.tools.map((x: any) => x.name).join(", "));

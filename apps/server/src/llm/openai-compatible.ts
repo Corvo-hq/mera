@@ -19,7 +19,7 @@ export function openaiCompatibleLlm(cfg: Record<string, string>): Llm {
           { role: "system", content: req.system },
           { role: "user", content: req.prompt },
         ],
-        response_format: { type: "json_schema", json_schema: { name: "corvo_output", schema, strict: false } },
+        response_format: { type: "json_schema", json_schema: { name: "mera_output", schema, strict: false } },
       });
       const raw = res.choices[0]?.message?.content ?? "";
       return req.schema.parse(JSON.parse(raw));

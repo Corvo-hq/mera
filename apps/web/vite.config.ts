@@ -2,7 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
-const target = process.env.CORVO_API_URL ?? "http://localhost:8787";
+const target = process.env.MERA_API_URL ?? "http://localhost:8787";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Fingerprint, Trash2, Mail } from "lucide-react";
-import { roleAtLeast, type InviteDTO, type MemberDTO, type WorkspaceRole, type MeDTO } from "@ravenote/shared";
+import { roleAtLeast, type InviteDTO, type MemberDTO, type WorkspaceRole, type MeDTO } from "@mera/shared";
 import { api, errMsg } from "../../lib/api";
 import { useAuth, useMe } from "../../lib/auth";
 import { useAsync } from "../../lib/useAsync";

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Paperclip, Trash2, Sparkles, Plus, Pencil, FileText, FolderInput } from "lucide-react";
-import type { KnowledgeFileDTO, MeetingSummaryDTO, ProjectDTO } from "@ravenote/shared";
+import type { KnowledgeFileDTO, MeetingSummaryDTO, ProjectDTO } from "@mera/shared";
 import { api, errMsg } from "../lib/api";
 import { useAsync } from "../lib/useAsync";
 import { useMe } from "../lib/auth";

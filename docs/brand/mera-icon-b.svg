@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs><linearGradient id="bgb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1c21"/><stop offset="1" stop-color="#09090b"/></linearGradient></defs>
+  <rect width="512" height="512" rx="116" fill="url(#bgb)"/>
+  <!-- three sound bars reading as an m, middle one is the live (coral) voice -->
+  <rect x="128" y="196" width="62" height="184" rx="31" fill="#fafafa"/>
+  <rect x="225" y="132" width="62" height="248" rx="31" fill="#ff6b3d"/>
+  <rect x="322" y="228" width="62" height="152" rx="31" fill="#fafafa"/>
+</svg>

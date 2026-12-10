@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
-import { RavenMark } from "./Logo";
+import { MarkIcon } from "./Logo";
 import { Stepper } from "./Stepper";
 
 /** Full-screen, distraction-free layout for multi-step flows (onboarding, voiceprint recording). */
@@ -15,7 +15,7 @@ export function FlowShell({ labels, current, onExit, exitLabel, right, children 
             <X className="size-4" /> {exitLabel ?? t("vpflow.exit")}
           </button>
         ) : (
-          <RavenMark className="size-8" />
+          <MarkIcon className="size-8" />
         )}
         <div className="flex-1" />
         {right}

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Pencil, Trash2, Lock } from "lucide-react";
-import { CARD_TYPES, type AgentDTO, type CardType } from "@ravenote/shared";
+import { CARD_TYPES, type AgentDTO, type CardType } from "@mera/shared";
 import { api, errMsg } from "../../lib/api";
 import { useAsync } from "../../lib/useAsync";
 import { useToast } from "../../lib/toast";

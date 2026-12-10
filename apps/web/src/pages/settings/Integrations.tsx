@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Copy, Trash2, Plus, Link2, Unlink, Video } from "lucide-react";
-import type { McpTokenDTO } from "@ravenote/shared";
+import type { McpTokenDTO } from "@mera/shared";
 import { api, errMsg } from "../../lib/api";
 import { useAsync } from "../../lib/useAsync";
 import { useToast } from "../../lib/toast";

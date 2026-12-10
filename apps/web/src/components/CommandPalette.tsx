@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Search, FolderKanban, FileText, Plus, Settings, UserPlus, Radio } from "lucide-react";
-import type { SearchResultsDTO } from "@ravenote/shared";
+import type { SearchResultsDTO } from "@mera/shared";
 import { api } from "../lib/api";
 import { cx, fmtDate } from "../lib/format";
 

@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Fingerprint, Mic, Trash2, Plus } from "lucide-react";
-import type { MeDTO, VoiceprintDTO } from "@ravenote/shared";
+import type { MeDTO, VoiceprintDTO } from "@mera/shared";
 import { api, errMsg } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { useAsync } from "../../lib/useAsync";

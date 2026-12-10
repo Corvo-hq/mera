@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { X, Plus } from "lucide-react";
-import type { VocabularyTermDTO } from "@ravenote/shared";
+import type { VocabularyTermDTO } from "@mera/shared";
 import { api, errMsg } from "../../lib/api";
 import { useAsync } from "../../lib/useAsync";
 import { useToast } from "../../lib/toast";

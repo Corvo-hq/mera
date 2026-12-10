@@ -1,12 +1,12 @@
-# Ravenote HTTP / WebSocket API
+# Mera HTTP / WebSocket API
 
-All JSON. Auth = `corvo_session` httpOnly cookie (set by sign-in). Types live in `packages/shared/src`.
+All JSON. Auth = `mera_session` httpOnly cookie (set by sign-in). Types live in `packages/shared/src`.
 Errors: `{ "error": string, "code"?: string }` with 4xx/5xx.
 
 ## Auth & profile
 | Method | Path | Body → Response |
 |---|---|---|
-| POST | /api/auth/email/start | `{email}` → `{ok:true, devCode?}` (devCode only when `CORVO_DEV_LOGIN=1`; otherwise the code is emailed via SMTP or printed in the server log) |
+| POST | /api/auth/email/start | `{email}` → `{ok:true, devCode?}` (devCode only when `MERA_DEV_LOGIN=1`; otherwise the code is emailed via SMTP or printed in the server log) |
 | POST | /api/auth/email/verify | `{email, code}` → `MeDTO` |
 | GET | /api/auth/google/start | redirect to Google (needs Google BYOK client configured) |
 | GET | /api/auth/google/callback | OAuth callback (sign-in and/or Calendar connect) |
