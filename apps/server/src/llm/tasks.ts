@@ -215,7 +215,7 @@ function mockSummary(ctx: MeetingContext): SummaryDoc {
   const half = Math.ceil(lines.length / 2);
   const chunk = (ls: TranscriptLine[]) => ls.map((l) => ({ text: `${l.speaker}: ${l.text}`, segmentIds: [l.id] }));
   return {
-    title: ctx.title || (zh(L) ? "會議摘要" : "Meeting summary"),
+    title: ctx.title || (ctx.objective ? ctx.objective.split(/[，,。.;；\n]/)[0].slice(0, 40) : zh(L) ? "會議摘要" : "Meeting summary"),
     overview: zh(L)
       ? `本次會議共有 ${lines.length} 段發言，圍繞「${ctx.objective}」展開。`
       : `${lines.length} turns were captured, centred on "${ctx.objective}".`,
