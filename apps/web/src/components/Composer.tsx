@@ -75,7 +75,7 @@ export function Composer({ projectId: initialProject, autoFocus }: { projectId?:
     if (!text.trim() || busy) return;
     setBusy(true);
     try {
-      const m = await api.post<MeetingDTO>("/api/meetings", { objective: text.trim(), agentId, projectId, translateTo, captureSource: "tab+mic" });
+      const m = await api.post<MeetingDTO>("/api/meetings", { objective: text.trim(), agentId, projectId, translateTo, captureSource: me.user.prefs.defaultCapture ?? "tab+mic" });
       for (const f of files) await api.post(`/api/meetings/${m.id}/files`, f);
       emit("meetings");
       nav(`/meetings/${m.id}/live`);

@@ -26,14 +26,22 @@ export async function startCapture(opts: CaptureOptions): Promise<CaptureHandle>
   let hasMic = false;
 
   if (opts.mode === "tab" || opts.mode === "tab+mic") {
-    const display = await navigator.mediaDevices.getDisplayMedia({
+    if (!navigator.mediaDevices?.getDisplayMedia) throw new Error("TAB_UNSUPPORTED");
+    const display = await navigator.mediaDevices
+      .getDisplayMedia({
       video: true, // Chrome requires video to offer tab audio; we drop the video track right away
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } as MediaTrackConstraints,
       // @ts-expect-error Chrome-specific hints
       preferCurrentTab: false,
       selfBrowserSurface: "exclude",
       systemAudio: "include",
-    });
+      suppressLocalAudioPlayback: false,
+    })
+      .catch((e: unknown) => {
+        // The user closed the picker (or the browser policy blocked it).
+        if (e instanceof DOMException && (e.name === "NotAllowedError" || e.name === "AbortError")) throw new Error("TAB_CANCELLED");
+        throw e;
+      });
     display.getVideoTracks().forEach((t) => t.stop());
     if (display.getAudioTracks().length === 0) {
       display.getTracks().forEach((t) => t.stop());
@@ -44,9 +52,16 @@ export async function startCapture(opts: CaptureOptions): Promise<CaptureHandle>
     hasTab = true;
   }
   if (opts.mode === "mic" || opts.mode === "tab+mic") {
-    const mic = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
-    });
+    const mic = await navigator.mediaDevices
+      .getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+      })
+      .catch((e: unknown) => {
+        streams.forEach((s) => s.getTracks().forEach((t) => t.stop()));
+        if (e instanceof DOMException && (e.name === "NotAllowedError" || e.name === "SecurityError")) throw new Error("MIC_BLOCKED");
+        if (e instanceof DOMException && e.name === "NotFoundError") throw new Error("MIC_MISSING");
+        throw e;
+      });
     streams.push(mic);
     hasMic = true;
   }

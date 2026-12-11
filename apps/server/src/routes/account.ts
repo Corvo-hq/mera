@@ -30,6 +30,7 @@ const PrefsInput = z
     suggestionFrequency: z.enum(["restrained", "moderate", "proactive"]),
     autoSummary: z.boolean(),
     autoReview: z.boolean(),
+    defaultCapture: z.enum(["tab+mic", "mic"]),
   })
   .partial();
 

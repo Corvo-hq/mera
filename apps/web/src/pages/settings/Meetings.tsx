@@ -4,6 +4,7 @@ import { useMe } from "../../lib/auth";
 import { Toggle } from "../../components/ui";
 import { cx } from "../../lib/format";
 import { Section } from "./Section";
+import { CaptureTest } from "../../components/CaptureTest";
 import { usePatchMe } from "./General";
 
 export function MeetingSettings() {
@@ -14,6 +15,17 @@ export function MeetingSettings() {
   const setPref = (p: Partial<UserPrefs>) => patch({ prefs: p }, true);
   return (
     <>
+      <Section id="capture" title={t("capture.settingsTitle")} description={t("capture.settingsBody")}>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {(["tab+mic", "mic"] as const).map((c) => (
+            <button key={c} onClick={() => setPref({ defaultCapture: c })} className={cx("surface p-3 text-left", (prefs.defaultCapture ?? "tab+mic") === c && "ring-2 ring-amber")}>
+              <div className="text-sm font-medium">{t(`capture.source_${c === "mic" ? "mic" : "tabMic"}`)}</div>
+              <div className="muted text-xs">{t(`capture.sourceHint_${c === "mic" ? "mic" : "tabMic"}`)}</div>
+            </button>
+          ))}
+        </div>
+        <CaptureTest />
+      </Section>
       <Section title={t("meetingPrefs.liveTitle")} description={t("meetingPrefs.liveBody")}>
         <div className="space-y-4">
           <Toggle checked={prefs.suggestions} onChange={(v) => setPref({ suggestions: v })} label={t("meetingPrefs.suggestions")} />

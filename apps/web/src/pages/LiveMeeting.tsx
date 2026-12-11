@@ -17,6 +17,7 @@ import { api, errMsg } from "../lib/api";
 import { useMe } from "../lib/auth";
 import { useToast } from "../lib/toast";
 import { emit } from "../lib/data";
+import { CaptureHelp, captureProblem, type CaptureProblem } from "../components/CaptureHelp";
 import { startCapture, getSpeechRecognition, type CaptureHandle, type SpeechRecognitionLike, type CaptureMode } from "../audio/capture";
 import { Badge, Button, ErrorBox, LevelMeter, Modal, PageLoader } from "../components/ui";
 import { Transcript, jumpToSegment, resolveSpeaker } from "../components/Transcript";
@@ -52,6 +53,7 @@ export function LiveMeetingPage() {
   const [elapsed, setElapsed] = useState(0);
   const [level, setLevel] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [problem, setProblem] = useState<CaptureProblem | null>(null);
   const [starting, setStarting] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
@@ -241,16 +243,18 @@ export function LiveMeetingPage() {
       setHasTab(next.hasTab);
       if (phase === "paused") next.setPaused(true);
     } catch (e) {
-      toast(errMsg(e), "error");
+      const p = captureProblem(errMsg(e));
+      toast(p ? t(`capture.${p}`) : errMsg(e), "error");
     }
   }
 
-  async function begin() {
+  async function begin(override?: CaptureMode) {
     if (!meeting) return;
     setStarting(true);
     setError(null);
+    setProblem(null);
     try {
-      const mode: CaptureMode = meeting.captureSource === "mic" ? "mic" : "tab+mic";
+      const mode: CaptureMode = override ?? (meeting.captureSource === "mic" ? "mic" : "tab+mic");
       const cap = await openCapture(mode);
       capRef.current = cap;
       setHasTab(cap.hasTab);
@@ -283,7 +287,9 @@ export function LiveMeetingPage() {
       };
     } catch (e) {
       const m = errMsg(e);
-      setError(m === "NO_TAB_AUDIO" ? t("live.noTabAudio") : t("live.captureError", { error: m }));
+      const p = captureProblem(m);
+      if (p) setProblem(p);
+      else setError(t("live.captureError", { error: m }));
       teardown();
       setPhase("idle");
     } finally {
@@ -369,7 +375,7 @@ export function LiveMeetingPage() {
         <span className="font-mono text-sm tabular-nums">{fmtDuration(elapsed)}</span>
         {running && <LevelMeter level={level} />}
         {!running ? (
-          <Button variant="accent" onClick={begin} loading={starting}>
+          <Button variant="accent" onClick={() => void begin()} loading={starting}>
             <Radio className="size-4" /> {segments.length ? t("live.resume") : t("live.start")}
           </Button>
         ) : (
@@ -415,6 +421,11 @@ export function LiveMeetingPage() {
       {error && (
         <div className="px-5 pt-3">
           <ErrorBox message={error} />
+        </div>
+      )}
+      {problem && phase === "idle" && (
+        <div className="px-5 pt-3">
+          <CaptureHelp problem={problem} busy={starting} onRetryTab={() => void begin()} onUseMic={() => void begin("mic")} />
         </div>
       )}
 

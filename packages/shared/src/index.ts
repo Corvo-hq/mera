@@ -45,6 +45,8 @@ export interface UserPrefs {
   suggestionFrequency: SuggestionFrequency;
   autoSummary: boolean;
   autoReview: boolean;
+  /** audio source pre-selected for new meetings */
+  defaultCapture: "tab+mic" | "mic";
 }
 
 export const DEFAULT_USER_PREFS: UserPrefs = {
@@ -54,6 +56,7 @@ export const DEFAULT_USER_PREFS: UserPrefs = {
   suggestionFrequency: "moderate",
   autoSummary: true,
   autoReview: true,
+  defaultCapture: "tab+mic",
 };
 
 export const REFERRAL_SOURCES = ["search", "social", "colleague", "community", "media", "event", "other"] as const;

@@ -30,7 +30,7 @@ export function NewMeetingPage() {
   const [projectId, setProjectId] = useState<string | null>(prefill.projectId ?? null);
   const [language, setLanguage] = useState<"auto" | Locale>("auto");
   const [translateTo, setTranslateTo] = useState<Locale | null>(me.user.prefs.defaultTranslateTo);
-  const [capture, setCapture] = useState<CaptureSource>(prefill.captureSource ?? "tab+mic");
+  const [capture, setCapture] = useState<CaptureSource>(prefill.captureSource ?? me.user.prefs.defaultCapture ?? "tab+mic");
   const [participantIds, setParticipantIds] = useState<string[]>([]);
   const [roles, setRoles] = useState<SpeakerRoleDTO[]>([]);
   const [files, setFiles] = useState<ExtractedFile[]>([]);
