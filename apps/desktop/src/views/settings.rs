@@ -24,6 +24,9 @@ pub struct Inputs {
     pub delete_email: Entity<TextInput>,
     pub contact: Entity<TextInput>,
     pub fields: Vec<Entity<TextInput>>,
+    pub friend: Entity<TextInput>,
+    pub onboard_name: Entity<TextInput>,
+    pub onboard_job: Entity<TextInput>,
 }
 
 impl Inputs {
@@ -43,6 +46,9 @@ impl Inputs {
             delete_email: make(String::new()),
             contact: make(t("speakers.name")),
             fields: (0..MAX_FIELDS).map(|_| make(String::new())).collect(),
+            friend: make(t("friends.usernamePlaceholder")),
+            onboard_name: make(t("onboarding.fullName")),
+            onboard_job: make(t("onboarding.jobTitlePlaceholder")),
         }
     }
 
@@ -59,6 +65,9 @@ impl Inputs {
             "domains" => &self.domains,
             "token_name" => &self.token_name,
             "delete_email" => &self.delete_email,
+            "friend" => &self.friend,
+            "onboard_name" => &self.onboard_name,
+            "onboard_job" => &self.onboard_job,
             n => return FIELD_NAMES.iter().position(|f| *f == n).map(|i| &self.fields[i]),
         })
     }

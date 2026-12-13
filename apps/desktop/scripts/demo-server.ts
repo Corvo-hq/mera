@@ -43,6 +43,23 @@ for (const [key, title, objective, withProject] of [
 }
 await me.post("/api/meetings", { title: "下週產品週會", objective: "排定 Q1 優先順序" });
 
+// people: Ann is a friend, Bob asked you, you asked Carol; Dan is there to be added
+const people: Record<string, Awaited<ReturnType<typeof srv.login>>> = {};
+for (const [email, name, username] of [
+  ["ann@example.com", "Ann Chen", "ann"],
+  ["bob@example.com", "Bob Lin", "bob"],
+  ["carol@example.com", "Carol Wu", "carol"],
+  ["dan@example.com", "Dan Ho", "dan"],
+] as const) {
+  people[username] = await srv.login(email);
+  await people[username].patch("/api/me", { onboarded: true, name, username });
+}
+const myName = (await me.get("/api/me")).body.user.username;
+await me.post("/api/friends", { username: "ann" });
+await people.ann.post("/api/friends", { username: myName });
+await people.bob.post("/api/friends", { username: myName });
+await me.post("/api/friends", { username: "carol" });
+
 // a desktop signed in by pairing
 const start = (await (await fetch(`${srv.base}/api/devices/pair/start`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "demo" }) })).json()) as any;
 await me.post("/api/devices/pair/approve", { code: start.userCode, approve: true });

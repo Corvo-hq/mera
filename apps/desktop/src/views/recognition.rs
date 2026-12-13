@@ -204,7 +204,7 @@ pub fn enroll(ctl: &Entity<Controller>, c: &Controller, tk: &Tokens, narrow: boo
         Step::Done => done_step(ctl, c, tk),
     };
     let pad = if narrow { 20. } else { 40. };
-    let base = div().relative().size_full().child(div().id("enroll-page").size_full().overflow_y_scroll().px(px(pad)).pt(px(24.)).pb(px(48.)).flex().flex_col().gap(px(36.)).child(stepper).child(div().w_full().max_w(px(640.)).mx_auto().child(body)));
+    let base = div().relative().size_full().child(div().id("enroll-page").size_full().overflow_y_scroll().px(px(pad)).pt(px(24.)).pb(px(48.)).flex().flex_col().gap(px(36.)).when(c.onboarding.is_none(), |d| d.child(stepper)).child(div().w_full().max_w(px(640.)).mx_auto().child(body)));
     if e.before_open {
         base.child(dialog(
             tk,

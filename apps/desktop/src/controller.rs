@@ -21,6 +21,8 @@ mod voice_ctl;
 mod settings_ctl;
 #[path = "prep_ctl.rs"]
 mod prep_ctl;
+#[path = "friends_ctl.rs"]
+pub mod friends_ctl;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Screen {
@@ -45,6 +47,9 @@ pub enum Route {
     Enroll,
     /// a meeting set up before it starts (in a project, or none)
     Prepare(Option<String>),
+    Friends,
+    /// the first run: a few words about you (then your voiceprint)
+    Onboarding,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -154,6 +159,9 @@ pub struct Controller {
     pub prep: Option<crate::prep::Prep>,
     /// the meeting being recorded: its goal and the AI's cards
     pub live: crate::prep::Live,
+    pub friends: crate::friends::Friends,
+    /// the first run, while it lasts
+    pub onboarding: Option<friends_ctl::Onboarding>,
     pub enroll: Option<crate::voice::Enroll>,
     /// the microphone while reading a passage, and the reading guide
     enroll_mic: Option<Capture>,
@@ -207,6 +215,8 @@ impl Controller {
             settings: Default::default(),
             prep: None,
             live: Default::default(),
+            friends: Default::default(),
+            onboarding: None,
             enroll: None,
             enroll_mic: None,
             guide: None,
@@ -223,6 +233,8 @@ impl Controller {
         };
         if c.api.is_some() {
             c.refresh();
+            // who you are (a new account starts with the first run)
+            c.load_account();
         }
         c
     }
@@ -293,6 +305,11 @@ impl Controller {
         match &route {
             Route::Prepare(project) => self.open_prepare(project.clone()),
             _ => self.prep = None,
+        }
+        match &route {
+            Route::Friends => self.load_friends(),
+            Route::Onboarding => self.open_onboarding(),
+            _ => {}
         }
         let route = match route {
             Route::Settings(t) => Route::Settings(crate::settings::tab(&t).to_owned()),
@@ -835,6 +852,12 @@ impl Controller {
         if kind == Some("enroll") {
             return self.start_enroll(parts.next().map(str::to_owned), None);
         }
+        if kind == Some("friends") {
+            return self.go(Route::Friends);
+        }
+        if kind == Some("onboarding") {
+            return self.go(Route::Onboarding);
+        }
         if kind == Some("prepare") {
             return self.go(Route::Prepare(parts.next().map(str::to_owned)));
         }
@@ -1054,6 +1077,9 @@ impl Controller {
         self.project = None;
         self.recognition = Default::default();
         self.settings = Default::default();
+        self.friends = Default::default();
+        self.onboarding = None;
+        self.prep = None;
         self.close_enroll();
         self.route = Route::Meetings;
         self.screen = Screen::Connect;
@@ -1356,6 +1382,7 @@ impl Controller {
                 self.api = Api::new(&self.server, Some(token)).ok();
                 self.screen = Screen::Meetings;
                 self.refresh();
+                self.load_account();
             }
             Update::Polled(Ok(PollResult::Denied)) => {
                 self.cancel_sign_in();

@@ -20,6 +20,8 @@ pub struct MainWindow {
     project: super::projects::Inputs,
     settings: super::settings::Inputs,
     prepare: super::prepare::Inputs,
+    /// the language the fields' hints are in (they are made again when it changes)
+    locale: &'static str,
 }
 
 /// Below this width the side bar gives way to a row of links at the top.
@@ -27,7 +29,7 @@ pub const NARROW: f32 = 760.;
 
 /// The pages in the side bar: (route, string key).
 fn nav() -> Vec<(Route, &'static str)> {
-    vec![(Route::Meetings, "nav.meetings"), (Route::Projects, "nav.projects"), (Route::Settings("profile".into()), "nav.settings")]
+    vec![(Route::Meetings, "nav.meetings"), (Route::Projects, "nav.projects"), (Route::Friends, "nav.friends"), (Route::Settings("profile".into()), "nav.settings")]
 }
 
 pub fn system_dark(window: &Window) -> bool {
@@ -66,6 +68,12 @@ impl MainWindow {
         cx.observe_window_appearance(window, |_, _, cx| cx.notify()).detach();
         let server_now = ctl.read(cx).server.clone();
         let server = cx.new(|cx| TextInput::new(cx, "http://localhost:8787", server_now));
+        let (title, name, report, project, settings, prepare) = Self::inputs(cx);
+        Self { ctl, server, title, name, fade: ThemeFade::default(), naming_shown: None, report, project, settings, prepare, locale: crate::i18n::current() }
+    }
+
+    /// Every text field (but the server's), with its hint in the app's language.
+    fn inputs(cx: &mut Context<Self>) -> (Entity<TextInput>, Entity<TextInput>, super::report::Inputs, super::projects::Inputs, super::settings::Inputs, super::prepare::Inputs) {
         let title = cx.new(|cx| TextInput::new(cx, t("titlePlaceholder"), ""));
         let name = cx.new(|cx| TextInput::new(cx, t("namePlaceholder"), ""));
         let focus = cx.new(|cx| TextInput::new(cx, t("report.focusPlaceholder"), ""));
@@ -75,7 +83,7 @@ impl MainWindow {
         let prepare = super::prepare::Inputs::new(cx);
         let pname = cx.new(|cx| TextInput::new(cx, t("projects.namePlaceholder"), ""));
         let pobjective = cx.new(|cx| TextInput::new(cx, t("projects.objectiveHint"), ""));
-        Self { ctl, server, title, name, fade: ThemeFade::default(), naming_shown: None, report: super::report::Inputs { focus, name: spk_name, role, transcript: ScrollHandle::new() }, project: super::projects::Inputs { name: pname, objective: pobjective }, settings, prepare }
+        (title, name, super::report::Inputs { focus, name: spk_name, role, transcript: ScrollHandle::new() }, super::projects::Inputs { name: pname, objective: pobjective }, settings, prepare)
     }
 
     fn act(&self, f: impl Fn(&mut Controller) + 'static) -> impl Fn(&mut Window, &mut gpui::App) + 'static {
@@ -94,6 +102,16 @@ impl Render for MainWindow {
         let reduce = cx.reduce_motion();
         let theme = self.ctl.read(cx).theme;
         let tk = frame_tokens(&mut self.fade, theme, window, reduce);
+
+        // the language changed: the fields' hints too
+        if crate::i18n::current() != self.locale {
+            self.locale = crate::i18n::current();
+            (self.title, self.name, self.report, self.project, self.settings, self.prepare) = Self::inputs(cx);
+            self.ctl.update(cx, |c, _| c.refill());
+        }
+        if let Some(text) = self.ctl.update(cx, |c, _| c.friends.fill.take()) {
+            self.settings.friend.update(cx, |i, cx| i.set_text(&text, cx));
+        }
 
         // focus the name field when it opens
         let naming = self.ctl.read(cx).naming.clone();
@@ -167,7 +185,8 @@ impl Render for MainWindow {
             .py(px(12.))
             .border_t_1()
             .border_color(tk.line)
-            .child(button("theme", theme_label(c.theme), Kind::Link, 0., &tk, self.act(|c| c.cycle_theme())));
+            .child(button("theme", theme_label(c.theme), Kind::Link, 0., &tk, self.act(|c| c.cycle_theme())))
+            .child(lang_switch(&self.ctl, &tk));
 
         let page = div()
             .size_full()
@@ -189,7 +208,7 @@ impl MainWindow {
     /// Signed in: the side bar (or, when narrow, a row of links) and the page.
     fn shell(&self, c: &Controller, tk: &Tokens, narrow: bool) -> gpui::Div {
         let current = match &c.route {
-            Route::Meeting(_) | Route::Prepare(None) => Route::Meetings,
+            Route::Meeting(_) | Route::Prepare(None) | Route::Onboarding => Route::Meetings,
             Route::Project(_) | Route::Prepare(Some(_)) => Route::Projects,
             Route::Settings(_) | Route::Enroll => Route::Settings("profile".into()),
             r => r.clone(),
@@ -207,7 +226,11 @@ impl MainWindow {
                 .when(on, |d| d.bg(tk.soft).font_weight(FontWeight::MEDIUM))
                 .when(!on, |d| d.text_color(tk.muted).hover(|s| s.text_color(tk.ink)))
                 .on_tap(self.act(move |c| c.go(r2.clone())))
+                .flex()
+                .items_center()
+                .gap(px(8.))
                 .child(t(key))
+                .when(route == Route::Friends && c.friends.incoming() > 0, |d| d.child(div().px(px(6.)).rounded_full().bg(rgb(ACCENT)).text_color(rgb(super::theme::ON_ACCENT)).text_size(px(11.)).child(c.friends.incoming().to_string())))
         });
         let rec = c.recording.as_ref().map(|r| {
             let title = r.title.clone();
@@ -228,7 +251,30 @@ impl MainWindow {
                 .child(div().text_color(tk.muted).child(fmt_duration(c.elapsed_ms)))
         });
 
+        // the first run: its own pages, without the side bar
+        if c.onboarding.is_some() && matches!(c.route, Route::Onboarding | Route::Enroll) {
+            let notice = c.notice.clone().map(|n| div().absolute().bottom(px(20.)).left_0().right_0().flex().justify_center().child(div().max_w(px(520.)).px(px(16.)).py(px(10.)).rounded(px(8.)).bg(tk.ink).text_color(tk.surface).text_size(px(13.)).child(n)));
+            if c.route == Route::Onboarding {
+                return div().relative().size_full().child(super::onboarding::page(&self.ctl, c, tk, &self.settings.onboard_name, &self.settings.onboard_job)).children(notice);
+            }
+            let step = match c.enroll.as_ref().map(|e| e.step) {
+                Some(crate::voice::Step::Passage(i)) => 2 + i,
+                Some(crate::voice::Step::Build) => 5,
+                Some(crate::voice::Step::Done) => 6,
+                _ => 1,
+            };
+            let skip = c.enroll.as_ref().is_some_and(|e| e.step != crate::voice::Step::Done);
+            let content = div()
+                .w_full()
+                .flex()
+                .flex_col()
+                .gap(px(12.))
+                .child(super::recognition::enroll(&self.ctl, c, tk, narrow))
+                .when(skip, |d| d.child(div().flex().justify_center().child(button("onboard-skip", t("vpflow.skip"), Kind::Link, 0., tk, self.act(|c| c.finish_onboarding())))));
+            return div().relative().size_full().child(super::onboarding::shell(tk, super::onboarding::corner(&self.ctl, c, tk), super::onboarding::steps(tk, step), content)).children(notice);
+        }
         let page: gpui::AnyElement = match &c.route {
+            Route::Friends => super::friends::page(&self.ctl, c, tk, &self.settings.friend, narrow).into_any_element(),
             Route::Meeting(_) => match &c.report {
                 Some(p) => super::report::render(&self.ctl, c, p, tk, &self.report, narrow).into_any_element(),
                 None => div().into_any_element(),
@@ -306,7 +352,7 @@ impl MainWindow {
                     .border_t_1()
                     .border_color(tk.line)
                     .when_some(c.user_name.clone(), |d, n| d.child(div().text_size(px(13.)).truncate().child(n)))
-                    .child(div().flex().gap(px(12.)).child(button("theme", theme_label(c.theme), Kind::Link, 0., tk, self.act(|c| c.cycle_theme()))).child(button("signout", t("signOut"), Kind::Link, 0., tk, self.act(|c| c.sign_out())))),
+                    .child(div().flex().flex_wrap().gap(px(12.)).child(button("theme", theme_label(c.theme), Kind::Link, 0., tk, self.act(|c| c.cycle_theme()))).child(lang_switch(&self.ctl, tk)).child(button("signout", t("signOut"), Kind::Link, 0., tk, self.act(|c| c.sign_out())))),
             );
         div().flex_1().min_h_0().w_full().flex().child(side).child(main)
     }
@@ -580,6 +626,18 @@ fn cards(c: &Controller, tk: &Tokens) -> gpui::Div {
         .child(div().text_size(px(12.)).text_color(tk.muted).child(t("suggestions")))
         .when(c.live.cards.is_empty(), |d| d.child(div().text_size(px(13.)).text_color(tk.muted).child(t("noSuggestions"))))
         .children(c.live.cards.iter().take(8).map(|card| super::card(tk, card)))
+}
+
+/// The other language, by its own name: one click switches the whole app.
+fn lang_switch(ctl: &Entity<Controller>, tk: &Tokens) -> gpui::Stateful<gpui::Div> {
+    let (code, name) = if crate::i18n::current() == "en" { ("zh-TW", "繁體中文") } else { ("en", "English") };
+    let ctl = ctl.clone();
+    button("lang", name, Kind::Link, 0., tk, move |_, cx| {
+        ctl.update(cx, |c, cx| {
+            c.switch_locale(code);
+            cx.notify();
+        })
+    })
 }
 
 fn heading(tk: &Tokens, title: String, body: String) -> gpui::Div {

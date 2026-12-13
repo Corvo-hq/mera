@@ -9,12 +9,20 @@ use serde_json::json;
 impl Controller {
     pub(super) fn load_account(&mut self) {
         self.fetch_or(|api| api.account(), |c, a| c.set_account(a), |_, _| {});
+        // requests waiting for you show on the side bar
+        self.fetch_or(|api| api.friends(), |c, list| c.friends.list = Some(list), |_, _| {});
     }
 
     fn set_account(&mut self, a: Account) {
         self.role = Some(a.workspace.role.clone());
         self.me = Some(a.user.id.clone());
+        let first_run = !a.user.onboarded && self.onboarding.is_none();
         self.settings.account = Some(a);
+        // a new account: the first run, once
+        if first_run && self.route == Route::Meetings && self.recording.is_none() {
+            self.onboarding = Some(Default::default());
+            self.go(Route::Onboarding);
+        }
     }
 
     /// What a tab shows, fetched fresh.

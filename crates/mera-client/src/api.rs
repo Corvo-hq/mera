@@ -437,6 +437,19 @@ impl Api {
     pub fn friends(&self) -> Result<Vec<crate::dto::Friend>, ApiError> {
         self.json("GET", "api/friends", None)
     }
+    /// Ask someone to be friends (by username); if they asked you first, you are friends at once.
+    /// Answers "outgoing" or "accepted".
+    pub fn add_friend(&self, username: &str) -> Result<String, ApiError> {
+        let v: serde_json::Value = self.json("POST", "api/friends", Some(serde_json::json!({ "username": username })))?;
+        Ok(v["status"].as_str().unwrap_or_default().to_owned())
+    }
+    pub fn accept_friend(&self, user_id: &str) -> Result<(), ApiError> {
+        self.ok("POST", &format!("api/friends/{user_id}/accept"), Some(serde_json::json!({})))
+    }
+    /// Unfriend, decline or take back a request.
+    pub fn remove_friend(&self, user_id: &str) -> Result<(), ApiError> {
+        self.ok("DELETE", &format!("api/friends/{user_id}"), None)
+    }
 
     pub fn health(&self) -> Result<(), ApiError> {
         let (_, v): (u16, serde_json::Value) = self.call("GET", "api/health", None)?;

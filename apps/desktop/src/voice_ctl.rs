@@ -203,6 +203,13 @@ impl Controller {
 
     /// Leave the flow (for Recognition).
     pub fn leave_enroll(&mut self) {
+        if self.onboarding.is_some() {
+            // the first run: done once the voiceprint is made; else back to the profile
+            if self.enroll.as_ref().is_some_and(|e| e.step == crate::voice::Step::Done) {
+                return self.finish_onboarding();
+            }
+            return self.go(Route::Onboarding);
+        }
         self.go(Route::Settings("recognition".into()));
     }
 

@@ -70,8 +70,11 @@ fn agent() -> ureq::Agent {
 }
 /// A signed-in browser (dev email sign-in): its cookie.
 fn browser_login(base: &str) -> String {
-    let start: serde_json::Value = agent().post(format!("{base}/api/auth/email/start")).send_json(serde_json::json!({ "email": "e2e@example.com" })).unwrap().body_mut().read_json().unwrap();
-    let res = agent().post(format!("{base}/api/auth/email/verify")).send_json(serde_json::json!({ "email": "e2e@example.com", "code": start["devCode"] })).unwrap();
+    login_as(base, "e2e@example.com")
+}
+fn login_as(base: &str, email: &str) -> String {
+    let start: serde_json::Value = agent().post(format!("{base}/api/auth/email/start")).send_json(serde_json::json!({ "email": email })).unwrap().body_mut().read_json().unwrap();
+    let res = agent().post(format!("{base}/api/auth/email/verify")).send_json(serde_json::json!({ "email": email, "code": start["devCode"] })).unwrap();
     res.headers().get("set-cookie").unwrap().to_str().unwrap().split(';').next().unwrap().to_owned()
 }
 fn browser(base: &str, cookie: &str, method: &str, path: &str, body: serde_json::Value) -> u16 {
@@ -768,4 +771,82 @@ fn a_meeting_set_up_first_records_with_its_goal_and_shows_live_cards() {
     assert!(stored.iter().any(|s| s.id == c.live.cards[0].id), "the server keeps the cards it sent");
     c.stop_recording();
     until(&mut c, 20, "stopped", |c| c.recording.is_none());
+}
+
+/// Friends with the demo's people (Ann a friend, Bob asking, Carol asked, Dan not yet), the
+/// language switch kept on the account, and a new account's first run.
+#[test]
+fn friends_the_language_and_the_first_run() {
+    mera_client::api::install_crypto();
+    let Some(demo) = spawn_demo() else { return };
+    let base = demo.info["base"].as_str().unwrap().to_owned();
+    let api = mera_client::Api::new(&base, mera_client::config::Config::load(&demo.cfg).token).unwrap();
+    let mut c = Controller::new(demo.cfg.clone());
+    let status = |c: &Controller, u: &str| c.friends.list.as_ref().and_then(|l| l.iter().find(|f| f.username == u).map(|f| f.status.clone()));
+
+    c.go(Route::Friends);
+    until(&mut c, 10, "the friends", |c| c.friends.list.as_ref().is_some_and(|l| l.len() == 3));
+    assert_eq!(c.friends.incoming(), 1, "Bob is asking");
+    assert_eq!(c.friends.sorted()[0].username, "bob", "requests to me come first");
+    let me = api.account().unwrap().user.username;
+    assert_eq!(c.my_link().unwrap(), format!("{base}/add/{me}"));
+
+    // add Dan from his link, pasted; Dan sees the request and accepts it
+    c.add_friend(&format!("{base}/add/Dan"));
+    until(&mut c, 10, "Dan asked", |c| status(c, "dan").as_deref() == Some("outgoing"));
+    let dan = login_as(&base, "dan@example.com");
+    let theirs = get_json(&base, &dan, "/api/friends");
+    let mine = theirs.as_array().unwrap().iter().find(|f| f["username"] == me.as_str()).unwrap();
+    assert_eq!(mine["status"], "incoming");
+    assert_eq!(browser(&base, &dan, "POST", &format!("/api/friends/{}/accept", mine["userId"].as_str().unwrap()), serde_json::json!({})), 200);
+    c.go(Route::Friends);
+    until(&mut c, 10, "Dan a friend", |c| status(c, "dan").as_deref() == Some("accepted"));
+
+    // accept Bob; decline nobody by accident: unfriending Ann is asked first
+    let bob = c.friends.list.as_ref().unwrap().iter().find(|f| f.username == "bob").unwrap().user_id.clone();
+    c.accept_friend(&bob);
+    until(&mut c, 10, "Bob a friend", |c| status(c, "bob").as_deref() == Some("accepted"));
+    let ann = c.friends.list.as_ref().unwrap().iter().find(|f| f.username == "ann").unwrap().user_id.clone();
+    c.remove_friend(&ann, false);
+    assert_eq!(c.friends.confirm_remove.as_deref(), Some(ann.as_str()), "asked first");
+    assert!(api.friends().unwrap().iter().any(|f| f.username == "ann"), "nothing removed yet");
+    c.remove_friend(&ann, true);
+    until(&mut c, 10, "Ann gone", |c| status(c, "ann").is_none() && c.friends.list.is_some());
+    // a username nobody has: told, nothing added
+    let before = api.friends().unwrap().len();
+    c.add_friend("nobody_here");
+    until(&mut c, 10, "the refusal", |c| !c.friends.busy);
+    assert!(c.notice.is_some());
+    assert_eq!(api.friends().unwrap().len(), before);
+
+    // the language: kept on the account (and in this app), then back
+    c.switch_locale("en");
+    until(&mut c, 10, "English kept", |_| api.account().unwrap().user.locale == "en");
+    assert_eq!(mera_client::config::Config::load(&demo.cfg).locale.as_deref(), Some("en"));
+    c.switch_locale("zh-TW");
+    until(&mut c, 10, "Chinese kept", |_| api.account().unwrap().user.locale == "zh-TW");
+
+    // a new account: the first run opens by itself, keeps the profile, and the voiceprint can wait
+    let _ = api.patch_me(serde_json::json!({ "onboarded": false, "jobTitle": "" })).unwrap();
+    let mut c = Controller::new(demo.cfg.clone());
+    until(&mut c, 10, "the first run", |c| c.route == Route::Onboarding);
+    c.onboarding_profile("   ", "");
+    assert!(!c.onboarding.as_ref().unwrap().busy, "a name is needed");
+    c.onboarding_referral("colleague");
+    c.onboarding_profile("Yuan Kai", "");
+    until(&mut c, 10, "the voiceprint step", |c| c.route == Route::Enroll);
+    let u = api.account().unwrap().user;
+    assert_eq!((u.name.as_str(), u.job_title.as_str(), u.onboarded), ("Yuan Kai", "", false));
+    // leaving before the voiceprint is made goes back to the profile, not to settings
+    c.leave_enroll();
+    assert_eq!(c.route, Route::Onboarding);
+    c.onboarding_profile("Yuan Kai", "PM");
+    until(&mut c, 10, "the voiceprint step again", |c| c.route == Route::Enroll);
+    c.finish_onboarding();
+    until(&mut c, 10, "the meetings", |c| c.route == Route::Meetings && c.onboarding.is_none());
+    assert!(api.account().unwrap().user.onboarded);
+    // asked once: a restart goes straight to the meetings
+    let mut c = Controller::new(demo.cfg.clone());
+    until(&mut c, 10, "the account", |c| c.settings.account.is_some());
+    assert_eq!(c.route, Route::Meetings);
 }

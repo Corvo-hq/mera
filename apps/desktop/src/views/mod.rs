@@ -9,6 +9,8 @@ pub mod projects;
 pub mod recognition;
 pub mod settings;
 pub mod prepare;
+pub mod friends;
+pub mod onboarding;
 pub mod text_input;
 pub mod theme;
 

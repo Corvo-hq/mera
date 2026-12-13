@@ -9,6 +9,7 @@ const EN: &str = include_str!("../../web/src/i18n/en.json");
 
 pub struct Strings {
     map: HashMap<String, String>,
+    locale: &'static str,
 }
 
 fn flatten(prefix: &str, v: &serde_json::Value, out: &mut HashMap<String, String>) {
@@ -40,7 +41,7 @@ pub fn pick_locale(lang: Option<&str>) -> &'static str {
 impl Strings {
     pub fn load(locale: &str) -> Self {
         let locale = if locale == "en" { "en" } else { "zh-TW" };
-        Self { map: all(if locale == "en" { EN } else { ZH_TW }) }
+        Self { map: all(if locale == "en" { EN } else { ZH_TW }), locale }
     }
     /// `{{name}}` placeholders are filled from `args`.
     pub fn t(&self, key: &str, args: &[(&str, &str)]) -> String {
@@ -66,6 +67,10 @@ fn with<R>(f: impl FnOnce(&Strings) -> R) -> R {
         init("zh-TW");
     }
     f(STRINGS.read().unwrap().as_ref().unwrap())
+}
+/// The language the app speaks now: "zh-TW" or "en".
+pub fn current() -> &'static str {
+    with(|s| s.locale)
 }
 pub fn t(key: &str) -> String {
     with(|s| s.t(key, &[]))
