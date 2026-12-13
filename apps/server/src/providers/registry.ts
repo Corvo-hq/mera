@@ -125,6 +125,8 @@ export const DEFAULT_SETTINGS: WorkspaceSettingsDTO = {
   speakerMinSeconds: 4,
   liveCards: true,
   postMeetingIdentify: false,
+  postMeetingAnalysis: true,
+  audioRetention: "7d",
   allowedEmailDomains: "",
 };
 

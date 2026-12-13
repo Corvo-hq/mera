@@ -1,34 +1,20 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, appendFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { config } from "../config";
 import { db, type Row } from "../db";
+import { readMeetingAudio } from "../voice/meeting-audio";
 import { decrypt } from "../crypto";
 import { getSettings } from "../providers/registry";
 import { bufferToInt16 } from "../voice/audio";
 import { pyannoteClient } from "../voice";
 import { j } from "../db";
 
-const tmpDir = resolve(config.dataDir, "tmp");
-
-/** Raw PCM kept only while a meeting runs, and only when post-meeting identification is on. */
-export function meetingAudioPath(meetingId: string) {
-  mkdirSync(tmpDir, { recursive: true });
-  return resolve(tmpDir, `${meetingId.replace(/[^a-zA-Z0-9_-]/g, "")}.pcm`);
-}
-
-export function appendMeetingAudio(meetingId: string, chunk: Buffer) {
-  appendFileSync(meetingAudioPath(meetingId), chunk);
-}
-
 /**
  * Second pass after the meeting: send the full recording + stored pyannote voiceprints to
  * pyannoteAI /v1/identify, then map ASR speaker labels to people by time overlap.
- * Manual corrections win. The temporary audio file is deleted afterwards either way.
+ * Manual corrections win. The recording itself is handled by the retention setting.
  */
 export async function postMeetingIdentify(meeting: Row) {
-  const path = meetingAudioPath(meeting.id);
-  if (!existsSync(path)) return;
-  try {
+  const raw = readMeetingAudio(meeting.id);
+  if (!raw) return;
+  {
     if (!getSettings(meeting.workspace_id).postMeetingIdentify) return;
     const client = pyannoteClient(meeting.workspace_id);
     if (!client) return;
@@ -38,7 +24,7 @@ export async function postMeetingIdentify(meeting: Row) {
       .filter((r) => r?.pyannote_enc)
       .map((r) => ({ label: `${r!.name}`.slice(0, 90) + `#${r!.id.slice(-6)}`, voiceprint: decrypt(r!.pyannote_enc), userId: r!.id as string, name: r!.name as string }));
     if (!vps.length) return;
-    const pcm = bufferToInt16(readFileSync(path));
+    const pcm = bufferToInt16(raw);
     const out = await client.identify(pcm, vps, 50);
     const segs = db().all("SELECT speaker_label, start_ms, end_ms FROM segments WHERE meeting_id = ? AND speaker_label IS NOT NULL", meeting.id);
     // vote: ASR label -> matched label, weighted by overlap seconds
@@ -68,7 +54,5 @@ export async function postMeetingIdentify(meeting: Row) {
         vp.name,
       );
     }
-  } finally {
-    rmSync(path, { force: true });
   }
 }

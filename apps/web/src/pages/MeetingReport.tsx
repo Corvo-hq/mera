@@ -25,6 +25,7 @@ import { Badge, Button, Empty, ErrorBox, Modal, PageLoader, Spinner, Tabs } from
 import { Transcript, jumpToSegment, resolveSpeaker } from "../components/Transcript";
 import { SummaryView, ReviewView, StatsView, FollowupsView } from "../components/ReportViews";
 import { SpeakerDialog, type RelabelValue } from "../components/SpeakerDialog";
+import { SpeakerPanel } from "../components/SpeakerPanel";
 import { CardIcon } from "../components/CardIcon";
 import { fmtDate, fmtDuration } from "../lib/format";
 
@@ -277,7 +278,12 @@ export function MeetingReportPage() {
           (report.summary ? <SummaryView summary={report.summary} onReceipt={onReceipt} /> : <Empty icon={<FileText className="size-8" />} title={t("report.noSummary")} hint={segments.length ? t("report.noSummaryHint") : t("report.noTranscriptHint")} />)}
         {tab === "review" &&
           (report.review ? <ReviewView review={report.review} durationMs={meeting.durationMs} onReceipt={onReceipt} onJumpMs={onJumpMs} /> : <Empty title={t("report.noReview")} hint={t("report.noSummaryHint")} />)}
-        {tab === "speakers" && <StatsView stats={report.stats} />}
+        {tab === "speakers" && (
+          <div className="space-y-6">
+            <SpeakerPanel meeting={meeting} segments={segments} speakers={speakers} onRename={setRelabel} onChanged={load} />
+            <StatsView stats={report.stats} />
+          </div>
+        )}
         {tab === "followups" && <FollowupsView followups={report.followups} onToggle={canEdit ? toggleFollowup : undefined} onReceipt={onReceipt} />}
         {tab === "transcript" &&
           (segments.length ? (

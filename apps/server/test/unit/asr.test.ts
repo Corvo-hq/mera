@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { NormalizedSegment } from "@mera/shared";
-import { normalizeDeepgram, deepgramUrl } from "../src/asr/deepgram";
-import { handleSonioxMessage, sonioxStartMessage } from "../src/asr/soniox";
-import { handleSpeechmaticsMessage, speechmaticsStart } from "../src/asr/speechmatics";
-import { joinWords, TokenAccumulator } from "../src/asr/accumulator";
-import { mockAsr, MOCK_SCRIPT } from "../src/asr/mock";
+import { normalizeDeepgram, deepgramUrl } from "../../src/asr/deepgram";
+import { handleSonioxMessage, sonioxStartMessage } from "../../src/asr/soniox";
+import { handleSpeechmaticsMessage, speechmaticsStart } from "../../src/asr/speechmatics";
+import { joinWords, TokenAccumulator } from "../../src/asr/accumulator";
+import { mockAsr, MOCK_SCRIPT } from "../../src/asr/mock";
 
 describe("Deepgram normalization", () => {
   const words = [

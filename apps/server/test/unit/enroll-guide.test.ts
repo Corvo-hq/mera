@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { simulatedHeard } from "../src/realtime/enroll-guide";
+import { simulatedHeard } from "../../src/realtime/enroll-guide";
 
 describe("simulated reading guide", () => {
   it("advances through an English passage with voiced time", () => {

@@ -53,6 +53,6 @@ export const config = {
     url: process.env.SMTP_URL ?? "",
     from: process.env.SMTP_FROM ?? "Mera <no-reply@localhost>",
   },
-  webDist: resolve(REPO_ROOT, "apps/web/dist"),
+  webDist: resolve(REPO_ROOT, env("WEB_DIST") ?? "apps/web/dist"),
   defaultModel: env("DEFAULT_MODEL") ?? "claude-opus-5-5",
 };

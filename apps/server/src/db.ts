@@ -255,6 +255,41 @@ export class Db {
     add("sessions", "last_seen_at", "TEXT");
     add("share_links", "expires_at", "TEXT");
     add("share_links", "snapshot_json", "TEXT");
+    add("meetings", "audio_state", "TEXT NOT NULL DEFAULT 'none'");
+    add("meetings", "audio_expires_at", "TEXT");
+    add("meetings", "analysis_status", "TEXT NOT NULL DEFAULT 'none'");
+    add("meetings", "analysis_error", "TEXT");
+    add("speaker_map", "contact_id", "TEXT");
+    this.raw.exec(`CREATE TABLE IF NOT EXISTS meeting_speakers (
+      meeting_id TEXT NOT NULL REFERENCES meetings(id) ON DELETE CASCADE,
+      speaker_label TEXT NOT NULL,
+      talk_ms INTEGER NOT NULL DEFAULT 0,
+      turns INTEGER NOT NULL DEFAULT 0,
+      clips_json TEXT NOT NULL DEFAULT '[]',
+      embedding_enc TEXT,
+      embedder TEXT,
+      sample_seconds REAL NOT NULL DEFAULT 0,
+      guess_json TEXT,
+      PRIMARY KEY (meeting_id, speaker_label)
+    )`);
+    this.raw.exec(`CREATE TABLE IF NOT EXISTS voice_contacts (
+      id TEXT PRIMARY KEY,
+      workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+      created_by TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`);
+    this.raw.exec(`CREATE TABLE IF NOT EXISTS contact_voiceprints (
+      id TEXT PRIMARY KEY,
+      contact_id TEXT NOT NULL REFERENCES voice_contacts(id) ON DELETE CASCADE,
+      provider TEXT NOT NULL,
+      embedding_enc TEXT NOT NULL,
+      dims INTEGER NOT NULL,
+      sample_seconds REAL NOT NULL DEFAULT 0,
+      meeting_id TEXT REFERENCES meetings(id) ON DELETE SET NULL,
+      consent_at TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`);
     // v0.1 allowed one voiceprint per person; now several (e.g. one per language)
     const vp = this.get<{ sql: string }>("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'voiceprints'");
     if (vp && /user_id TEXT NOT NULL UNIQUE/.test(vp.sql)) {
@@ -280,6 +315,9 @@ export class Db {
       });
       this.raw.exec("PRAGMA foreign_keys = ON");
     }
+    // after the voiceprints rebuild above, which copies only the columns it knows
+    add("voiceprints", "source", "TEXT NOT NULL DEFAULT 'enroll'");
+    add("voiceprints", "meeting_id", "TEXT");
     // The self-hosted voiceprint provider was renamed "corvo" → "builtin" with the product rename to Mera.
     for (const t of this.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table'").map((r) => r.name)) {
       if (cols(t).has("provider")) this.raw.exec(`UPDATE ${t} SET provider = 'builtin' WHERE provider = 'corvo'`);

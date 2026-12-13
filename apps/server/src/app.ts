@@ -13,6 +13,7 @@ import { contentRoutes } from "./routes/content";
 import { settingsRoutes } from "./routes/settings";
 import { googleRoutes } from "./routes/google";
 import { mcpRoutes } from "./mcp";
+import { speakerRoutes } from "./routes/speakers";
 import { LiveMeeting } from "./realtime/session";
 
 export async function buildApp(opts: { logger?: boolean } = {}) {
@@ -40,6 +41,7 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
   await app.register(settingsRoutes);
   await app.register(googleRoutes);
   await app.register(mcpRoutes);
+  await app.register(speakerRoutes);
 
   // Realtime meeting socket
   app.register(async (r) => {

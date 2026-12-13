@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { FriendDTO, MemberDTO } from "@mera/shared";
+import type { FriendDTO, MemberDTO, VoiceLibraryEntryDTO } from "@mera/shared";
 import { api } from "../lib/api";
 import { useMe } from "../lib/auth";
 import { Button, Field, Modal } from "./ui";
@@ -8,6 +8,8 @@ import { Button, Field, Modal } from "./ui";
 export interface RelabelValue {
   speakerLabel: string;
   userId: string | null;
+  /** a saved contact from the voiceprint library */
+  contactId?: string | null;
   name: string | null;
   role: string | null;
 }
@@ -31,6 +33,7 @@ export function SpeakerDialog({
   const { t } = useTranslation();
   const me = useMe();
   const [people, setPeople] = useState<{ userId: string; name: string }[]>([]);
+  const [contacts, setContacts] = useState<{ id: string; name: string }[]>([]);
   const [who, setWho] = useState<string>("__name");
   const [name, setName] = useState(currentName);
   const [role, setRole] = useState(currentRole ?? "");
@@ -48,6 +51,10 @@ export function SpeakerDialog({
       map.delete(me.user.id);
       setPeople([...map.entries()].map(([userId, n]) => ({ userId, name: n })));
     });
+    api
+      .get<VoiceLibraryEntryDTO[]>("/api/voice-library")
+      .then((l) => setContacts(l.filter((e) => e.kind === "contact").map((e) => ({ id: e.id, name: e.name }))))
+      .catch(() => setContacts([]));
   }, [open, currentName, currentRole, me.user.id]);
 
   async function save() {
@@ -55,7 +62,8 @@ export function SpeakerDialog({
     try {
       await onSave({
         speakerLabel,
-        userId: who === "__name" ? null : who,
+        userId: who === "__name" || who.startsWith("contact:") ? null : who,
+        contactId: who.startsWith("contact:") ? who.slice(8) : null,
         name: who === "__name" ? name.trim() || null : null,
         role: role.trim() || null,
       });
@@ -78,6 +86,15 @@ export function SpeakerDialog({
                 {p.name}
               </option>
             ))}
+            {contacts.length > 0 && (
+              <optgroup label={t("library.contacts")}>
+                {contacts.map((c) => (
+                  <option key={c.id} value={`contact:${c.id}`}>
+                    {c.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </Field>
         {who === "__name" && (

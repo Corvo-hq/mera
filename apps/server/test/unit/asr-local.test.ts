@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WlkNormalizer, hmsToMs, localUrl } from "../src/asr/local";
+import { WlkNormalizer, hmsToMs, localUrl } from "../../src/asr/local";
 
 describe("local (WhisperLiveKit) ASR", () => {
   it("parses h:mm:ss timestamps", () => {
@@ -35,7 +35,7 @@ describe("local (WhisperLiveKit) ASR", () => {
 
 describe("cleanText", () => {
   it("uses full-width punctuation around Chinese and strips emoji", async () => {
-    const { cleanText } = await import("../src/asr/local");
+    const { cleanText } = await import("../../src/asr/local");
     expect(cleanText("大家早安,我們開始!Thanks!")).toBe("大家早安，我們開始！Thanks!");
     expect(cleanText("期三。😊可以。。完成")).toBe("期三。可以。完成");
     expect(cleanText("The API is ready, but not yet.")).toBe("The API is ready, but not yet.");

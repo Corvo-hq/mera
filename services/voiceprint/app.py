@@ -5,8 +5,12 @@ SpeechBrain's ECAPA-TDNN model (192 dimensions, trained on VoxCeleb). Mera's
 server compares these embeddings by cosine similarity to recognise enrolled
 speakers in live meetings. Audio is processed in memory and never stored.
 
-    POST /embed   body: WAV (any rate, mono or stereo)  -> {"embedding": [...], "dims": 192}
-    GET  /health                                         -> {"model": "...", "dims": 192}
+    POST /embed     body: WAV (any rate, mono or stereo)  -> {"embedding": [...], "dims": 192}
+    POST /diarize   body: WAV of a whole meeting          -> {"turns": [{"start", "end", "speaker"}]}
+    GET  /health                                           -> {"model": "...", "dims": 192, "diarize": true|false}
+
+/diarize runs NVIDIA Sortformer (up to 4 speakers) offline over the full recording. It needs
+NeMo (installed by services/speech-local); without it /health reports "diarize": false.
 
 Set MERA_VOICEPRINT_TOKEN to require "Authorization: Bearer <token>".
 """
@@ -27,11 +31,41 @@ MODEL_SOURCE = os.environ.get("MERA_VOICEPRINT_MODEL", "speechbrain/spkrec-ecapa
 TOKEN = os.environ.get("MERA_VOICEPRINT_TOKEN", "")
 MIN_SECONDS = float(os.environ.get("MERA_VOICEPRINT_MIN_SECONDS", "1.0"))
 MAX_BYTES = 30 * 1024 * 1024
+MAX_MEETING_BYTES = 1024 * 1024 * 1024  # ~9 h of 16 kHz PCM16
+DIARIZE_MODEL = os.environ.get("MERA_DIARIZE_MODEL", "nvidia/diar_streaming_sortformer_4spk-v2")
 SAMPLE_RATE = 16000
 
 app = FastAPI(title="Mera Voiceprint Service")
 _model = None
 _lock = threading.Lock()
+_diar = None
+_diar_lock = threading.Lock()
+
+
+def diarize_available() -> bool:
+    try:
+        import nemo.collections.asr  # noqa: F401
+    except Exception:  # noqa: BLE001
+        return False
+    return True
+
+
+def diarizer():
+    global _diar
+    with _diar_lock:
+        if _diar is None:
+            from nemo.collections.asr.models import SortformerEncLabelModel
+
+            device = "cuda" if torch.cuda.is_available() else "cpu"
+            m = SortformerEncLabelModel.from_pretrained(DIARIZE_MODEL, map_location=device)
+            m.eval()
+            # Streaming settings from the model card: keeps memory flat on long recordings.
+            sm = m.sortformer_modules
+            sm.chunk_len, sm.chunk_right_context, sm.fifo_len = 124, 1, 124
+            sm.spkcache_update_period, sm.spkcache_len = 124, 188
+            sm._check_streaming_parameters()
+            _diar = m
+        return _diar
 
 
 def model():
@@ -72,7 +106,7 @@ def load_wav(data: bytes) -> torch.Tensor:
 @app.get("/health")
 def health(authorization: str | None = Header(default=None)):
     check_auth(authorization)
-    return {"model": MODEL_SOURCE, "dims": 192}
+    return {"model": MODEL_SOURCE, "dims": 192, "diarize": diarize_available()}
 
 
 @app.post("/embed")
@@ -89,6 +123,32 @@ async def embed(request: Request, authorization: str | None = Header(default=Non
     norm = float(np.linalg.norm(emb)) or 1.0
     vec = (emb / norm).tolist()
     return {"embedding": vec, "dims": len(vec)}
+
+
+@app.post("/diarize")
+async def diarize(request: Request, authorization: str | None = Header(default=None)):
+    check_auth(authorization)
+    data = await request.body()
+    if not data:
+        raise HTTPException(status_code=400, detail="empty body")
+    if len(data) > MAX_MEETING_BYTES:
+        raise HTTPException(status_code=413, detail="audio too large")
+    if not diarize_available():
+        raise HTTPException(status_code=501, detail="diarization needs NeMo (services/speech-local)")
+    import tempfile
+
+    wav = load_wav(data)
+    with tempfile.NamedTemporaryFile(suffix=".wav") as f:  # NeMo reads from a path; removed on close
+        sf.write(f.name, wav.numpy(), SAMPLE_RATE, subtype="PCM_16")
+        m = diarizer()
+        with _diar_lock, torch.no_grad():
+            out = m.diarize(audio=[f.name], batch_size=1, verbose=False)
+    turns = []
+    for line in out[0]:
+        start, end, spk = line.split()
+        turns.append({"start": float(start), "end": float(end), "speaker": spk})
+    turns.sort(key=lambda t: t["start"])
+    return {"turns": turns, "model": DIARIZE_MODEL}
 
 
 if __name__ == "__main__":

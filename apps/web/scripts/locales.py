@@ -604,6 +604,84 @@ ADD = {
   },
 }
 
+ADD2 = {
+  "preflight": {
+    "check_analysis": ("After-meeting speaker analysis", "會後說話者分析"),
+    "anOk": ("On. Speakers are separated again on this computer after the meeting (recording kept: {{detail}}).", "已開啟。會議結束後會在這台電腦重新分離說話者（錄音保留：{{detail}}）。"),
+    "anOff": ("Off: speakers you have no voiceprint for stay as “Speaker 1/2”.", "已關閉：沒有聲紋的人會一直顯示為「講者 1/2」。"),
+    "anNoBuiltin": ("Needs the built-in voiceprint service (Mera Voiceprint).", "需要使用內建聲紋服務（Mera Voiceprint）。"),
+    "anLiveLabels": ("Runs, but reuses the live speaker labels (less accurate): offline separation isn’t available.", "會執行，但沿用即時的說話者標籤（較不準）：無法使用離線分離。"),
+    "anDown": ("The voiceprint service isn’t responding; the analysis will fall back to the live speaker labels.", "聲紋服務沒有回應；分析會改用即時的說話者標籤。"),
+  },
+  "speakerPanel": {
+    "title": ("Who spoke", "誰在說話"),
+    "none": ("No speaker analysis for this meeting.", "這場會議沒有說話者分析。"),
+    "turnOn": ("Turn it on for future meetings", "為之後的會議開啟"),
+    "running": ("Separating speakers…", "正在分離說話者…"),
+    "failed": {"noAudio": ("No recording to analyse", "沒有可分析的錄音"), "other": ("Analysis failed", "分析失敗")},
+    "audioUntil": ("Recording kept until {{date}}", "錄音保留到 {{date}}"),
+    "audioKept": ("Recording kept", "錄音保留中"),
+    "audioDeletedState": ("Recording deleted", "錄音已刪除"),
+    "reanalyze": ("Analyse again", "重新分析"),
+    "deleteAudio": ("Delete recording", "刪除錄音"),
+    "deleteAudioConfirm": ("Delete this meeting’s recording now? The transcript and speaker names stay, but you can’t listen to clips or analyse again.", "現在刪除這場會議的錄音？逐字稿和說話者名字會保留，但無法再試聽或重新分析。"),
+    "audioDeleted": ("Recording deleted", "已刪除錄音"),
+    "clipGone": ("This clip can’t be played: the recording may have been deleted.", "無法播放：錄音可能已被刪除。"),
+    "turns": ("{{n}} turns", "發言 {{n}} 次"),
+    "rename": ("Rename", "改名"),
+    "listen": ("Listen to clip {{n}}", "試聽片段 {{n}}"),
+    "guess": ("AI guess: {{name}} ({{pct}}%)", "AI 猜測：{{name}}（{{pct}}%）"),
+    "noGuess": ("AI couldn’t tell who this is from what was said.", "AI 從對話內容看不出這是誰。"),
+    "confirm": ("Confirm", "確認"),
+    "confirmed": ("Name confirmed", "已確認名字"),
+    "saveVoice": ("Save voiceprint", "存入聲紋庫"),
+    "tooLittle": ("Not enough clear speech from this speaker", "這位說話者的清楚語音不夠"),
+    "merge": ("Merge", "合併"),
+    "merged": ("Speakers merged", "已合併說話者"),
+    "mergeTitle": ("Merge {{name}} into…", "把 {{name}} 合併到…"),
+    "mergeHint": ("Use this when one person was split into two speakers. All their lines move to the speaker you pick.", "當同一個人被拆成兩位說話者時使用。他的所有發言會移到你選的說話者。"),
+    "mergeInto": ("Same person as", "其實是同一人"),
+    "byVoice": ("Voiceprint {{pct}}%", "聲紋 {{pct}}%"),
+    "byAi": ("AI guess {{pct}}%", "AI 猜測 {{pct}}%"),
+    "byYou": ("Set by you", "你設定的"),
+    "unknown": ("Unknown", "未知"),
+    "saveTitle": ("Save to voiceprint library", "存入聲紋庫"),
+    "saveHint": ("Mera stores only a voice fingerprint (a list of numbers), never the audio. Next meeting, this person is recognised automatically.", "Mera 只會儲存聲紋特徵（一串數字），不會存音檔。下次開會就能自動認出這個人。"),
+    "saveAs": ("Save as", "存成"),
+    "newContact": ("A new contact", "新聯絡人"),
+    "addTo": ("Add to {{name}}", "加到 {{name}}"),
+    "asMe": ("Me (this is my voice)", "我（這是我的聲音）"),
+    "consent": ("This person agreed to have their voiceprint saved. A voiceprint is biometric data: only save it with their consent.", "對方同意儲存他的聲紋。聲紋屬於生物特徵資料，請務必取得本人同意。"),
+    "save": ("Save", "儲存"),
+    "saved": ("Saved to the voiceprint library", "已存入聲紋庫"),
+  },
+  "library": {
+    "title": ("Voiceprint library", "聲紋庫"),
+    "description": ("People Mera recognises by voice in your meetings, besides you and your teammates who recorded their own.", "除了你和自己錄過聲紋的隊友，Mera 也會在會議中認出這些人。"),
+    "count": ("{{n}} contacts", "{{n}} 位聯絡人"),
+    "empty": ("No one yet. After a meeting, open Report → Speakers and save someone’s voiceprint.", "還沒有。會議結束後，到「報告 → 說話者」把某人的聲紋存進來。"),
+    "contacts": ("Voiceprint library", "聲紋庫"),
+    "fromMeeting": ("from “{{title}}” · {{date}}", "來自「{{title}}」· {{date}}"),
+    "seconds": ("{{n}} s of speech", "{{n}} 秒語音"),
+    "rename": ("Rename", "改名"),
+    "delete": ("Delete", "刪除"),
+    "deleteConfirm": ("Delete {{name}} and their voiceprints? Mera will stop recognising them.", "刪除 {{name}} 和他的聲紋？Mera 將不再認得他。"),
+    "deleteSample": ("Delete this sample", "刪除這份樣本"),
+    "deleteSampleConfirm": ("Delete this voiceprint sample?", "刪除這份聲紋樣本？"),
+    "privacy": ("Only voice fingerprints are stored (encrypted), never recordings. Anyone in this workspace benefits from them in their meetings.", "只儲存加密後的聲紋特徵，不存錄音。這個工作區的成員開會時都會用到。"),
+  },
+  "analysis": {
+    "title": ("After-meeting speaker analysis", "會後說話者分析"),
+    "description": ("After each meeting, Mera separates the speakers again from the whole recording on this computer’s GPU, names those it knows, and lets AI guess the rest from what was said.", "每場會議結束後，Mera 會用這台電腦的 GPU 從完整錄音重新分離說話者，認得的直接標名字，其他人讓 AI 依對話內容猜測。"),
+    "toggle": ("Analyse speakers after each meeting", "每場會議後分析說話者"),
+    "retention": ("Keep the meeting recording", "會議錄音保留"),
+    "retentionHint": ("Stored encrypted on this server. Needed to listen to clips and to analyse again.", "加密存在這台伺服器上。試聽片段和重新分析都需要錄音。"),
+    "keep": {"delete": ("Delete right after the analysis", "分析完立刻刪除"), "7d": ("7 days", "7 天"), "30d": ("30 days", "30 天"), "keep": ("Keep until I delete it", "保留到我手動刪除")},
+    "needsBuiltin": ("Offline separation needs the voiceprint provider set to Mera Voiceprint.", "離線分離需要把聲紋服務設為 Mera Voiceprint。"),
+    "adminOnly": ("Only workspace admins can change this.", "只有工作區管理員可以修改。"),
+  },
+}
+
 def merge(dst, src):
     for k, v in src.items():
         if isinstance(v, dict):
@@ -612,6 +690,7 @@ def merge(dst, src):
             dst[k] = v
 
 merge(L, ADD)
+merge(L, ADD2)
 
 def split(node, idx):
     if isinstance(node, tuple):

@@ -24,7 +24,7 @@ export interface NormalizedSegment {
   translation?: string | null;
 }
 
-export type SpeakerSource = "voiceprint" | "manual" | "pyannote" | "self-default" | "none";
+export type SpeakerSource = "voiceprint" | "manual" | "pyannote" | "self-default" | "ai-guess" | "none";
 
 export interface SpeakerAssignment {
   /** vendor label (meeting-scoped) */
@@ -33,6 +33,8 @@ export interface SpeakerAssignment {
   speakerKey: string;
   displayName: string;
   userId: string | null;
+  /** a saved contact from the voiceprint library (not a Mera user) */
+  contactId?: string | null;
   isSelf: boolean;
   role: string | null;
   source: SpeakerSource;

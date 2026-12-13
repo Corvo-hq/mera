@@ -16,8 +16,9 @@ import type { AsrSession } from "../asr/types";
 import { getProviderConfig, getSettings, isConfigured } from "../providers/registry";
 import { AudioRing, bufferToInt16 } from "../voice/audio";
 import { liveEmbedder } from "../voice";
-import { loadEnrolled, SpeakerIdentifier } from "./speaker-id";
-import { appendMeetingAudio } from "./post-identify";
+import { loadLibrary, SpeakerIdentifier } from "./speaker-id";
+import { appendMeetingAudio } from "../voice/meeting-audio";
+import { analyzeMeeting } from "./analysis";
 import { translate } from "../translation";
 import { getLlm } from "../llm";
 import { buildContext, generateReport } from "../reports";
@@ -55,6 +56,11 @@ export class LiveMeeting {
   private locale: Locale;
   private connId = newId().slice(0, 6);
   private keepAudio: boolean;
+  private audioMarked = false;
+  /** audio that arrives while the speech service is still connecting; sent once it is up */
+  private pendingAudio: Buffer[] | null = null;
+  /** the speech service connection being opened; stop waits for it so no audio is lost */
+  private starting: Promise<void> | null = null;
 
   constructor(
     private readonly ws: WebSocket,
@@ -66,14 +72,18 @@ export class LiveMeeting {
     this.locale = aiLocale(db().get("SELECT * FROM users WHERE id = ?", meeting.owner_id) ?? a.user, meeting);
     this.seq = db().get("SELECT COALESCE(MAX(seq), 0) s FROM segments WHERE meeting_id = ?", meeting.id)!.s;
     this.offsetMs = meeting.duration_ms ?? 0;
-    this.keepAudio = this.settings.postMeetingIdentify && this.settings.voiceprint === "pyannote";
+    // the full recording feeds the post-meeting speaker analysis (and pyannoteAI identify)
+    this.keepAudio =
+      (this.settings.postMeetingAnalysis && ["builtin", "mock"].includes(this.settings.voiceprint)) ||
+      (this.settings.postMeetingIdentify && this.settings.voiceprint === "pyannote");
     const embedder = liveEmbedder(meeting.workspace_id);
     const people = [meeting.owner_id, ...j.parse<string[]>(meeting.participants_json, [])];
     this.ident = new SpeakerIdentifier({
       meetingId: meeting.id,
       ownerId: meeting.owner_id,
       embedder,
-      enrolled: embedder ? loadEnrolled(people, embedder.id) : [],
+      enrolled: embedder ? loadLibrary(meeting.workspace_id, meeting.owner_id, people.slice(1), embedder.id) : [],
+      expected: embedder ? [...new Set(people)].filter((id) => db().get("SELECT 1 FROM voiceprints WHERE user_id = ? AND provider = ?", id, embedder.id)) : [],
       threshold: this.settings.speakerThreshold,
       minSeconds: this.settings.speakerMinSeconds,
       ring: this.ring,
@@ -129,7 +139,8 @@ export class LiveMeeting {
     try {
       switch (msg.type) {
         case "start":
-          await this.start();
+          this.starting = this.start();
+          await this.starting;
           break;
         case "pause":
           this.paused = true;
@@ -184,19 +195,30 @@ export class LiveMeeting {
         return;
       }
       const vocabulary = db().all("SELECT term FROM vocabulary WHERE workspace_id = ?", this.meeting.workspace_id).map((r) => r.term);
-      this.asr = await provider.start({
-        config: cfg ?? {},
-        language: this.meeting.language,
-        vocabulary,
-        translateTo: this.asrTranslates() ? this.meeting.translate_to : null,
-        onSegment: (s) => this.onSegment(s),
-        onTranslation: (u) => this.saveTranslation(`sg_${this.connId}_${u.segmentId}`, u.translation),
-        onError: (e) => {
-          this.log.warn(`[asr:${id}] ${e.message}`);
-          this.send({ type: "error", message: `ASR: ${e.message}` });
-        },
-      });
+      this.pendingAudio = [];
+      try {
+        this.asr = await provider.start({
+          config: cfg ?? {},
+          language: this.meeting.language,
+          vocabulary,
+          translateTo: this.asrTranslates() ? this.meeting.translate_to : null,
+          onSegment: (s) => this.onSegment(s),
+          onTranslation: (u) => this.saveTranslation(`sg_${this.connId}_${u.segmentId}`, u.translation),
+          onError: (e) => {
+            this.log.warn(`[asr:${id}] ${e.message}`);
+            this.send({ type: "error", message: `ASR: ${e.message}` });
+          },
+        });
+      } catch (e) {
+        this.pendingAudio = null;
+        this.started = false;
+        throw e;
+      }
     }
+    // nothing said while the connection was opening is lost, and timestamps stay aligned with the audio
+    const pending = this.pendingAudio ?? [];
+    this.pendingAudio = null;
+    for (const b of pending) this.asr?.sendAudio(b);
     db().run(
       "UPDATE meetings SET status = 'live', started_at = COALESCE(started_at, datetime('now')) WHERE id = ?",
       this.meeting.id,
@@ -209,8 +231,15 @@ export class LiveMeeting {
     const pcm = bufferToInt16(buf);
     this.ring.push(pcm);
     this.audioMs += (pcm.length / 16000) * 1000;
-    this.asr?.sendAudio(buf);
-    if (this.keepAudio) appendMeetingAudio(this.meeting.id, buf);
+    if (this.pendingAudio) this.pendingAudio.push(buf);
+    else this.asr?.sendAudio(buf);
+    if (this.keepAudio) {
+      if (!this.audioMarked) {
+        this.audioMarked = true;
+        db().run("UPDATE meetings SET audio_state = 'recording', audio_expires_at = NULL WHERE id = ?", this.meeting.id);
+      }
+      appendMeetingAudio(this.meeting.id, buf);
+    }
     if (this.audioMs - this.lastElapsedSent >= 1000) {
       this.lastElapsedSent = this.audioMs;
       this.send({ type: "elapsed", ms: this.elapsed() });
@@ -325,6 +354,7 @@ export class LiveMeeting {
   }
 
   private async finishAsr() {
+    await this.starting?.catch(() => {});
     const s = this.asr;
     this.asr = null;
     if (s) await s.finish().catch(() => s.close());
@@ -342,9 +372,13 @@ export class LiveMeeting {
     this.send({ type: "ended", meetingId: this.meeting.id });
     live.delete(this.meeting.id);
     // the report starts writing the moment the meeting ends
+    // ...after the speaker analysis, so the report already uses the refined speakers
     const prefs = userPrefs(db().get("SELECT prefs_json FROM users WHERE id = ?", this.meeting.owner_id));
-    if (prefs.autoSummary || prefs.autoReview)
-      void generateReport(this.meeting.id, this.locale, null, this.a.user.id, { summary: prefs.autoSummary, review: prefs.autoReview });
+    const analysis = this.audioMarked && this.settings.postMeetingAnalysis ? analyzeMeeting(this.meeting.id) : Promise.resolve();
+    void analysis.then(() => {
+      if (prefs.autoSummary || prefs.autoReview)
+        return generateReport(this.meeting.id, this.locale, null, this.a.user.id, { summary: prefs.autoSummary, review: prefs.autoReview });
+    });
     this.ws.close(1000, "ended");
   }
 
@@ -362,12 +396,17 @@ export class LiveMeeting {
 }
 
 /** Meeting-scoped speaker correction. Does not train anything; applies to this meeting only. */
-export function relabelSpeaker(meeting: Row, label: string, userId: string | null, name: string | null, role: string | null) {
+export function relabelSpeaker(meeting: Row, label: string, userId: string | null, name: string | null, role: string | null, contactId: string | null = null) {
   let display = name?.trim() || null;
   if (userId) {
     const u = db().get("SELECT name FROM users WHERE id = ?", userId);
     if (!u) throw new Error("Unknown user");
     display = u.name;
+    contactId = null;
+  } else if (contactId) {
+    const c = db().get("SELECT name FROM voice_contacts WHERE id = ? AND workspace_id = ?", contactId, meeting.workspace_id);
+    if (!c) throw new Error("Unknown contact");
+    display = c.name;
   }
   if (!display && !role) {
     db().run("DELETE FROM speaker_map WHERE meeting_id = ? AND speaker_label = ?", meeting.id, label);
@@ -375,11 +414,12 @@ export function relabelSpeaker(meeting: Row, label: string, userId: string | nul
   }
   const existing = db().get("SELECT * FROM speaker_map WHERE meeting_id = ? AND speaker_label = ?", meeting.id, label);
   db().run(
-    `INSERT INTO speaker_map (meeting_id, speaker_label, user_id, display_name, role, source, score) VALUES (?, ?, ?, ?, ?, 'manual', NULL)
-     ON CONFLICT(meeting_id, speaker_label) DO UPDATE SET user_id = excluded.user_id, display_name = excluded.display_name, role = excluded.role, source = 'manual', score = NULL`,
+    `INSERT INTO speaker_map (meeting_id, speaker_label, user_id, contact_id, display_name, role, source, score) VALUES (?, ?, ?, ?, ?, ?, 'manual', NULL)
+     ON CONFLICT(meeting_id, speaker_label) DO UPDATE SET user_id = excluded.user_id, contact_id = excluded.contact_id, display_name = excluded.display_name, role = excluded.role, source = 'manual', score = NULL`,
     meeting.id,
     label,
     userId,
+    contactId,
     display ?? existing?.display_name ?? label,
     role,
   );

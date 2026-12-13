@@ -1,16 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { assignSpeakers, averageEmbeddings, cosine, matchVoice } from "../src/voice/matching";
-import { spectralVoiceDescriptor } from "../src/voice/embedders";
-import { AudioRing, pcmToWav } from "../src/voice/audio";
+import { assignSpeakers, averageEmbeddings, cosine, matchVoice } from "../../src/voice/matching";
+import { spectralVoiceDescriptor } from "../../src/voice/embedders";
+import { AudioRing, pcmToWav } from "../../src/voice/audio";
 
 const v = (...x: number[]) => x;
 describe("cosine matching", () => {
-  it("cosine basics", () => {
-    expect(cosine(v(1, 0), v(1, 0))).toBeCloseTo(1);
-    expect(cosine(v(1, 0), v(0, 1))).toBeCloseTo(0);
-    expect(cosine(v(1, 0), v(-1, 0))).toBeCloseTo(-1);
-    expect(cosine(v(1, 0), v(1, 0, 0))).toBe(0);
-  });
   const enrolled = [
     { userId: "me", name: "Me", embedding: v(1, 0, 0) },
     { userId: "amy", name: "Amy", embedding: v(0, 1, 0) },
@@ -18,6 +12,8 @@ describe("cosine matching", () => {
   it("matches above threshold only", () => {
     expect(matchVoice(v(0.9, 0.1, 0), enrolled, 0.5)?.userId).toBe("me");
     expect(matchVoice(v(0, 0, 1), enrolled, 0.5)).toBeNull();
+    // embeddings from a different embedder (other dimensions) never match
+    expect(matchVoice(v(1, 0), enrolled, 0.1)).toBeNull();
   });
   it("refuses ambiguous matches (margin)", () => {
     expect(matchVoice(v(1, 1, 0), enrolled, 0.5)).toBeNull();

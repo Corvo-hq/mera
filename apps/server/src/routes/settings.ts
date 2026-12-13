@@ -98,6 +98,8 @@ export async function settingsRoutes(app: FastifyInstance) {
           speakerMinSeconds: z.number().min(1).max(30).optional(),
           liveCards: z.boolean().optional(),
           postMeetingIdentify: z.boolean().optional(),
+          postMeetingAnalysis: z.boolean().optional(),
+          audioRetention: z.enum(["delete", "7d", "30d", "keep"]).optional(),
           allowedEmailDomains: z.string().max(500).optional(),
         }),
         req.body,

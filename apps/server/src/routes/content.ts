@@ -25,6 +25,7 @@ import { projectRollup, shortTitle, titleFromObjective } from "../llm/tasks";
 import { toDocx, toMarkdown } from "../export";
 import { importMeetParticipants } from "./google";
 import { body, type Params } from "./util";
+import { deleteMeetingAudio } from "../voice/meeting-audio";
 
 const SpeakerRole = z.object({ role: z.string().max(40), userId: z.string().nullable().optional(), name: z.string().max(80).nullable().optional() });
 const MeetingInput = z.object({
@@ -324,6 +325,7 @@ export async function contentRoutes(app: FastifyInstance) {
       const a = auth(req);
       const m = loadMeeting(req.params.id, a, "edit");
       if (isLive(m.id)) throw new HttpError(409, "Stop the meeting first");
+      deleteMeetingAudio(m.id);
       db().run("DELETE FROM meetings WHERE id = ?", m.id);
       return { ok: true };
     });
@@ -350,9 +352,22 @@ export async function contentRoutes(app: FastifyInstance) {
     r.post<Params>("/api/meetings/:id/speakers", async (req) => {
       const a = auth(req);
       const m = loadMeeting(req.params.id, a, "edit");
-      const p = body(z.object({ speakerLabel: z.string().min(1), userId: z.string().nullable().optional(), name: z.string().max(80).nullable().optional(), role: z.string().max(40).nullable().optional() }), req.body);
+      const p = body(
+        z.object({
+          speakerLabel: z.string().min(1),
+          userId: z.string().nullable().optional(),
+          contactId: z.string().nullable().optional(),
+          name: z.string().max(80).nullable().optional(),
+          role: z.string().max(40).nullable().optional(),
+        }),
+        req.body,
+      );
       if (p.userId && p.userId !== m.owner_id && !allowedParticipants(a.workspaceId, m.owner_id).has(p.userId)) throw new HttpError(403, "That person is not a teammate or friend");
-      relabelSpeaker(m, p.speakerLabel, p.userId ?? null, p.name ?? null, p.role ?? null);
+      try {
+        relabelSpeaker(m, p.speakerLabel, p.userId ?? null, p.name ?? null, p.role ?? null, p.contactId ?? null);
+      } catch (e) {
+        throw new HttpError(404, (e as Error).message);
+      }
       return [...speakerMap(m.id, m.owner_id).values()];
     });
 

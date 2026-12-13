@@ -206,6 +206,40 @@ export interface MeetingDTO extends MeetingSummaryDTO {
   speakerRoles: SpeakerRoleDTO[];
   knowledgeFiles: KnowledgeFileDTO[];
   canEdit: boolean;
+  /** only the owner may take voiceprints from a meeting */
+  isOwner: boolean;
+  /** post-meeting speaker analysis */
+  analysis: { status: "none" | "running" | "done" | "failed"; error: string | null };
+  /** meeting recording kept for analysis and speaker clips */
+  audio: { state: "none" | "recording" | "kept" | "deleted"; expiresAt: string | null };
+}
+
+/** One speaker found by the post-meeting analysis, with how they were identified. */
+export interface MeetingSpeakerDTO {
+  speakerLabel: string;
+  talkMs: number;
+  turns: number;
+  /** a few representative stretches (ms on the meeting timeline) for listening */
+  clips: { startMs: number; endMs: number }[];
+  /** the AI's guess for speakers no voiceprint matched */
+  guess: SpeakerGuessDTO | null;
+  /** a voiceprint can be saved from this speaker */
+  hasEmbedding: boolean;
+}
+export interface SpeakerGuessDTO {
+  name: string | null;
+  confidence: number;
+  evidence: { quote: string; atMs: number }[];
+  reason: string;
+}
+
+/** A person in the workspace voiceprint library (you, a teammate, or a contact saved from a meeting). */
+export interface VoiceLibraryEntryDTO {
+  kind: "user" | "contact";
+  id: string;
+  name: string;
+  isSelf: boolean;
+  voiceprints: { id: string; source: "enroll" | "meeting"; provider: string; createdAt: string; sampleSeconds: number; meetingId: string | null; meetingTitle: string | null }[];
 }
 
 export interface CreateMeetingInput {
@@ -259,6 +293,10 @@ export interface WorkspaceSettingsDTO {
   speakerMinSeconds: number;
   liveCards: boolean;
   postMeetingIdentify: boolean;
+  /** separate speakers again from the full recording after the meeting (local GPU), match the library, guess the rest */
+  postMeetingAnalysis: boolean;
+  /** what happens to the meeting recording after analysis */
+  audioRetention: "delete" | "7d" | "30d" | "keep";
   allowedEmailDomains: string;
 }
 
@@ -338,7 +376,7 @@ export interface ApiError {
 
 /** One line of the pre-meeting environment check. `code` picks the localized explanation; `detail` is raw provider text. */
 export interface PreflightCheckDTO {
-  id: "asr" | "voiceprint" | "enrolled" | "llm" | "translation" | "gpu";
+  id: "asr" | "voiceprint" | "enrolled" | "llm" | "translation" | "gpu" | "analysis";
   status: "ok" | "warn" | "error";
   code: string;
   provider?: string;

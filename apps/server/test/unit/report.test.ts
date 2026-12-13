@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { ReportDTO, SegmentDTO } from "@mera/shared";
-import { toDocx, toMarkdown } from "../src/export";
-import { computeStats } from "../src/reports";
-import { decrypt, encrypt, mask } from "../src/crypto";
-import { needsTranslation } from "../src/llm/tasks";
+import { toDocx, toMarkdown } from "../../src/export";
+import { computeStats } from "../../src/reports";
+import { decrypt, encrypt, mask } from "../../src/crypto";
+import { needsTranslation } from "../../src/llm/tasks";
 
 const report: ReportDTO = {
   meetingId: "m1",

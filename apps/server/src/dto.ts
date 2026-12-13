@@ -124,6 +124,9 @@ export function meetingDTO(r: Row, a: AuthCtx): MeetingDTO {
     speakerRoles: j.parse(r.speaker_roles_json, []),
     knowledgeFiles: db().all("SELECT * FROM knowledge_files WHERE meeting_id = ? ORDER BY created_at", r.id).map(fileDTO),
     canEdit: canEditMeeting(r, a),
+    isOwner: r.owner_id === a.user.id,
+    analysis: { status: r.analysis_status ?? "none", error: r.analysis_error ?? null },
+    audio: { state: r.audio_state ?? "none", expiresAt: r.audio_expires_at ?? null },
   };
 }
 
@@ -145,9 +148,10 @@ export function speakerMap(meetingId: string, ownerId: string): Map<string, Spea
   for (const r of db().all("SELECT * FROM speaker_map WHERE meeting_id = ?", meetingId)) {
     out.set(r.speaker_label, {
       speakerLabel: r.speaker_label,
-      speakerKey: r.user_id ? `user:${r.user_id}` : `spk:${r.speaker_label}`,
+      speakerKey: r.user_id ? `user:${r.user_id}` : r.contact_id ? `contact:${r.contact_id}` : `spk:${r.speaker_label}`,
       displayName: r.display_name,
       userId: r.user_id,
+      contactId: r.contact_id ?? null,
       isSelf: r.user_id === ownerId,
       role: r.role,
       source: r.source,
@@ -159,10 +163,12 @@ export function speakerMap(meetingId: string, ownerId: string): Map<string, Spea
 
 export function fallbackSpeaker(label: string | null, locale: string): SpeakerAssignment {
   const n = label ?? "?";
+  // speakers found by the post-meeting analysis ("u1", "u2"…) and not yet named
+  const unknown = /^u(\d+)$/.exec(n);
   return {
     speakerLabel: n,
     speakerKey: `spk:${n}`,
-    displayName: locale === "en" ? `Speaker ${n}` : `講者 ${n}`,
+    displayName: unknown ? (locale === "en" ? `Unknown ${unknown[1]}` : `未知 ${unknown[1]}`) : locale === "en" ? `Speaker ${n}` : `講者 ${n}`,
     userId: null,
     isSelf: false,
     role: null,

@@ -11,6 +11,7 @@ import { LANGUAGE_NAMES } from "../../components/VoiceprintFlow";
 import { fmtDate } from "../../lib/format";
 import { Section } from "./Section";
 import { VocabularySettings } from "./Vocabulary";
+import { AnalysisSettings, VoiceLibrary } from "./VoiceLibrary";
 
 export function RecognitionSettings() {
   const { t, i18n } = useTranslation();
@@ -79,6 +80,8 @@ export function RecognitionSettings() {
         )}
         <p className="muted mt-4 text-xs">{t("voiceprint.privacy")}</p>
       </Section>
+      <VoiceLibrary />
+      <AnalysisSettings />
       <VocabularySettings />
     </>
   );
