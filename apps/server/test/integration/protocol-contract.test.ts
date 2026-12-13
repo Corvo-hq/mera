@@ -46,5 +46,5 @@ it("the server sends only message shapes the desktop client's fixture covers", a
   const recorded = new Set(readFileSync(FIXTURE, "utf8").trim().split("\n").map((l) => sig(JSON.parse(l))));
   const missing = [...live.keys()].filter((k) => !recorded.has(k));
   expect(missing, "re-record with UPDATE_FIXTURES=1 npm test, then run cargo test").toEqual([]);
-  for (const t of ["ready", "phase", "segment", "speakers", "ended"]) expect([...live.keys()].some((k) => k.startsWith(`${t} `))).toBe(true);
+  for (const t of ["ready", "phase", "segment", "speakers", "ended"]) expect([...live.keys()].some((k) => k.split(/[ :]/)[0] === t), `no ${t} message`).toBe(true);
 }, 60_000);
