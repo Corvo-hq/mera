@@ -43,9 +43,29 @@ pub struct TextInput {
     last_layout: Option<ShapedLine>,
     last_bounds: Option<Bounds<Pixels>>,
     is_selecting: bool,
+    /// shown as dots, never copied (keys and passwords)
+    secret: bool,
+}
+
+const DOT: &str = "•";
+
+/// Where byte `i` of `content` is when every character shows as a dot.
+fn masked_index(content: &str, i: usize) -> usize {
+    content[..i.min(content.len())].chars().count() * DOT.len()
+}
+/// The byte offset in `content` for an offset in its dots.
+fn unmasked_index(content: &str, j: usize) -> usize {
+    content.char_indices().nth(j / DOT.len()).map_or(content.len(), |(b, _)| b)
 }
 
 impl TextInput {
+    fn shown(&self, i: usize) -> usize {
+        if self.secret { masked_index(&self.content, i) } else { i }
+    }
+    fn from_shown(&self, j: usize) -> usize {
+        if self.secret { unmasked_index(&self.content, j) } else { j }
+    }
+
     fn left(&mut self, _: &Left, window: &mut Window, cx: &mut Context<Self>) {
         if self.selected_range.is_empty() {
             self.move_to(self.previous_boundary(self.cursor_offset()), window, cx);
@@ -154,14 +174,14 @@ impl TextInput {
     }
 
     fn copy(&mut self, _: &Copy, _: &mut Window, cx: &mut Context<Self>) {
-        if !self.selected_range.is_empty() {
+        if !self.selected_range.is_empty() && !self.secret {
             cx.write_to_clipboard(ClipboardItem::new_string(
                 self.content[self.selected_range.clone()].to_string(),
             ));
         }
     }
     fn cut(&mut self, _: &Cut, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.selected_range.is_empty() {
+        if !self.selected_range.is_empty() && !self.secret {
             cx.write_to_clipboard(ClipboardItem::new_string(
                 self.content[self.selected_range.clone()].to_string(),
             ));
@@ -199,7 +219,7 @@ impl TextInput {
         if position.y > bounds.bottom() {
             return self.content.len();
         }
-        line.closest_index_for_x(position.x - bounds.left())
+        self.from_shown(line.closest_index_for_x(position.x - bounds.left()))
     }
 
     fn select_to(&mut self, offset: usize, window: &Window, cx: &mut Context<Self>) {
@@ -510,9 +530,13 @@ impl Element for TextElement {
 
         let (display_text, text_color) = if content.is_empty() {
             (input.placeholder.clone(), style.color.opacity(0.6))
+        } else if input.secret {
+            (SharedString::from(DOT.repeat(content.chars().count())), style.color)
         } else {
             (content, style.color)
         };
+        let (cursor, selected_range) = (input.shown(cursor), input.shown(selected_range.start)..input.shown(selected_range.end));
+        let marked = input.marked_range.as_ref().map(|r| input.shown(r.start)..input.shown(r.end));
 
         let run = TextRun {
             len: display_text.len(),
@@ -522,7 +546,7 @@ impl Element for TextElement {
             underline: None,
             strikethrough: None,
         };
-        let runs = if let Some(marked_range) = input.marked_range.as_ref() {
+        let runs = if let Some(marked_range) = marked.as_ref() {
             vec![
                 TextRun {
                     len: marked_range.start,
@@ -649,7 +673,12 @@ impl TextInput {
             last_layout: None,
             last_bounds: None,
             is_selecting: false,
+            secret: false,
         }
+    }
+    /// Show dots instead of the text, and never copy it.
+    pub fn set_secret(&mut self, on: bool) {
+        self.secret = on;
     }
     pub fn clear(&mut self, cx: &mut Context<Self>) {
         self.content = "".into();
@@ -725,5 +754,23 @@ impl Render for TextInput {
 impl Focusable for TextInput {
     fn focus_handle(&self, _: &App) -> FocusHandle {
         self.focus_handle.clone()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_secret_keeps_the_cursor_on_the_right_character() {
+        // a key pasted with a non-ASCII character: each character is one dot, whatever its size
+        let key = "sk-é1";
+        let dots = DOT.repeat(key.chars().count());
+        for (n, (b, _)) in key.char_indices().enumerate() {
+            assert_eq!(masked_index(key, b), n * DOT.len());
+            assert_eq!(unmasked_index(key, n * DOT.len()), b);
+        }
+        assert_eq!(masked_index(key, key.len()), dots.len());
+        assert_eq!(unmasked_index(key, dots.len()), key.len(), "past the last dot is the end");
     }
 }

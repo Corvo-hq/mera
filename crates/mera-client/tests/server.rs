@@ -121,7 +121,7 @@ fn pairs_streams_a_recording_and_gets_the_transcript() {
     assert_eq!(browser(&srv.base, &cookie, "PATCH", "/api/settings/workspace", settings), 200);
 
     // a meeting, streamed from the recording in real time
-    let meeting = api.create_meeting("Desktop integration", None).unwrap();
+    let meeting = api.create_meeting("Desktop integration", None, "tab+mic").unwrap();
     let pcm = read_wav(&repo().join("packages/shared/fixtures/audio/intro-zh.wav"));
     let (ftx, frx) = channel();
     let live = LiveSession::start(api.clone(), &meeting.id, frx, Options::default());

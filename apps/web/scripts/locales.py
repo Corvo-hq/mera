@@ -277,7 +277,9 @@ L = {
   "agents": {
     "description": ("An agent decides which live cards appear and how the report reads. Built-ins cover most meetings; write your own for special cases.", "AI 助手決定會議中出現哪些建議卡，以及報告的撰寫方式。內建助手適用大多數會議，特殊需求可以自訂。"),
     "new": ("New agent", "新增助手"), "edit": ("Edit agent", "編輯助手"),
-    "builtinBadge": ("Built-in", "內建"), "default": ("Your default", "你的預設"), "viewPrompt": ("View prompt", "查看提示詞"),
+    "builtinBadge": ("Built-in", "內建"), "default": ("Your default", "你的預設"), "makeDefault": ("Make default", "設為預設"), "pastePrompt": ("Paste instructions", "貼上指示"),
+    "loadPrompt": ("From a file…", "從檔案載入…"), "noPrompt": ("No instructions yet: paste them or load a text file.", "還沒有指示：貼上，或從文字檔載入。"),
+    "viewPrompt": ("View prompt", "查看提示詞"),
     "name": ("Name", "名稱"), "descriptionLabel": ("Short description", "簡短說明"),
     "systemPrompt": ("Instructions", "指示"),
     "systemPromptHint": ("How the agent should think during the meeting. The objective, roles and files are added automatically.", "說明 AI 在會議中該如何思考。會議目標、角色與參考資料會自動加入。"),
@@ -298,6 +300,7 @@ L = {
   "providers": {
     "byokTitle": ("Bring your own keys", "自備金鑰（BYOK）"),
     "byokBody": ("Speech recognition, voiceprints, translation and AI all run through providers you configure here. Keys are encrypted on the server and never sent back to the browser.", "語音辨識、聲紋、翻譯與 AI 都透過你在這裡設定的服務供應商運作。金鑰在伺服器端加密保存，不會回傳到瀏覽器。"),
+    "editKeys": ("Keys and settings", "金鑰與設定"),
     "adminOnly": ("Only admins can change providers.", "只有管理員可以修改服務供應商。"),
     "kinds": {
       "asr": {"title": ("Speech-to-text & diarization", "語音辨識與說話者分離"), "description": ("Streams meeting audio and returns text with speaker labels.", "串流會議音訊，回傳附帶說話者標記的文字。")},
@@ -373,7 +376,8 @@ L = {
     "tokenOnce": ("Copy this access key now — it won't be shown again.", "請立即複製此存取金鑰，之後不會再顯示。"),
     "noTokens": ("No access keys yet.", "還沒有存取金鑰。"),
     "created": ("Created {{date}}", "建立於 {{date}}"), "lastUsed": ("Last used {{date}}", "上次使用 {{date}}"),
-    "neverUsed": ("Never used", "尚未使用"), "revoke": ("Revoke", "撤銷"),
+    "neverUsed": ("Never used", "尚未使用"), "inBrowser": ("Open in the browser", "在瀏覽器開啟"),
+    "revoke": ("Revoke", "撤銷"),
   },
   "usage": {
     "title": ("Usage · {{month}}", "使用量 · {{month}}"),
@@ -476,6 +480,8 @@ ADD = {
     "sourceHint_tabMic": ("For online meetings: hears everyone in the call and you.", "線上會議用：聽得到通話中的所有人和你。"),
     "source_mic": ("Microphone only", "只用麥克風"),
     "sourceHint_mic": ("For in-person meetings in one room.", "實體會議用：大家在同一個空間。"),
+    "source_systemMic": ("What plays + microphone", "電腦聲音＋麥克風"),
+    "sourceHint_systemMic": ("Online meetings: everyone on the call and you.", "線上會議用：聽得到通話中的所有人和你。"),
     "testTitle": ("Test", "測試"),
     "testMic": ("Test microphone", "測試麥克風"),
     "testTab": ("Test tab audio", "測試分頁音訊"),

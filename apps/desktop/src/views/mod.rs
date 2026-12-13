@@ -7,6 +7,7 @@ pub mod report;
 pub mod speakers;
 pub mod projects;
 pub mod recognition;
+pub mod settings;
 pub mod text_input;
 pub mod theme;
 

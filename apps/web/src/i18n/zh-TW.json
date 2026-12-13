@@ -467,6 +467,10 @@
     "edit": "編輯助手",
     "builtinBadge": "內建",
     "default": "你的預設",
+    "makeDefault": "設為預設",
+    "pastePrompt": "貼上指示",
+    "loadPrompt": "從檔案載入…",
+    "noPrompt": "還沒有指示：貼上，或從文字檔載入。",
     "viewPrompt": "查看提示詞",
     "name": "名稱",
     "descriptionLabel": "簡短說明",
@@ -498,6 +502,7 @@
   "providers": {
     "byokTitle": "自備金鑰（BYOK）",
     "byokBody": "語音辨識、聲紋、翻譯與 AI 都透過你在這裡設定的服務供應商運作。金鑰在伺服器端加密保存，不會回傳到瀏覽器。",
+    "editKeys": "金鑰與設定",
     "adminOnly": "只有管理員可以修改服務供應商。",
     "kinds": {
       "asr": {
@@ -607,6 +612,7 @@
     "created": "建立於 {{date}}",
     "lastUsed": "上次使用 {{date}}",
     "neverUsed": "尚未使用",
+    "inBrowser": "在瀏覽器開啟",
     "revoke": "撤銷"
   },
   "usage": {
@@ -715,6 +721,8 @@
     "sourceHint_tabMic": "線上會議用：聽得到通話中的所有人和你。",
     "source_mic": "只用麥克風",
     "sourceHint_mic": "實體會議用：大家在同一個空間。",
+    "source_systemMic": "電腦聲音＋麥克風",
+    "sourceHint_systemMic": "線上會議用：聽得到通話中的所有人和你。",
     "testTitle": "測試",
     "testMic": "測試麥克風",
     "testTab": "測試分頁音訊",

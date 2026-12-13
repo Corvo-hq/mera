@@ -3358,6 +3358,7 @@ dependencies = [
  "chrono",
  "gpui",
  "gpui_platform",
+ "image",
  "ksni",
  "log",
  "mera-audio",

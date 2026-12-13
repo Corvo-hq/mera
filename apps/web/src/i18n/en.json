@@ -467,6 +467,10 @@
     "edit": "Edit agent",
     "builtinBadge": "Built-in",
     "default": "Your default",
+    "makeDefault": "Make default",
+    "pastePrompt": "Paste instructions",
+    "loadPrompt": "From a file…",
+    "noPrompt": "No instructions yet: paste them or load a text file.",
     "viewPrompt": "View prompt",
     "name": "Name",
     "descriptionLabel": "Short description",
@@ -498,6 +502,7 @@
   "providers": {
     "byokTitle": "Bring your own keys",
     "byokBody": "Speech recognition, voiceprints, translation and AI all run through providers you configure here. Keys are encrypted on the server and never sent back to the browser.",
+    "editKeys": "Keys and settings",
     "adminOnly": "Only admins can change providers.",
     "kinds": {
       "asr": {
@@ -607,6 +612,7 @@
     "created": "Created {{date}}",
     "lastUsed": "Last used {{date}}",
     "neverUsed": "Never used",
+    "inBrowser": "Open in the browser",
     "revoke": "Revoke"
   },
   "usage": {
@@ -715,6 +721,8 @@
     "sourceHint_tabMic": "For online meetings: hears everyone in the call and you.",
     "source_mic": "Microphone only",
     "sourceHint_mic": "For in-person meetings in one room.",
+    "source_systemMic": "What plays + microphone",
+    "sourceHint_systemMic": "Online meetings: everyone on the call and you.",
     "testTitle": "Test",
     "testMic": "Test microphone",
     "testTab": "Test tab audio",

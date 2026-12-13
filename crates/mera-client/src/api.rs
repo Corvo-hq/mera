@@ -146,6 +146,8 @@ impl Api {
             let message = serde_json::from_str::<ErrorBody>(&text).ok().and_then(|b| b.error).unwrap_or_else(|| text.chars().take(200).collect());
             return Err(ApiError::Http { status, message });
         }
+        // an empty answer (204) reads as null
+        let text = if text.trim().is_empty() { "null".to_owned() } else { text };
         let v = serde_json::from_str(&text).map_err(|e| ApiError::Invalid(format!("{e}: {}", text.chars().take(200).collect::<String>())))?;
         Ok((status, v))
     }
@@ -330,6 +332,108 @@ impl Api {
         u
     }
 
+    // ---- settings ----------------------------------------------------------------------------
+    pub fn account(&self) -> Result<crate::dto::Account, ApiError> {
+        self.json("GET", "api/me", None)
+    }
+    /// Change your profile or preferences (only the fields given; `prefs` is merged).
+    pub fn patch_me(&self, patch: serde_json::Value) -> Result<crate::dto::Account, ApiError> {
+        self.json("PATCH", "api/me", Some(patch))
+    }
+    pub fn workspace_members(&self) -> Result<Vec<crate::dto::WorkspaceMember>, ApiError> {
+        self.json("GET", "api/workspace/members", None)
+    }
+    pub fn set_member_role(&self, user_id: &str, role: &str) -> Result<(), ApiError> {
+        self.ok("PATCH", &format!("api/workspace/members/{user_id}"), Some(serde_json::json!({ "role": role })))
+    }
+    pub fn remove_member(&self, user_id: &str) -> Result<(), ApiError> {
+        self.ok("DELETE", &format!("api/workspace/members/{user_id}"), None)
+    }
+    pub fn invites(&self) -> Result<Vec<crate::dto::Invite>, ApiError> {
+        self.json("GET", "api/workspace/invites", None)
+    }
+    pub fn invite(&self, email: &str, role: &str) -> Result<(), ApiError> {
+        self.ok("POST", "api/workspace/invites", Some(serde_json::json!({ "email": email, "role": role })))
+    }
+    pub fn delete_invite(&self, id: &str) -> Result<(), ApiError> {
+        self.ok("DELETE", &format!("api/workspace/invites/{id}"), None)
+    }
+    pub fn rename_workspace(&self, name: &str) -> Result<(), ApiError> {
+        self.ok("PATCH", "api/workspace", Some(serde_json::json!({ "name": name })))
+    }
+    pub fn agents(&self) -> Result<Vec<crate::dto::Agent>, ApiError> {
+        self.json("GET", "api/agents", None)
+    }
+    /// Make an agent (`id` None) or change one.
+    pub fn save_agent(&self, id: Option<&str>, name: &str, description: &str, system_prompt: &str, card_types: &[String]) -> Result<(), ApiError> {
+        let body = serde_json::json!({ "name": name, "description": description, "systemPrompt": system_prompt, "cardTypes": card_types });
+        match id {
+            Some(id) => self.ok("PATCH", &format!("api/agents/{id}"), Some(body)),
+            None => self.ok("POST", "api/agents", Some(body)),
+        }
+    }
+    pub fn delete_agent(&self, id: &str) -> Result<(), ApiError> {
+        self.ok("DELETE", &format!("api/agents/{id}"), None)
+    }
+    pub fn providers(&self) -> Result<crate::dto::Providers, ApiError> {
+        self.json("GET", "api/settings/providers", None)
+    }
+    /// Store a provider's fields. Keys go up and are never read back whole; an empty secret keeps
+    /// the stored one.
+    pub fn set_provider(&self, id: &str, values: &std::collections::BTreeMap<String, String>) -> Result<(), ApiError> {
+        self.ok("PUT", &format!("api/settings/providers/{id}"), Some(serde_json::json!({ "values": values })))
+    }
+    pub fn test_provider(&self, id: &str) -> Result<crate::dto::TestResult, ApiError> {
+        self.json("POST", &format!("api/settings/providers/{id}/test"), Some(serde_json::json!({})))
+    }
+    pub fn usage(&self) -> Result<crate::dto::Usage, ApiError> {
+        self.json("GET", "api/usage", None)
+    }
+    pub fn sessions(&self) -> Result<Vec<crate::dto::SignInSession>, ApiError> {
+        self.json("GET", "api/sessions", None)
+    }
+    pub fn revoke_session(&self, id: &str) -> Result<(), ApiError> {
+        self.ok("DELETE", &format!("api/sessions/{id}"), None)
+    }
+    pub fn revoke_other_sessions(&self) -> Result<(), ApiError> {
+        self.ok("POST", "api/sessions/revoke-others", Some(serde_json::json!({})))
+    }
+    pub fn sign_in_methods(&self) -> Result<crate::dto::SignInMethods, ApiError> {
+        self.json("GET", "api/auth/methods", None)
+    }
+    /// Delete your account for good.
+    pub fn delete_account(&self) -> Result<(), ApiError> {
+        self.ok("DELETE", "api/me", None)
+    }
+    pub fn google_status(&self) -> Result<crate::dto::GoogleStatus, ApiError> {
+        self.json("GET", "api/google/status", None)
+    }
+    pub fn disconnect_google(&self) -> Result<(), ApiError> {
+        self.ok("DELETE", "api/google", None)
+    }
+    pub fn mcp_tokens(&self) -> Result<Vec<crate::dto::McpToken>, ApiError> {
+        self.json("GET", "api/mcp/tokens", None)
+    }
+    pub fn create_mcp_token(&self, name: &str) -> Result<crate::dto::McpToken, ApiError> {
+        self.json("POST", "api/mcp/tokens", Some(serde_json::json!({ "name": name })))
+    }
+    pub fn revoke_mcp_token(&self, id: &str) -> Result<(), ApiError> {
+        self.ok("DELETE", &format!("api/mcp/tokens/{id}"), None)
+    }
+    pub fn vocabulary(&self) -> Result<Vec<crate::dto::VocabularyTerm>, ApiError> {
+        self.json("GET", "api/vocabulary", None)
+    }
+    pub fn add_term(&self, term: &str) -> Result<(), ApiError> {
+        self.ok("POST", "api/vocabulary", Some(serde_json::json!({ "term": term })))
+    }
+    pub fn delete_term(&self, id: &str) -> Result<(), ApiError> {
+        self.ok("DELETE", &format!("api/vocabulary/{id}"), None)
+    }
+    fn ok(&self, method: &str, path: &str, body: Option<serde_json::Value>) -> Result<(), ApiError> {
+        let _: serde_json::Value = self.json(method, path, body)?;
+        Ok(())
+    }
+
     pub fn friends(&self) -> Result<Vec<crate::dto::Friend>, ApiError> {
         self.json("GET", "api/friends", None)
     }
@@ -365,9 +469,10 @@ impl Api {
         Ok(self.call("GET", "api/meetings?limit=50", None)?.1)
     }
 
-    /// A new meeting that records from this computer (system audio + mic), in a project or none.
-    pub fn create_meeting(&self, title: &str, project_id: Option<&str>) -> Result<MeetingSummary, ApiError> {
-        Ok(self.call("POST", "api/meetings", Some(serde_json::json!({ "title": title, "objective": title, "captureSource": "tab+mic", "projectId": project_id })))?.1)
+    /// A new meeting that records from this computer, in a project or none. `source`: "tab+mic"
+    /// (what plays + the microphone) or "mic".
+    pub fn create_meeting(&self, title: &str, project_id: Option<&str>, source: &str) -> Result<MeetingSummary, ApiError> {
+        Ok(self.call("POST", "api/meetings", Some(serde_json::json!({ "title": title, "objective": title, "captureSource": source, "projectId": project_id })))?.1)
     }
 
     /// Your role in the workspace ("owner", "admin", "member", "viewer").

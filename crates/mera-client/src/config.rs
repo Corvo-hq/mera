@@ -12,6 +12,9 @@ pub struct Config {
     /// "light", "dark" or absent (follow the system)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub theme: Option<String>,
+    /// the interface language chosen in the app ("zh-TW", "en"); absent: the system's
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub locale: Option<String>,
 }
 
 pub fn default_path() -> PathBuf {
@@ -56,7 +59,7 @@ mod tests {
     fn saves_and_loads_and_keeps_the_token_private() {
         let dir = tempfile::tempdir().unwrap();
         let p = dir.path().join("sub/desktop.json");
-        let c = Config { server: Some("http://localhost:8787".into()), token: Some("secret".into()), user_name: Some("Yuan".into()), theme: Some("dark".into()) };
+        let c = Config { server: Some("http://localhost:8787".into()), token: Some("secret".into()), user_name: Some("Yuan".into()), theme: Some("dark".into()), locale: Some("en".into()) };
         c.save(&p).unwrap();
         assert_eq!(Config::load(&p), c);
         #[cfg(unix)]

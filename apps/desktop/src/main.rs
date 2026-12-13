@@ -12,6 +12,8 @@ mod speakers;
 mod files;
 mod projects;
 mod voice;
+mod settings;
+mod avatar;
 mod tray;
 mod views;
 
@@ -26,8 +28,10 @@ use views::{main_window::MainWindow, overlay::Overlay};
 fn main() {
     mera_client::api::install_crypto();
     let lang = std::env::var("LC_ALL").ok().or_else(|| std::env::var("LC_MESSAGES").ok()).or_else(|| std::env::var("LANG").ok());
-    i18n::init(i18n::pick_locale(lang.as_deref()));
-    let cfg_path = std::env::var_os("MERA_DESKTOP_CONFIG").map(Into::into).unwrap_or_else(mera_client::config::default_path);
+    let cfg_path: std::path::PathBuf = std::env::var_os("MERA_DESKTOP_CONFIG").map(Into::into).unwrap_or_else(mera_client::config::default_path);
+    // the language chosen in Settings, else the system's
+    let chosen = mera_client::config::Config::load(&cfg_path).locale;
+    i18n::init(i18n::pick_locale(chosen.as_deref().or(lang.as_deref())));
 
     application().run(move |cx: &mut App| {
         views::text_input::bind_keys(cx);

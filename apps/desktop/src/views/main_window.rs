@@ -18,7 +18,7 @@ pub struct MainWindow {
     naming_shown: Option<String>,
     report: super::report::Inputs,
     project: super::projects::Inputs,
-    contact: Entity<TextInput>,
+    settings: super::settings::Inputs,
 }
 
 /// Below this width the side bar gives way to a row of links at the top.
@@ -26,7 +26,7 @@ pub const NARROW: f32 = 760.;
 
 /// The pages in the side bar: (route, string key).
 fn nav() -> Vec<(Route, &'static str)> {
-    vec![(Route::Meetings, "nav.meetings"), (Route::Projects, "nav.projects"), (Route::Settings("recognition".into()), "nav.settings")]
+    vec![(Route::Meetings, "nav.meetings"), (Route::Projects, "nav.projects"), (Route::Settings("profile".into()), "nav.settings")]
 }
 
 pub fn system_dark(window: &Window) -> bool {
@@ -70,10 +70,10 @@ impl MainWindow {
         let focus = cx.new(|cx| TextInput::new(cx, t("report.focusPlaceholder"), ""));
         let spk_name = cx.new(|cx| TextInput::new(cx, t("speakers.name"), ""));
         let role = cx.new(|cx| TextInput::new(cx, t("newMeeting.rolePlaceholder"), ""));
-        let contact = cx.new(|cx| TextInput::new(cx, t("speakers.name"), ""));
+        let settings = super::settings::Inputs::new(cx);
         let pname = cx.new(|cx| TextInput::new(cx, t("projects.namePlaceholder"), ""));
         let pobjective = cx.new(|cx| TextInput::new(cx, t("projects.objectiveHint"), ""));
-        Self { ctl, server, title, name, fade: ThemeFade::default(), naming_shown: None, report: super::report::Inputs { focus, name: spk_name, role, transcript: ScrollHandle::new() }, project: super::projects::Inputs { name: pname, objective: pobjective }, contact }
+        Self { ctl, server, title, name, fade: ThemeFade::default(), naming_shown: None, report: super::report::Inputs { focus, name: spk_name, role, transcript: ScrollHandle::new() }, project: super::projects::Inputs { name: pname, objective: pobjective }, settings }
     }
 
     fn act(&self, f: impl Fn(&mut Controller) + 'static) -> impl Fn(&mut Window, &mut gpui::App) + 'static {
@@ -113,7 +113,16 @@ impl Render for MainWindow {
             self.project.objective.update(cx, |i, cx| i.set_text(&objective, cx));
         }
         if let Some(name) = self.ctl.update(cx, |c, _| c.recognition.fill.take()) {
-            self.contact.update(cx, |i, cx| i.set_text(&name, cx));
+            self.settings.contact.update(cx, |i, cx| i.set_text(&name, cx));
+        }
+        let (fill, secret) = self.ctl.update(cx, |c, _| (std::mem::take(&mut c.settings.fill), c.settings.secret_fields));
+        for (i, f) in self.settings.fields.iter().enumerate() {
+            f.update(cx, |f, _| f.set_secret(secret[i]));
+        }
+        for (name, text) in fill {
+            if let Some(input) = self.settings.by_name(name) {
+                input.update(cx, |i, cx| i.set_text(&text, cx));
+            }
         }
         // a speaker dialog opened: its fields start with what is known
         if let Some((name, role)) = self.ctl.update(cx, |c, _| c.report.as_mut().and_then(|p| p.speakers.fill.take())) {
@@ -174,7 +183,7 @@ impl MainWindow {
         let current = match &c.route {
             Route::Meeting(_) => Route::Meetings,
             Route::Project(_) => Route::Projects,
-            Route::Settings(_) | Route::Enroll => Route::Settings("recognition".into()),
+            Route::Settings(_) | Route::Enroll => Route::Settings("profile".into()),
             r => r.clone(),
         };
         let links = nav().into_iter().enumerate().map(|(i, (route, key))| {
@@ -216,7 +225,7 @@ impl MainWindow {
                 Some(p) => super::report::render(&self.ctl, c, p, tk, &self.report, narrow).into_any_element(),
                 None => div().into_any_element(),
             },
-            Route::Settings(_) => super::recognition::settings(&self.ctl, c, tk, &self.contact, narrow).into_any_element(),
+            Route::Settings(_) => super::settings::page(&self.ctl, c, tk, &self.settings, narrow).into_any_element(),
             Route::Enroll => super::recognition::enroll(&self.ctl, c, tk, narrow).into_any_element(),
             Route::Projects => super::projects::list(&self.ctl, c, tk, &self.project, narrow).into_any_element(),
             Route::Project(_) => super::projects::detail(&self.ctl, c, tk, &self.project, narrow).into_any_element(),

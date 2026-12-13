@@ -17,6 +17,8 @@ use std::time::{Duration, Instant};
 
 #[path = "voice_ctl.rs"]
 mod voice_ctl;
+#[path = "settings_ctl.rs"]
+mod settings_ctl;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Screen {
@@ -67,7 +69,7 @@ impl Theme {
             _ => Theme::System,
         }
     }
-    fn to_config(self) -> Option<String> {
+    pub fn to_config(self) -> Option<String> {
         match self {
             Theme::System => None,
             Theme::Light => Some("light".into()),
@@ -143,6 +145,7 @@ pub struct Controller {
     pub projects: crate::projects::Projects,
     pub project: Option<crate::projects::ProjectPage>,
     pub recognition: crate::voice::Recognition,
+    pub settings: crate::settings::Settings,
     pub enroll: Option<crate::voice::Enroll>,
     /// the microphone while reading a passage, and the reading guide
     enroll_mic: Option<Capture>,
@@ -193,6 +196,7 @@ impl Controller {
             projects: Default::default(),
             project: None,
             recognition: Default::default(),
+            settings: Default::default(),
             enroll: None,
             enroll_mic: None,
             guide: None,
@@ -276,14 +280,18 @@ impl Controller {
         if !matches!(route, Route::Project(_)) {
             self.project = None;
         }
-        if route == Route::Settings("recognition".into()) {
-            self.load_recognition();
+        let route = match route {
+            Route::Settings(t) => Route::Settings(crate::settings::tab(&t).to_owned()),
+            r => r,
+        };
+        if let Route::Settings(t) = &route {
+            self.load_settings(t);
         }
         if route != Route::Enroll {
             self.close_enroll();
         }
-        if self.role.is_none() {
-            self.fetch_or(|api| api.role(), |c, r| c.role = Some(r), |_, _| {});
+        if self.settings.account.is_none() {
+            self.load_account();
         }
         if route == Route::Meetings {
             self.refresh();
@@ -1028,6 +1036,7 @@ impl Controller {
         self.projects = Default::default();
         self.project = None;
         self.recognition = Default::default();
+        self.settings = Default::default();
         self.close_enroll();
         self.route = Route::Meetings;
         self.screen = Screen::Connect;
@@ -1047,6 +1056,11 @@ impl Controller {
     }
 
     /// Start recording into a new meeting.
+    /// New meetings record the microphone alone (set in Settings → Meetings).
+    pub fn mic_only(&self) -> bool {
+        self.settings.account.as_ref().is_some_and(|a| a.user.prefs.default_capture == "mic")
+    }
+
     pub fn record_new(&mut self, title: &str) {
         self.record_new_in(title, None);
     }
@@ -1059,7 +1073,8 @@ impl Controller {
         }
         let title = if title.trim().is_empty() { t("untitled") } else { title.trim().to_owned() };
         self.busy = true;
-        self.background(move || Update::Created(api.create_meeting(&title, project.as_deref())));
+        let source = if self.mic_only() { "mic" } else { "tab+mic" };
+        self.background(move || Update::Created(api.create_meeting(&title, project.as_deref(), source)));
     }
 
     /// Continue an existing (not ended) meeting.
@@ -1071,7 +1086,9 @@ impl Controller {
 
     fn start_recording(&mut self, meeting_id: String, title: String) {
         let Some(api) = self.api.clone() else { return };
-        let (capture, frames) = match (self.capture)() {
+        // an in-person meeting (Settings → Meetings): the microphone alone
+        let open = if self.mic_only() { self.microphone } else { self.capture };
+        let (capture, frames) = match open() {
             Ok(mut c) => {
                 // the session reads the frames; the capture stays here so stopping it is ours
                 let frames = std::mem::replace(&mut c.frames, channel().1);
@@ -1271,7 +1288,7 @@ impl Controller {
             Update::Polled(Ok(PollResult::Approved { token, user })) => {
                 self.pairing = None;
                 self.next_poll = None;
-                self.cfg = Config { server: Some(self.server.clone()), token: Some(token.clone()), user_name: Some(user.name.clone()), theme: self.theme.to_config() };
+                self.cfg = Config { server: Some(self.server.clone()), token: Some(token.clone()), user_name: Some(user.name.clone()), theme: self.theme.to_config(), locale: self.cfg.locale.clone() };
                 if let Err(e) = self.cfg.save(&self.cfg_path) {
                     self.notice = Some(tf("error", &[("msg", &e.to_string())]));
                 }

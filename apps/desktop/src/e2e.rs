@@ -554,3 +554,149 @@ fn records_a_voiceprint_and_looks_after_the_library() {
     c.set_analysis(Some(!on), Some("7d"));
     until(&mut c, 10, "the settings saved", |_| api.analysis_settings().is_ok_and(|s| s.post_meeting_analysis != on && s.audio_retention == "7d"));
 }
+
+/// Settings against the demo server: profile, meetings, vocabulary, team, agents, providers (a key
+/// stored and never shown back), MCP tokens, sessions and, last, deleting the account.
+#[test]
+fn settings_change_what_the_server_keeps() {
+    use crate::settings::SettingsDialog;
+    mera_client::api::install_crypto();
+    let Some(demo) = spawn_demo() else { return };
+    let api = mera_client::Api::new(demo.info["base"].as_str().unwrap(), mera_client::config::Config::load(&demo.cfg).token).unwrap();
+    let mut c = Controller::new(demo.cfg.clone());
+
+    // profile: a bad username is refused here; a good one is kept
+    c.go(Route::Settings("profile".into()));
+    until(&mut c, 10, "the account", |c| c.settings.account.is_some());
+    assert!(c.settings.fill.iter().any(|(f, _)| *f == "profile_name"), "the form is filled from the account");
+    let before = api.account().unwrap().user;
+    c.save_profile("Yuan Kai", "No Spaces!", "PM");
+    assert_eq!(api.account().unwrap().user.username, before.username);
+    c.save_profile("Yuan Kai", "Yuankai_2", "PM");
+    until(&mut c, 10, "the profile", |c| c.settings.account.as_ref().is_some_and(|a| a.user.name == "Yuan Kai"));
+    let me = api.account().unwrap().user;
+    assert_eq!((me.username.as_str(), me.job_title.as_str()), ("yuankai_2", "PM"));
+    assert_eq!(c.user_name.as_deref(), Some("Yuan Kai"), "the sidebar follows");
+
+    // a profile picture: made small and square before it is sent
+    let pics = tempfile::tempdir().unwrap();
+    let pic = pics.path().join("me.png");
+    image::RgbImage::from_pixel(600, 300, image::Rgb([200, 40, 40])).save(&pic).unwrap();
+    c.set_avatar(pic);
+    until(&mut c, 10, "the picture", |c| c.settings.account.as_ref().is_some_and(|a| a.user.avatar_url.is_some()));
+    let (_, bytes) = crate::avatar::decode(api.account().unwrap().user.avatar_url.as_deref().unwrap()).unwrap();
+    let back = image::load_from_memory(&bytes).unwrap();
+    assert_eq!((back.width(), back.height()), (256, 256));
+
+    // meetings: record the microphone alone from now on
+    assert!(!c.mic_only());
+    c.go(Route::Settings("meetings".into()));
+    c.set_pref("defaultCapture", "mic".into());
+    until(&mut c, 10, "microphone only", |c| c.mic_only());
+    assert_eq!(api.account().unwrap().user.prefs.default_capture, "mic");
+
+    // vocabulary: several terms at once, then one taken away
+    c.go(Route::Settings("recognition".into()));
+    until(&mut c, 10, "the vocabulary", |c| c.settings.vocabulary.is_some());
+    let had = c.settings.vocabulary.as_ref().unwrap().len();
+    c.add_terms("Mera, GPUI\nBYOK、Mera");
+    until(&mut c, 10, "three terms", |c| c.settings.vocabulary.as_ref().is_some_and(|v| v.len() == had + 3));
+    let gpui = c.settings.vocabulary.as_ref().unwrap().iter().find(|v| v.term == "GPUI").unwrap().id.clone();
+    c.delete_term(&gpui);
+    until(&mut c, 10, "two terms", |c| c.settings.vocabulary.as_ref().is_some_and(|v| v.len() == had + 2));
+    assert!(api.vocabulary().unwrap().iter().all(|v| v.term != "GPUI"));
+
+    // team: invite a viewer, then take it back
+    c.go(Route::Settings("team".into()));
+    until(&mut c, 10, "the team", |c| c.settings.members.is_some() && c.settings.invites.is_some());
+    c.set_invite_role("viewer");
+    c.invite("not-an-email");
+    c.invite("bob@example.com");
+    until(&mut c, 10, "the invite", |c| c.settings.invites.as_ref().is_some_and(|i| i.len() == 1));
+    let inv = c.settings.invites.as_ref().unwrap()[0].clone();
+    assert_eq!((inv.email.as_str(), inv.role.as_str()), ("bob@example.com", "viewer"));
+    c.delete_invite(&inv.id);
+    until(&mut c, 10, "no invites", |c| c.settings.invites.as_ref().is_some_and(|i| i.is_empty()));
+
+    // agents: one of your own, made the default, then deleted
+    c.go(Route::Settings("agents".into()));
+    until(&mut c, 10, "the agents", |c| c.settings.agents.is_some());
+    let builtin = c.settings.agents.as_ref().unwrap().len();
+    c.edit_agent(None);
+    assert_eq!(c.settings.dialog, Some(SettingsDialog::Agent));
+    c.save_agent("Coach", "");
+    assert_eq!(c.settings.dialog, Some(SettingsDialog::Agent), "not without instructions and cards");
+    c.set_agent_prompt("  Keep the sales call on track.\nAsk about budget.  ".into());
+    c.toggle_agent_card("risk");
+    c.save_agent("Coach", "For sales calls");
+    until(&mut c, 10, "the agent", |c| c.settings.agents.as_ref().is_some_and(|a| a.len() == builtin + 1));
+    assert!(c.settings.dialog.is_none());
+    let coach = c.settings.agents.as_ref().unwrap().iter().find(|a| a.name == "Coach").unwrap().clone();
+    assert_eq!(coach.system_prompt, "Keep the sales call on track.\nAsk about budget.");
+    assert!(coach.card_types.iter().any(|k| k == "risk"));
+    c.make_default_agent(&coach.id);
+    until(&mut c, 10, "the default", |c| c.settings.account.as_ref().is_some_and(|a| a.user.default_agent_id.as_deref() == Some(coach.id.as_str())));
+    c.settings_dialog(Some(SettingsDialog::DeleteAgent(coach.id.clone())));
+    c.delete_agent(&coach.id);
+    until(&mut c, 10, "the agent gone", |c| c.settings.agents.as_ref().is_some_and(|a| a.len() == builtin));
+
+    // providers: a key goes in and comes back only masked; the choice and the threshold are kept
+    c.go(Route::Settings("providers".into()));
+    until(&mut c, 10, "the providers", |c| c.settings.providers.is_some());
+    let deepgram = c.settings.provider("deepgram").unwrap().clone();
+    let key_at = deepgram.fields.iter().position(|f| f.secret).unwrap();
+    c.settings_dialog(Some(SettingsDialog::Provider("deepgram".into())));
+    assert!(c.settings.secret_fields[key_at], "the key field hides what is typed");
+    let mut typed = vec![String::new(); deepgram.fields.len()];
+    typed[key_at] = "dg-0123456789-secret-abcd".into();
+    c.save_provider(typed);
+    until(&mut c, 10, "deepgram set up", |c| c.settings.provider("deepgram").is_some_and(|p| p.configured));
+    let shown = serde_json::to_string(&api.providers().unwrap()).unwrap();
+    assert!(!shown.contains("0123456789"), "the key never comes back");
+    c.choose_provider("asr", "mock");
+    c.step_threshold(true);
+    until(&mut c, 10, "the workspace settings", |_| api.providers().is_ok_and(|p| p.settings.asr == "mock"));
+    let threshold = c.settings.providers.as_ref().unwrap().settings.speaker_threshold;
+    until(&mut c, 10, "the threshold", |_| api.providers().is_ok_and(|p| (p.settings.speaker_threshold - threshold).abs() < 1e-6));
+    c.test_provider("mock");
+    until(&mut c, 10, "the test", |c| c.settings.tests.contains_key("mock"));
+    assert!(c.settings.tests["mock"].ok);
+
+    // MCP: a token is shown once, then only its name
+    c.go(Route::Settings("integrations".into()));
+    until(&mut c, 10, "the tokens", |c| c.settings.tokens.is_some());
+    c.create_token("CI");
+    until(&mut c, 10, "the token", |c| c.settings.fresh_token.is_some() && c.settings.tokens.as_ref().is_some_and(|t| t.len() == 1));
+    assert!(c.settings.fresh_token.as_ref().unwrap().token.as_ref().is_some_and(|t| t.len() > 20));
+    assert!(c.settings.tokens.as_ref().unwrap()[0].token.is_none());
+    c.copy(&c.mcp_url());
+    assert!(c.clipboard.as_deref().unwrap().ends_with("/mcp"));
+    let id = c.settings.tokens.as_ref().unwrap()[0].id.clone();
+    c.revoke_token(&id);
+    until(&mut c, 10, "no tokens", |c| c.settings.tokens.as_ref().is_some_and(|t| t.is_empty()));
+    c.go(Route::Settings("profile".into()));
+    assert!(c.settings.fresh_token.is_none(), "not shown again");
+
+    // account: the other sign-in goes; this app stays
+    let base = demo.info["base"].as_str().unwrap().to_owned();
+    let start: serde_json::Value = agent().post(format!("{base}/api/auth/email/start")).send_json(serde_json::json!({ "email": me.email })).unwrap().body_mut().read_json().unwrap();
+    let res = agent().post(format!("{base}/api/auth/email/verify")).send_json(serde_json::json!({ "email": me.email, "code": start["devCode"] })).unwrap();
+    let other = res.headers().get("set-cookie").unwrap().to_str().unwrap().split(';').next().unwrap().to_owned();
+    assert_eq!(agent().get(format!("{base}/api/me")).header("cookie", &other).call().unwrap().status(), 200);
+    c.go(Route::Settings("account".into()));
+    until(&mut c, 10, "the sessions", |c| c.settings.sessions.as_ref().is_some_and(|s| s.len() >= 2));
+    c.revoke_other_sessions();
+    until(&mut c, 10, "one session", |c| c.settings.sessions.as_ref().is_some_and(|s| s.len() == 1 && s[0].current));
+    assert_eq!(agent().get(format!("{base}/api/me")).header("cookie", &other).call().unwrap().status(), 401, "the other sign-in is gone");
+
+    // and the account itself: only with the email typed
+    c.settings_dialog(Some(SettingsDialog::DeleteAccount));
+    c.delete_account("someone@else.com");
+    std::thread::sleep(Duration::from_millis(300));
+    c.tick();
+    assert!(api.account().is_ok());
+    c.delete_account(&me.email);
+    until(&mut c, 10, "signed out", |c| c.user_name.is_none());
+    assert!(mera_client::config::Config::load(&demo.cfg).token.is_none(), "no token kept");
+    assert!(api.account().is_err(), "the account is gone");
+}

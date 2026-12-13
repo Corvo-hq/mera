@@ -3,7 +3,7 @@
 use super::report::date_time;
 use super::text_input::TextInput;
 use super::theme::Tokens;
-use super::{Kind, Tone, act, badge, button, checkbox, chip, dialog, field, heading, tab_bar};
+use super::{Kind, Tone, act, badge, button, checkbox, chip, dialog, field, heading};
 use crate::controller::{Controller, Route};
 use crate::i18n::{t, tf};
 use crate::voice::{Mic, RecognitionDialog, Step};
@@ -25,29 +25,7 @@ fn section(tk: &Tokens, title: String, description: String) -> gpui::Div {
         .child(div().flex().flex_col().gap(px(4.)).child(heading(tk, title)).child(div().text_size(px(13.)).text_color(tk.muted).line_height(relative(1.5)).child(description)))
 }
 
-/// The settings page: its tabs, then the open one.
-pub fn settings(ctl: &Entity<Controller>, c: &Controller, tk: &Tokens, name: &Entity<TextInput>, narrow: bool) -> gpui::Div {
-    let tab = match &c.route {
-        Route::Settings(t) => t.clone(),
-        _ => "recognition".into(),
-    };
-    let tabs = vec![("recognition", "settings.tabs.recognition")]
-        .into_iter()
-        .map(|(id, key)| {
-            let on: Box<dyn Fn(&mut gpui::Window, &mut gpui::App)> = Box::new(act(ctl, move |c| c.go(Route::Settings(id.into()))));
-            (SharedString::from(t(key)), tab == id, on)
-        })
-        .collect();
-    let pad = if narrow { 20. } else { 32. };
-    let body = div().max_w(px(820.)).flex().flex_col().gap(px(20.)).child(div().text_size(px(22.)).font_weight(super::STRONG).child(t("nav.settings"))).child(tab_bar("settings-tabs", tabs, tk)).child(recognition(ctl, c, tk));
-    let base = div().relative().size_full().child(div().id("settings-page").size_full().overflow_y_scroll().px(px(pad)).pt(px(24.)).pb(px(48.)).child(body));
-    match recognition_dialog(ctl, c, tk, name) {
-        Some(d) => base.child(d),
-        None => base,
-    }
-}
-
-fn recognition(ctl: &Entity<Controller>, c: &Controller, tk: &Tokens) -> gpui::Div {
+pub fn recognition(ctl: &Entity<Controller>, c: &Controller, tk: &Tokens) -> gpui::Div {
     let r = &c.recognition;
     let list = r.voiceprints.as_ref().map(|v| v.voiceprints.clone());
     let can_add = r.can_add();
@@ -156,7 +134,7 @@ fn recognition(ctl: &Entity<Controller>, c: &Controller, tk: &Tokens) -> gpui::D
     div().flex().flex_col().gap(px(16.)).child(mine).child(library).children(analysis)
 }
 
-fn recognition_dialog(ctl: &Entity<Controller>, c: &Controller, tk: &Tokens, name: &Entity<TextInput>) -> Option<gpui::Stateful<gpui::Div>> {
+pub fn recognition_dialog(ctl: &Entity<Controller>, c: &Controller, tk: &Tokens, name: &Entity<TextInput>) -> Option<gpui::Stateful<gpui::Div>> {
     let r = &c.recognition;
     let d = r.dialog.as_ref()?;
     let (title, body, go, kind) = match d {

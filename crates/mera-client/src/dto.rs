@@ -393,3 +393,199 @@ pub struct AnalysisSettings {
     pub audio_retention: String,
     pub voiceprint: String,
 }
+
+// ---- settings ----------------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Prefs {
+    pub ai_language: String,
+    pub default_translate_to: Option<String>,
+    pub suggestions: bool,
+    pub suggestion_frequency: String,
+    pub auto_summary: bool,
+    pub auto_review: bool,
+    pub default_capture: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct User {
+    pub id: String,
+    pub email: String,
+    pub name: String,
+    pub username: String,
+    pub avatar_url: Option<String>,
+    pub locale: String,
+    pub theme: String,
+    pub timezone: String,
+    pub onboarded: bool,
+    pub default_agent_id: Option<String>,
+    pub has_voiceprint: bool,
+    pub job_title: String,
+    pub prefs: Prefs,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Workspace {
+    pub id: String,
+    pub name: String,
+    pub role: String,
+}
+
+/// `/api/me`: you and your workspace.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Account {
+    pub user: User,
+    pub workspace: Workspace,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct WorkspaceMember {
+    pub user_id: String,
+    pub name: String,
+    pub email: String,
+    pub username: String,
+    pub role: String,
+    pub has_voiceprint: bool,
+    pub joined_at: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Invite {
+    pub id: String,
+    pub email: String,
+    pub role: String,
+    pub created_at: String,
+}
+
+/// An AI role for live cards.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Agent {
+    pub id: String,
+    pub key: String,
+    pub name: String,
+    pub description: String,
+    pub system_prompt: String,
+    pub card_types: Vec<String>,
+    pub builtin: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ProviderField {
+    pub key: String,
+    pub label: String,
+    pub secret: bool,
+    pub placeholder: Option<String>,
+    pub required: bool,
+}
+
+/// A provider and whether it is set up. Secrets come back masked ("••••abcd"), never whole.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ProviderStatus {
+    pub id: String,
+    pub kind: String,
+    pub fields: Vec<ProviderField>,
+    pub values: std::collections::BTreeMap<String, String>,
+    pub configured: bool,
+    pub docs_url: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct WorkspaceSettings {
+    pub asr: String,
+    pub voiceprint: String,
+    pub llm: String,
+    pub translation: String,
+    pub speaker_threshold: f64,
+    pub speaker_min_seconds: f64,
+    pub live_cards: bool,
+    pub post_meeting_identify: bool,
+    pub post_meeting_analysis: bool,
+    pub audio_retention: String,
+    pub allowed_email_domains: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Providers {
+    pub settings: WorkspaceSettings,
+    pub providers: Vec<ProviderStatus>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct TestResult {
+    pub ok: bool,
+    pub message: String,
+    pub latency_ms: Option<u64>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Usage {
+    pub month: String,
+    pub meeting_minutes: f64,
+    pub summaries: u64,
+    pub reviews: u64,
+    pub meetings: u64,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SignInSession {
+    pub id: String,
+    pub user_agent: String,
+    pub ip: String,
+    pub created_at: String,
+    pub last_seen_at: Option<String>,
+    pub current: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct GoogleSignIn {
+    pub available: bool,
+    pub connected_email: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SignInMethods {
+    pub email: String,
+    pub google: GoogleSignIn,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct GoogleStatus {
+    pub configured: bool,
+    pub connected: bool,
+    pub email: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct McpToken {
+    pub id: String,
+    pub name: String,
+    pub created_at: String,
+    pub last_used_at: Option<String>,
+    /// only right after it is made
+    pub token: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct VocabularyTerm {
+    pub id: String,
+    pub term: String,
+}
