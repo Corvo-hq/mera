@@ -6,11 +6,12 @@
  *   npx tsx apps/desktop/scripts/demo-server.ts /tmp/desktop.json [light|dark]
  *   MERA_DESKTOP_CONFIG=/tmp/desktop.json MERA_OPEN=meeting:<id> target/debug/mera
  *
- * Prints one line of JSON (base, meeting ids) when ready, then runs until stopped.
+ * Prints one line of JSON (base, meeting ids) when ready, then runs until stopped (SIGTERM / SIGINT
+ * remove its data). The desktop's end-to-end tests start it too.
  */
 import { writeFileSync } from "node:fs";
 import { startServer, waitFor } from "../../server/test/support/harness";
-import { concat, silence, speak, VOICES } from "../../server/test/support/voices";
+import { b64, concat, silence, speak, VOICES } from "../../server/test/support/voices";
 import { MOCK_SCRIPT } from "../../server/src/asr/mock";
 
 const [configPath, theme] = process.argv.slice(2);
@@ -19,7 +20,9 @@ if (!configPath) throw new Error("usage: demo-server.ts <desktop.json> [light|da
 const srv = await startServer("desktop-demo");
 const me = await srv.login("yuankai@example.com");
 await me.patch("/api/me", { onboarded: true, name: "Yuankai" });
-await me.patch("/api/settings/workspace", { asr: "mock", voiceprint: "mock", llm: "mock", liveCards: true, postMeetingAnalysis: false });
+await me.patch("/api/settings/workspace", { asr: "mock", voiceprint: "mock", llm: "mock", liveCards: true, postMeetingAnalysis: true, audioRetention: "7d", speakerThreshold: 0.9 });
+// my own voice (A), so the analysis names me; B and C stay unknown
+await me.post("/api/voiceprints/enroll", { consent: true, samples: [b64(speak(VOICES.A, 4000, 1)), b64(speak(VOICES.A, 4000, 2))] });
 
 const project = (await me.post("/api/projects", { name: "試點計畫", objective: "確認兩週試點的範圍、時程與預算" })).body;
 const voice: Record<string, keyof typeof VOICES> = { "1": "A", "2": "B", "3": "C" };
@@ -35,6 +38,7 @@ for (const [key, title, objective, withProject] of [
   if (run.fatal) throw new Error(JSON.stringify(run.fatal));
   await me.post(`/api/meetings/${m.id}/report`, {});
   await waitFor(async () => (await me.get(`/api/meetings/${m.id}/report`)).body.status === "ready", 60_000);
+  await waitFor(async () => !(await me.get(`/api/meetings/${m.id}/speakers/analysis`)).body.running, 60_000);
   meetings[key] = m.id;
 }
 await me.post("/api/meetings", { title: "下週產品週會", objective: "排定 Q1 優先順序" });

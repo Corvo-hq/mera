@@ -12,6 +12,8 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 
 mod file;
+mod playback;
+pub use playback::{Player, to_output};
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(not(target_os = "linux"))]

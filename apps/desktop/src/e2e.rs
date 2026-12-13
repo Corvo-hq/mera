@@ -15,7 +15,8 @@ fn repo() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap()
 }
 
-struct Server(Child, String, tempfile::TempDir);
+// the data dir is held only to be removed when the server goes
+struct Server(Child, String, #[allow(dead_code)] tempfile::TempDir);
 impl Drop for Server {
     fn drop(&mut self) {
         let _ = self.0.kill();
@@ -282,4 +283,118 @@ fn opens_a_meetings_report_writes_it_exports_and_shares_it() {
     until(&mut c, 10, "the list without it", |c| c.route == Route::Meetings && c.report.is_none() && !c.meetings.iter().any(|m| m.id == id));
     let req = ureq::http::Request::builder().uri(format!("{base}/api/meetings/{id}")).header("cookie", &cookie).body(()).unwrap();
     assert_eq!(agent().run(req).unwrap().status().as_u16(), 404);
+}
+
+/// The demo server (apps/desktop/scripts/demo-server.ts): finished meetings with three voices (mine
+/// enrolled, two unknown), the post-meeting analysis done, and a desktop signed in to it.
+struct Demo {
+    child: Child,
+    info: serde_json::Value,
+    cfg: PathBuf,
+    _dir: tempfile::TempDir,
+}
+impl Drop for Demo {
+    fn drop(&mut self) {
+        // SIGTERM: the script removes its data
+        let _ = Command::new("kill").arg("-TERM").arg(self.child.id().to_string()).status();
+        let _ = self.child.wait();
+    }
+}
+
+fn spawn_demo() -> Option<Demo> {
+    let tsx = repo().join("node_modules/.bin/tsx");
+    if !tsx.exists() {
+        eprintln!("skipping: {} not found (npm install)", tsx.display());
+        return None;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let cfg = dir.path().join("desktop.json");
+    let mut child = Command::new("node")
+        .arg("--import")
+        .arg(format!("file://{}", tsx.parent().unwrap().join("../tsx/dist/loader.mjs").display()))
+        .arg("apps/desktop/scripts/demo-server.ts")
+        .arg(&cfg)
+        .current_dir(repo())
+        .env("LOG_LEVEL", "warn")
+        .env("AI_GATEWAY_API_KEY", "")
+        .env("ANTHROPIC_API_KEY", "")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let err = child.stderr.take().unwrap();
+    std::thread::spawn(move || BufReader::new(err).lines().map_while(Result::ok).for_each(|l| eprintln!("[demo] {l}")));
+    let mut out = BufReader::new(child.stdout.take().unwrap());
+    let mut line = String::new();
+    out.read_line(&mut line).unwrap();
+    let info: serde_json::Value = serde_json::from_str(line.trim()).unwrap_or_else(|e| panic!("demo server said {line:?}: {e}"));
+    Some(Demo { child, info, cfg, _dir: dir })
+}
+
+#[test]
+fn cleans_up_speakers_after_a_meeting() {
+    use crate::speakers::{SpeakerDialog, Target, info};
+    mera_client::api::install_crypto();
+    let Some(demo) = spawn_demo() else { return };
+    // a "player" that finishes at once, so the clip path runs without a sound card
+    unsafe { std::env::set_var("MERA_PLAYER", "/bin/true") };
+    let id = demo.info["meetings"]["client"].as_str().unwrap().to_owned();
+    let mut c = Controller::new(demo.cfg.clone());
+    assert_eq!(c.screen, Screen::Meetings, "signed in from the saved config");
+    c.go(Route::Meeting(id.clone()));
+    let speakers = |c: &Controller| c.report.as_ref().unwrap().speakers.analysis.as_ref().map(|a| a.speakers.len()).unwrap_or(0);
+    until(&mut c, 20, "the analysis", |c| speakers(c) == 3 && !c.report.as_ref().unwrap().transcript.segments.is_empty());
+    fn page(c: &Controller) -> &crate::report::ReportPage {
+        c.report.as_ref().unwrap()
+    }
+    let labels: Vec<String> = page(&c).speakers.analysis.as_ref().unwrap().speakers.iter().map(|s| s.speaker_label.clone()).collect();
+    let me = labels.iter().find(|l| info(l, &page(&c).transcript).is_self).expect("my voice is recognised").clone();
+    let unknown: Vec<String> = labels.iter().filter(|l| **l != me).cloned().collect();
+    assert_eq!(unknown.len(), 2);
+    assert!(unknown.iter().all(|l| info(l, &page(&c).transcript).name.starts_with("未知")), "the others are unknown");
+    let (b, cc) = (unknown[0].clone(), unknown[1].clone());
+
+    // a clip plays (fetched from the server, handed to the player) and stops by itself
+    assert!(!page(&c).speakers.speaker(&b).unwrap().clips.is_empty());
+    c.play_clip(&b, 0);
+    assert!(page(&c).speakers.playing.is_some());
+    until(&mut c, 10, "the clip to finish", |c| c.report.as_ref().unwrap().speakers.playing.is_none());
+    assert_eq!(c.notice, None, "the clip played without an error");
+
+    // saving someone's voice: nothing without their consent
+    c.speaker_dialog(Some(SpeakerDialog::SaveVoice(b.clone())));
+    assert_eq!(page(&c).speakers.target, Some(Target::New));
+    c.save_voice("Bob");
+    assert!(!page(&c).speakers.busy && page(&c).speakers.dialog.is_some(), "not sent without consent");
+    c.toggle_consent();
+    c.save_voice("Bob");
+    until(&mut c, 15, "Bob", |c| c.report.as_ref().unwrap().speakers.dialog.is_none() && info(&b, &c.report.as_ref().unwrap().transcript).name == "Bob");
+    assert_eq!(c.notice.as_deref(), Some(crate::i18n::t("speakerPanel.saved").as_str()));
+    let api = mera_client::Api::new(demo.info["base"].as_str().unwrap(), mera_client::config::Config::load(&demo.cfg).token).unwrap();
+    let lib = api.voice_library().unwrap();
+    let bob = lib.iter().find(|e| e.kind == "contact" && e.name == "Bob").expect("Bob is in the library");
+    assert_eq!(bob.voiceprints.len(), 1);
+    assert_eq!(bob.voiceprints[0].meeting_id.as_deref(), Some(id.as_str()));
+
+    // the other one, by name, with a role; the dialog offers the library's contacts
+    c.speaker_dialog(Some(SpeakerDialog::Rename(cc.clone())));
+    until(&mut c, 10, "the people", |c| !c.report.as_ref().unwrap().speakers.contacts.is_empty());
+    assert!(page(&c).speakers.contacts.iter().any(|(_, n)| n == "Bob"));
+    c.rename_speaker("Carol", "客戶");
+    until(&mut c, 15, "Carol", |c| info(&cc, &c.report.as_ref().unwrap().transcript).name == "Carol");
+    assert_eq!(info(&cc, &page(&c).transcript).role.as_deref(), Some("客戶"));
+
+    // Carol was Bob all along: two speakers left, all of Carol's lines are Bob's
+    c.speaker_dialog(Some(SpeakerDialog::Merge(cc.clone())));
+    c.merge_into(&b);
+    c.merge_speakers();
+    until(&mut c, 15, "the merge", |c| speakers(c) == 2 && c.report.as_ref().unwrap().transcript.segments.iter().all(|s| s.speaker_label.as_deref() != Some(cc.as_str())));
+    let t = &page(&c).transcript;
+    assert!(t.segments.iter().filter(|s| s.speaker_label.as_deref() == Some(b.as_str())).count() >= 2);
+
+    // delete the recording: the meeting says so, and clips are gone
+    c.speaker_dialog(Some(SpeakerDialog::DeleteAudio));
+    c.delete_audio();
+    until(&mut c, 10, "the recording gone", |c| c.report.as_ref().unwrap().meeting.as_ref().is_some_and(|m| m.audio.state == "deleted"));
+    assert!(matches!(api.clip(&id, 0.0, 1000.0), Err(mera_client::ApiError::Http { status: 404, .. })));
 }

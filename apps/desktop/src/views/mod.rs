@@ -4,6 +4,7 @@ pub mod chrome;
 pub mod main_window;
 pub mod overlay;
 pub mod report;
+pub mod speakers;
 pub mod text_input;
 pub mod theme;
 

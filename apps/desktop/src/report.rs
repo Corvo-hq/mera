@@ -61,6 +61,7 @@ pub struct ReportPage {
     pub share_days: Option<u32>,
     pub export_sections: Vec<&'static str>,
     pub next_poll: Option<Instant>,
+    pub speakers: crate::speakers::Speakers,
 }
 
 impl ReportPage {
@@ -80,6 +81,7 @@ impl ReportPage {
             share_days: Some(30),
             export_sections: vec!["summary", "review"],
             next_poll: None,
+            speakers: Default::default(),
         }
     }
 

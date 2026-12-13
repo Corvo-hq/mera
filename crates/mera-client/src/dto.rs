@@ -201,3 +201,108 @@ pub struct ShareLink {
 pub const SHARE_SECTIONS: [&str; 6] = ["summary", "review", "followups", "stats", "transcript", "cards"];
 /// The parts an export can carry.
 pub const EXPORT_SECTIONS: [&str; 3] = ["summary", "review", "transcript"];
+
+// ---- who spoke: the post-meeting speaker analysis -------------------------------------------
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Clip {
+    pub start_ms: f64,
+    pub end_ms: f64,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Evidence {
+    pub quote: String,
+    pub at_ms: f64,
+}
+
+/// The AI's guess for a speaker no voiceprint matched.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Guess {
+    pub name: Option<String>,
+    pub confidence: f64,
+    pub evidence: Vec<Evidence>,
+    pub reason: String,
+}
+
+/// One speaker the analysis found.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MeetingSpeaker {
+    pub speaker_label: String,
+    pub talk_ms: f64,
+    pub turns: u32,
+    pub clips: Vec<Clip>,
+    pub guess: Option<Guess>,
+    /// a voiceprint can be saved from this speaker
+    pub has_embedding: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SpeakerAnalysis {
+    pub speakers: Vec<MeetingSpeaker>,
+    pub running: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct LibraryVoiceprint {
+    pub id: String,
+    pub source: String,
+    pub provider: String,
+    pub created_at: String,
+    pub sample_seconds: f64,
+    pub meeting_id: Option<String>,
+    pub meeting_title: Option<String>,
+}
+
+/// A person in the voiceprint library: you, or a contact saved from a meeting.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct LibraryEntry {
+    pub kind: String,
+    pub id: String,
+    pub name: String,
+    pub is_self: bool,
+    pub voiceprints: Vec<LibraryVoiceprint>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Member {
+    pub user_id: String,
+    pub name: String,
+    pub username: String,
+    pub role: String,
+    pub has_voiceprint: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Friend {
+    pub user_id: String,
+    pub name: String,
+    pub username: String,
+    pub has_voiceprint: bool,
+    pub status: String,
+}
+
+/// Who a speaker is, as the rename dialog sets it.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Identity {
+    Name(String),
+    User(String),
+    Contact(String),
+}
+
+/// Where a speaker's voice goes in the library.
+#[derive(Debug, Clone, PartialEq)]
+pub enum VoiceTarget {
+    NewContact(String),
+    Contact(String),
+    Me,
+}

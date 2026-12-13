@@ -657,6 +657,12 @@ impl TextInput {
         self.marked_range = None;
         cx.notify();
     }
+    pub fn set_text(&mut self, text: &str, cx: &mut Context<Self>) {
+        self.content = text.to_owned().into();
+        self.selected_range = self.content.len()..self.content.len();
+        self.marked_range = None;
+        cx.notify();
+    }
     pub fn text(&self) -> String {
         self.content.to_string()
     }

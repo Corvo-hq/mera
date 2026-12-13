@@ -74,10 +74,10 @@ pub fn start(path: &str, tx: Sender<Chunk>) -> Result<(Sources, Box<dyn FnMut() 
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
-    fn wav(rate: u32, channels: u16, samples: &[i16]) -> Vec<u8> {
+    pub(crate) fn wav(rate: u32, channels: u16, samples: &[i16]) -> Vec<u8> {
         let data: Vec<u8> = samples.iter().flat_map(|s| s.to_le_bytes()).collect();
         let mut v = b"RIFF".to_vec();
         v.extend((36 + data.len() as u32).to_le_bytes());

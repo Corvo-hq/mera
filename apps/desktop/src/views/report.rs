@@ -11,6 +11,9 @@ use mera_client::dto::{EXPORT_SECTIONS, Report, Review, SHARE_SECTIONS, Summary}
 
 pub struct Inputs {
     pub focus: Entity<TextInput>,
+    /// a speaker's name and role (who is this / save to the library)
+    pub name: Entity<TextInput>,
+    pub role: Entity<TextInput>,
     pub transcript: ScrollHandle,
 }
 
@@ -175,7 +178,7 @@ pub fn render(ctl: &Entity<Controller>, c: &Controller, p: &ReportPage, tk: &Tok
             Some(v) => review(ctl, tk, v, m.duration_ms).into_any_element(),
             None => empty(tk, t("report.noReview"), Some(t("report.noSummaryHint"))).into_any_element(),
         },
-        Tab::Speakers => stats(tk, r).into_any_element(),
+        Tab::Speakers => div().flex().flex_col().gap(px(28.)).children(super::speakers::panel(ctl, p, tk)).child(stats(tk, r)).into_any_element(),
         Tab::Followups => followups(ctl, tk, r, can_edit).into_any_element(),
         Tab::Transcript => div().into_any_element(),
         Tab::Cards => cards(ctl, tk, p).into_any_element(),
@@ -184,7 +187,7 @@ pub fn render(ctl: &Entity<Controller>, c: &Controller, p: &ReportPage, tk: &Tok
     // the transcript scrolls by itself so a receipt can bring a line into view
     // (each turn is a child of the scrolling box, so it can be scrolled to)
     let content = if p.tab == Tab::Transcript {
-        div().id("report-body").flex_1().min_h_0().overflow_y_scroll().track_scroll(&inputs.transcript).px(px(pad)).pt(px(20.)).pb(px(48.)).flex().flex_col().gap(px(16.)).children(transcript(tk, p))
+        div().id("report-body").flex_1().min_h_0().overflow_y_scroll().track_scroll(&inputs.transcript).px(px(pad)).pt(px(20.)).pb(px(48.)).flex().flex_col().gap(px(16.)).children(transcript(ctl, tk, p))
     } else {
         div().id("report-body").flex_1().min_h_0().overflow_y_scroll().px(px(pad)).pt(px(20.)).pb(px(48.)).child(body)
     };
@@ -197,10 +200,11 @@ pub fn render(ctl: &Entity<Controller>, c: &Controller, p: &ReportPage, tk: &Tok
         .child(div().px(px(pad)).pt(px(24.)).flex().flex_col().gap(px(16.)).child(header).children(banner).child(tabs))
         .child(content);
 
-    match p.dialog.clone() {
+    let page = match p.dialog.clone() {
         Some(d) => page.child(report_dialog(ctl, c, p, tk, inputs, d)),
         None => page,
-    }
+    };
+    page.children(super::speakers::dialogs(ctl, p, tk, inputs))
 }
 
 fn summary(ctl: &Entity<Controller>, tk: &Tokens, s: &Summary) -> gpui::Div {
@@ -435,12 +439,14 @@ fn followups(ctl: &Entity<Controller>, tk: &Tokens, r: &Report, can_edit: bool) 
     }))
 }
 
-fn transcript(tk: &Tokens, p: &ReportPage) -> Vec<gpui::AnyElement> {
+fn transcript(ctl: &Entity<Controller>, tk: &Tokens, p: &ReportPage) -> Vec<gpui::AnyElement> {
     let t_ = &p.transcript;
     if t_.segments.is_empty() {
         return vec![empty(tk, t("report.noTranscript"), None).into_any_element()];
     }
-    groups(t_).into_iter().map(|g| {
+    let can_edit = p.can_edit();
+    let hint = can_edit.then(|| div().text_size(px(12.)).text_color(tk.muted).child(t("speakers.clickHint")).into_any_element());
+    hint.into_iter().chain(groups(t_).into_iter().enumerate().map(|(gi, g)| {
         let first = &t_.segments[g.segments[0]];
         let w = who(first, t_);
         let name = if w.is_self { t("common.you") } else { w.name.clone() };
@@ -455,7 +461,18 @@ fn transcript(tk: &Tokens, p: &ReportPage) -> Vec<gpui::AnyElement> {
                     .items_center()
                     .gap(px(8.))
                     .text_size(px(12.))
-                    .child(div().font_weight(super::STRONG).text_color(color).child(name))
+                    .child(match (can_edit, first.speaker_label.clone()) {
+                        (true, Some(label)) => div()
+                            .id(("turn-speaker", gi))
+                            .font_weight(super::STRONG)
+                            .text_color(color)
+                            .cursor_pointer()
+                            .hover(|s| s.underline())
+                            .on_tap(act(ctl, move |c| c.speaker_dialog(Some(crate::speakers::SpeakerDialog::Rename(label.clone())))))
+                            .child(name)
+                            .into_any_element(),
+                        _ => div().font_weight(super::STRONG).text_color(color).child(name).into_any_element(),
+                    })
                     .when_some(w.role, |d, r| d.child(div().text_color(tk.muted).child(r)))
                     .child(div().text_color(tk.muted).child(fmt_duration(first.start_ms))),
             )
@@ -472,7 +489,7 @@ fn transcript(tk: &Tokens, p: &ReportPage) -> Vec<gpui::AnyElement> {
             })))
             .max_w(px(760.))
             .into_any_element()
-    })
+    }))
     .collect()
 }
 

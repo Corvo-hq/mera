@@ -66,7 +66,9 @@ impl MainWindow {
         let title = cx.new(|cx| TextInput::new(cx, t("titlePlaceholder"), ""));
         let name = cx.new(|cx| TextInput::new(cx, t("namePlaceholder"), ""));
         let focus = cx.new(|cx| TextInput::new(cx, t("report.focusPlaceholder"), ""));
-        Self { ctl, server, title, name, fade: ThemeFade::default(), naming_shown: None, report: super::report::Inputs { focus, transcript: ScrollHandle::new() } }
+        let spk_name = cx.new(|cx| TextInput::new(cx, t("speakers.name"), ""));
+        let role = cx.new(|cx| TextInput::new(cx, t("newMeeting.rolePlaceholder"), ""));
+        Self { ctl, server, title, name, fade: ThemeFade::default(), naming_shown: None, report: super::report::Inputs { focus, name: spk_name, role, transcript: ScrollHandle::new() } }
     }
 
     fn act(&self, f: impl Fn(&mut Controller) + 'static) -> impl Fn(&mut Window, &mut gpui::App) + 'static {
@@ -99,6 +101,11 @@ impl Render for MainWindow {
         // a receipt asked to bring a transcript line into view
         if let Some(i) = self.ctl.update(cx, |c, _| c.report.as_mut().and_then(|p| p.scroll_to.take())) {
             self.report.transcript.scroll_to_item(i);
+        }
+        // a speaker dialog opened: its fields start with what is known
+        if let Some((name, role)) = self.ctl.update(cx, |c, _| c.report.as_mut().and_then(|p| p.speakers.fill.take())) {
+            self.report.name.update(cx, |i, cx| i.set_text(&name, cx));
+            self.report.role.update(cx, |i, cx| i.set_text(&role, cx));
         }
 
         let c = self.ctl.read(cx);
@@ -197,10 +204,29 @@ impl MainWindow {
             },
             _ => self.meetings(c, tk).into_any_element(),
         };
+        // a toast at the bottom, over the page (and its dialogs), so nothing below it moves
         let notice = c.notice.clone().map(|n| {
-            div().mx(px(24.)).mt(px(12.)).px(px(12.)).py(px(10.)).rounded(px(8.)).bg(tk.soft).text_size(px(13.)).flex().justify_between().gap(px(12.)).child(div().flex_1().child(n)).child(button("notice-close", "✕", Kind::Link, 0., tk, self.act(|c| c.notice = None)))
+            div().absolute().bottom(px(20.)).left_0().right_0().flex().justify_center().px(px(24.)).child(
+                div()
+                    .id("notice")
+                    .occlude()
+                    .max_w(px(560.))
+                    .flex()
+                    .items_center()
+                    .gap(px(14.))
+                    .pl(px(16.))
+                    .pr(px(10.))
+                    .py(px(10.))
+                    .rounded(px(8.))
+                    .bg(tk.ink)
+                    .text_color(tk.surface)
+                    .text_size(px(13.))
+                    .shadow_md()
+                    .child(div().flex_1().line_height(relative(1.5)).child(n))
+                    .child(div().id("notice-close").px(px(6.)).cursor_pointer().opacity(0.7).hover(|s| s.opacity(1.)).on_tap(self.act(|c| c.notice = None)).child("✕")),
+            )
         });
-        let main = div().flex_1().min_w_0().h_full().flex().flex_col().children(notice).child(div().flex_1().min_h_0().child(appear(format!("{:?}", c.route), div().size_full().child(page))));
+        let main = div().relative().flex_1().min_w_0().h_full().flex().flex_col().child(div().flex_1().min_h_0().child(appear(format!("{:?}", c.route), div().size_full().child(page)))).children(notice);
 
         if narrow {
             let top = div()

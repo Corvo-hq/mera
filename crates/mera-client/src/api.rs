@@ -217,6 +217,67 @@ impl Api {
         Ok(())
     }
 
+    // ---- who spoke ----------------------------------------------------------------------
+
+    pub fn speaker_analysis(&self, id: &str) -> Result<crate::dto::SpeakerAnalysis, ApiError> {
+        self.json("GET", &format!("api/meetings/{id}/speakers/analysis"), None)
+    }
+    /// Run the analysis again (the recording must still be kept).
+    pub fn analyze_speakers(&self, id: &str) -> Result<(), ApiError> {
+        let _: serde_json::Value = self.json("POST", &format!("api/meetings/{id}/speakers/analyze"), Some(serde_json::json!({})))?;
+        Ok(())
+    }
+    /// A WAV clip of the meeting (at most 15 s).
+    pub fn clip(&self, id: &str, start_ms: f64, end_ms: f64) -> Result<Vec<u8>, ApiError> {
+        self.bytes(&format!("api/meetings/{id}/audio/clip?start={}&end={}", start_ms.round() as u64, end_ms.round() as u64))
+    }
+    pub fn delete_audio(&self, id: &str) -> Result<(), ApiError> {
+        let _: serde_json::Value = self.json("DELETE", &format!("api/meetings/{id}/audio"), None)?;
+        Ok(())
+    }
+    /// `from` becomes `into` everywhere in the meeting.
+    pub fn merge_speakers(&self, id: &str, from: &str, into: &str) -> Result<(), ApiError> {
+        let _: serde_json::Value = self.json("POST", &format!("api/meetings/{id}/speakers/merge"), Some(serde_json::json!({ "from": from, "into": into })))?;
+        Ok(())
+    }
+    /// Keep the AI's guess as the speaker's name.
+    pub fn confirm_guess(&self, id: &str, label: &str) -> Result<(), ApiError> {
+        let _: serde_json::Value = self.json("POST", &format!("api/meetings/{id}/speakers/{label}/confirm"), Some(serde_json::json!({})))?;
+        Ok(())
+    }
+    /// Who a speaker is, with an optional role.
+    pub fn relabel(&self, id: &str, label: &str, who: &crate::dto::Identity, role: Option<&str>) -> Result<(), ApiError> {
+        use crate::dto::Identity;
+        let (user, contact, name) = match who {
+            Identity::Name(n) => (None, None, Some(n.as_str())),
+            Identity::User(u) => (Some(u.as_str()), None, None),
+            Identity::Contact(c) => (None, Some(c.as_str()), None),
+        };
+        let body = serde_json::json!({ "speakerLabel": label, "userId": user, "contactId": contact, "name": name, "role": role });
+        let _: serde_json::Value = self.json("POST", &format!("api/meetings/{id}/speakers"), Some(body))?;
+        Ok(())
+    }
+    /// Save a speaker's voice to the library. Someone else's needs `consent`.
+    pub fn save_voiceprint(&self, id: &str, label: &str, target: &crate::dto::VoiceTarget, consent: bool) -> Result<(), ApiError> {
+        use crate::dto::VoiceTarget;
+        let body = match target {
+            VoiceTarget::Me => serde_json::json!({ "target": "self", "consent": true }),
+            VoiceTarget::Contact(c) => serde_json::json!({ "target": "contact", "contactId": c, "consent": consent }),
+            VoiceTarget::NewContact(n) => serde_json::json!({ "target": "contact", "name": n, "consent": consent }),
+        };
+        let _: serde_json::Value = self.json("POST", &format!("api/meetings/{id}/speakers/{label}/voiceprint"), Some(body))?;
+        Ok(())
+    }
+    pub fn voice_library(&self) -> Result<Vec<crate::dto::LibraryEntry>, ApiError> {
+        self.json("GET", "api/voice-library", None)
+    }
+    pub fn members(&self) -> Result<Vec<crate::dto::Member>, ApiError> {
+        self.json("GET", "api/workspace/members", None)
+    }
+    pub fn friends(&self) -> Result<Vec<crate::dto::Friend>, ApiError> {
+        self.json("GET", "api/friends", None)
+    }
+
     pub fn health(&self) -> Result<(), ApiError> {
         let (_, v): (u16, serde_json::Value) = self.call("GET", "api/health", None)?;
         if v["name"] == "mera" { Ok(()) } else { Err(ApiError::Invalid("this address is not a Mera server".into())) }

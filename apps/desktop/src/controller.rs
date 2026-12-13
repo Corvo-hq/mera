@@ -127,6 +127,10 @@ pub struct Controller {
     pub report: Option<ReportPage>,
     /// text to put on the clipboard (taken by the UI loop)
     pub clipboard: Option<String>,
+    /// a speaker's clip playing
+    player: Option<mera_capture::Player>,
+    /// the signed-in user's id, once asked (to tell "me" from teammates)
+    me: Option<String>,
     captions: Captions,
     api: Option<Api>,
     cfg: Config,
@@ -165,6 +169,8 @@ impl Controller {
             route: Route::Meetings,
             report: None,
             clipboard: None,
+            player: None,
+            me: None,
             captions: Captions::default(),
             api,
             cfg,
@@ -230,6 +236,7 @@ impl Controller {
         } else {
             self.report = None;
         }
+        self.player = None;
         if route == Route::Meetings {
             self.refresh();
         }
@@ -244,6 +251,251 @@ impl Controller {
                 if let Some(p) = c.report.as_mut().filter(|p| p.id == m.id) {
                     p.set_loaded(m, t, r);
                 }
+            },
+        );
+        self.load_analysis();
+    }
+
+    // ---- who spoke ------------------------------------------------------------------------
+
+    fn load_analysis(&self) {
+        let Some(id) = self.page_id() else { return };
+        let id2 = id.clone();
+        self.fetch_or(
+            move |api| api.speaker_analysis(&id),
+            move |c, a| {
+                let Some(p) = c.report.as_mut().filter(|p| p.id == id2) else { return };
+                if p.speakers.set_analysis(a) {
+                    // the run named the voices again
+                    c.reload_transcript();
+                }
+            },
+            // an older server, or none to show: an empty list, not an error
+            |c, e| match e {
+                ApiError::Unauthorized => c.failed(e),
+                _ => {
+                    if let Some(p) = c.page() {
+                        p.speakers.set_analysis(Default::default());
+                    }
+                }
+            },
+        );
+    }
+
+    fn reload_transcript(&self) {
+        let Some(id) = self.page_id() else { return };
+        let id2 = id.clone();
+        self.fetch(
+            move |api| Ok((api.transcript(&id)?, api.report(&id)?)),
+            move |c, (t, r)| {
+                if let Some(p) = c.report.as_mut().filter(|p| p.id == id2) {
+                    p.transcript = t;
+                    p.set_report(r);
+                }
+            },
+        );
+    }
+
+    /// After a correction: the names, the stats and the analysis again, and say it worked.
+    fn speakers_changed(&mut self, notice: Option<&str>) {
+        if let Some(p) = self.page() {
+            p.speakers.close();
+        }
+        if let Some(n) = notice {
+            self.notice = Some(t(n));
+        }
+        self.reload_transcript();
+        self.load_analysis();
+    }
+
+    /// Run a correction on the server, then reload; an error keeps the dialog open with the message.
+    fn speaker_action(&mut self, job: impl FnOnce(&Api, &str) -> Result<(), ApiError> + Send + 'static, notice: Option<&'static str>) {
+        let Some(id) = self.page_id() else { return };
+        if let Some(p) = self.page() {
+            p.speakers.busy = true;
+        }
+        self.fetch_or(
+            move |api| job(api, &id),
+            move |c, _| c.speakers_changed(notice),
+            |c, e| {
+                if let Some(p) = c.page() {
+                    p.speakers.busy = false;
+                }
+                c.failed(e);
+            },
+        );
+    }
+
+    pub fn speaker_dialog(&mut self, d: Option<crate::speakers::SpeakerDialog>) {
+        use crate::speakers::SpeakerDialog;
+        let Some(p) = self.report.as_mut() else { return };
+        let Some(d) = d else {
+            p.speakers.close();
+            return;
+        };
+        p.speakers.open(d.clone(), &p.transcript);
+        match d {
+            SpeakerDialog::Rename(_) => self.load_people(true),
+            SpeakerDialog::SaveVoice(_) => self.load_people(false),
+            _ => {}
+        }
+    }
+
+    /// Teammates, friends and the library's contacts, for "who is this?".
+    fn load_people(&self, people: bool) {
+        self.fetch(
+            move |api| {
+                let me = api.me()?.id;
+                let mut list: Vec<(String, String)> = vec![];
+                if people {
+                    let name = |n: &str, u: &str| if n.is_empty() { u.to_owned() } else { n.to_owned() };
+                    for m in api.members().unwrap_or_default() {
+                        list.push((m.user_id.clone(), name(&m.name, &m.username)));
+                    }
+                    for f in api.friends().unwrap_or_default().into_iter().filter(|f| f.status == "accepted") {
+                        if !list.iter().any(|(id, _)| *id == f.user_id) {
+                            list.push((f.user_id.clone(), name(&f.name, &f.username)));
+                        }
+                    }
+                    list.retain(|(id, _)| *id != me);
+                }
+                let contacts = api.voice_library().unwrap_or_default().into_iter().filter(|e| e.kind == "contact").map(|e| (e.id, e.name)).collect();
+                Ok((me, list, contacts))
+            },
+            |c, (me, people, contacts)| {
+                c.me = Some(me);
+                if let Some(p) = c.page() {
+                    p.speakers.people = people;
+                    p.speakers.contacts = contacts;
+                }
+            },
+        );
+    }
+
+    pub fn speaker_pick(&mut self, pick: crate::speakers::Pick) {
+        if let Some(p) = self.page() {
+            p.speakers.pick = Some(pick);
+        }
+    }
+    pub fn voice_target(&mut self, target: crate::speakers::Target) {
+        if let Some(p) = self.page() {
+            p.speakers.target = Some(target);
+        }
+    }
+    pub fn merge_into(&mut self, label: &str) {
+        if let Some(p) = self.page() {
+            p.speakers.merge_into = Some(label.to_owned());
+        }
+    }
+    pub fn toggle_consent(&mut self) {
+        if let Some(p) = self.page() {
+            p.speakers.consent = !p.speakers.consent;
+        }
+    }
+
+    /// Save the rename dialog: `name` and `role` as typed.
+    pub fn rename_speaker(&mut self, name: &str, role: &str) {
+        use crate::speakers::{SpeakerDialog, identity};
+        let Some(p) = self.report.as_ref() else { return };
+        let (Some(SpeakerDialog::Rename(label)), Some(pick)) = (p.speakers.dialog.clone(), p.speakers.pick.clone()) else { return };
+        let Some(who) = identity(&pick, name, self.me.as_deref()) else { return };
+        let role = Some(role.trim().to_owned()).filter(|r| !r.is_empty());
+        self.speaker_action(move |api, id| api.relabel(id, &label, &who, role.as_deref()), None);
+    }
+
+    pub fn save_voice(&mut self, name: &str) {
+        use crate::speakers::{SpeakerDialog, voice_target};
+        let Some(p) = self.report.as_ref() else { return };
+        let (Some(SpeakerDialog::SaveVoice(label)), Some(target)) = (p.speakers.dialog.clone(), p.speakers.target.clone()) else { return };
+        let consent = p.speakers.consent;
+        let Some(target) = voice_target(&target, name, consent) else { return };
+        self.speaker_action(move |api, id| api.save_voiceprint(id, &label, &target, consent), Some("speakerPanel.saved"));
+    }
+
+    pub fn merge_speakers(&mut self) {
+        use crate::speakers::SpeakerDialog;
+        let Some(p) = self.report.as_ref() else { return };
+        let (Some(SpeakerDialog::Merge(from)), Some(into)) = (p.speakers.dialog.clone(), p.speakers.merge_into.clone()) else { return };
+        self.speaker_action(move |api, id| api.merge_speakers(id, &from, &into), Some("speakerPanel.merged"));
+    }
+
+    pub fn confirm_guess(&mut self, label: &str) {
+        let label = label.to_owned();
+        self.speaker_action(move |api, id| api.confirm_guess(id, &label), Some("speakerPanel.confirmed"));
+    }
+
+    pub fn reanalyze(&mut self) {
+        let Some(id) = self.page_id() else { return };
+        self.fetch(
+            move |api| api.analyze_speakers(&id),
+            |c, _| {
+                if let Some(a) = c.page().and_then(|p| p.speakers.analysis.as_mut()) {
+                    a.running = true;
+                }
+                if let Some(p) = c.page() {
+                    p.speakers.next_poll = Some(Instant::now() + crate::report::POLL);
+                }
+            },
+        );
+    }
+
+    pub fn delete_audio(&mut self) {
+        self.player = None;
+        let Some(id) = self.page_id() else { return };
+        let id2 = id.clone();
+        self.fetch(
+            move |api| api.delete_audio(&id),
+            move |c, _| {
+                c.notice = Some(t("speakerPanel.audioDeleted"));
+                if let Some(p) = c.page() {
+                    p.speakers.close();
+                    p.speakers.playing = None;
+                }
+                // the meeting now says the recording is gone
+                c.fetch(move |api| api.meeting(&id2), |c, m| {
+                    if let Some(p) = c.report.as_mut().filter(|p| p.id == m.id) {
+                        p.meeting = Some(m);
+                    }
+                });
+            },
+        );
+    }
+
+    /// Listen to one of a speaker's clips; the same one again stops it.
+    pub fn play_clip(&mut self, label: &str, i: usize) {
+        let Some(p) = self.report.as_mut() else { return };
+        let key = (label.to_owned(), i);
+        let again = p.speakers.playing.as_ref() == Some(&key);
+        self.player = None;
+        p.speakers.playing = None;
+        if again {
+            return;
+        }
+        let Some(clip) = p.speakers.speaker(label).and_then(|s| s.clips.get(i)).cloned() else { return };
+        p.speakers.playing = Some(key.clone());
+        let id = p.id.clone();
+        self.fetch_or(
+            move |api| api.clip(&id, clip.start_ms, clip.end_ms),
+            move |c, wav| {
+                if c.page().is_none_or(|p| p.speakers.playing.as_ref() != Some(&key)) {
+                    return; // stopped or another one started meanwhile
+                }
+                match mera_capture::Player::play(&wav) {
+                    Ok(pl) => c.player = Some(pl),
+                    Err(e) => {
+                        c.page().unwrap().speakers.playing = None;
+                        c.notice = Some(e);
+                    }
+                }
+            },
+            |c, e| {
+                if let Some(p) = c.page() {
+                    p.speakers.playing = None;
+                }
+                c.notice = Some(match e {
+                    ApiError::Http { status: 404, .. } => t("speakerPanel.clipGone"),
+                    e => e.to_string(),
+                });
             },
         );
     }
@@ -506,6 +758,8 @@ impl Controller {
         self.user_name = None;
         self.meetings.clear();
         self.report = None;
+        self.player = None;
+        self.me = None;
         self.route = Route::Meetings;
         self.screen = Screen::Connect;
     }
@@ -677,6 +931,16 @@ impl Controller {
         for e in events {
             self.on_event(e);
             changed = true;
+        }
+        if self.player.as_mut().is_some_and(|p| p.finished()) {
+            self.player = None;
+            if let Some(p) = self.page() {
+                p.speakers.playing = None;
+            }
+            changed = true;
+        }
+        if self.report.as_mut().is_some_and(|p| p.speakers.poll_due(Instant::now())) {
+            self.load_analysis();
         }
         let poll = self.report.as_mut().is_some_and(|p| p.poll_due(Instant::now()));
         if poll {
