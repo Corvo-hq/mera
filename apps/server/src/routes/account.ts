@@ -77,7 +77,8 @@ export async function accountRoutes(app: FastifyInstance) {
           timezone: z.string().max(64).optional(),
           defaultAgentId: z.string().nullable().optional(),
           onboarded: z.boolean().optional(),
-          jobTitle: z.string().max(80).optional(),
+          // null (left empty) clears it: the column holds "" for none
+          jobTitle: z.string().max(80).nullable().optional().transform((v) => (v === null ? "" : v)),
           referralSource: z.enum(REFERRAL_SOURCES).nullable().optional(),
           // small, client-resized image as a data URL (the browser downsizes uploads to 256 px)
           avatarUrl: z
