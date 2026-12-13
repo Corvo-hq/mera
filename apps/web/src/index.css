@@ -34,3 +34,11 @@ h1, h2, h3 { letter-spacing: -0.015em; }
 .label { @apply block text-xs font-medium uppercase tracking-wide text-ink/60 dark:text-paper/60 mb-1; }
 .highlight-flash { animation: flash 1.6s ease-out; }
 @keyframes flash { 0% { background: rgb(232 163 61 / 0.45); } 100% { background: transparent; } }
+
+/* scrolls, but without a visible scrollbar (tab rows that overflow on narrow screens) */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

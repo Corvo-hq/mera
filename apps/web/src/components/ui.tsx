@@ -106,7 +106,9 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: string; icon?: ReactNode }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div className="flex gap-1 overflow-x-auto border-b border-paper-3 dark:border-ink-3" role="tablist">
+    // the grey rule is an inset shadow (not a border the tabs overlap with -mb-px), so nothing spills
+    // out vertically; narrow screens scroll the row sideways without showing a scrollbar
+    <div className="no-scrollbar flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0] shadow-paper-3 dark:shadow-ink-3" role="tablist">
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -114,7 +116,7 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: 
           aria-selected={value === t.id}
           onClick={() => onChange(t.id)}
           className={cx(
-            "-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-sm",
+            "flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-sm",
             value === t.id ? "border-amber font-medium" : "border-transparent opacity-60 hover:opacity-100",
           )}
         >

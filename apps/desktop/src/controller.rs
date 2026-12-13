@@ -105,6 +105,10 @@ pub struct Controller {
     pub naming: Option<String>,
     /// the main window should come to the front (set by actions started in the caption window)
     pub want_focus: bool,
+    /// the caption window was closed for this recording
+    pub overlay_hidden: bool,
+    /// the main window was closed: stop and quit
+    pub quit_requested: bool,
     captions: Captions,
     api: Option<Api>,
     cfg: Config,
@@ -138,6 +142,8 @@ impl Controller {
             levels: VecDeque::new(),
             naming: None,
             want_focus: false,
+            overlay_hidden: false,
+            quit_requested: false,
             captions: Captions::default(),
             api,
             cfg,
@@ -255,6 +261,7 @@ impl Controller {
         self.captions.clear();
         self.levels.clear();
         self.naming = None;
+        self.overlay_hidden = false;
         self.elapsed_ms = 0.0;
         self.phase = RecPhase::Connecting;
         let live = LiveSession::start(api, &meeting_id, frames, Options::default());
@@ -278,6 +285,22 @@ impl Controller {
             r.live.send(SessionCommand::Stop);
             r._capture = None;
         }
+    }
+
+    /// Closing the main window ends the app; a recording is stopped first.
+    pub fn quit(&mut self) {
+        self.stop_recording();
+        self.quit_requested = true;
+    }
+    pub fn hide_overlay(&mut self) {
+        self.overlay_hidden = true;
+    }
+    pub fn show_overlay(&mut self) {
+        self.overlay_hidden = false;
+    }
+    /// Whether the caption window should be open.
+    pub fn overlay_wanted(&self) -> bool {
+        self.recording.is_some() && !self.overlay_hidden
     }
 
     /// Light → dark → follow the system → light…; remembered.
@@ -700,5 +723,17 @@ mod tests {
         assert_eq!(c.pairing_minutes_left(), None);
         c.apply(Update::Paired(Ok(pairing())));
         assert_eq!(c.pairing_minutes_left(), Some(10));
+    }
+
+    #[test]
+    fn closing_the_main_window_quits_and_the_caption_window_can_be_hidden() {
+        let (mut c, _d) = controller();
+        assert!(!c.overlay_wanted(), "no caption window without a recording");
+        c.hide_overlay();
+        assert!(c.overlay_hidden);
+        c.show_overlay();
+        assert!(!c.overlay_hidden);
+        c.quit();
+        assert!(c.quit_requested);
     }
 }

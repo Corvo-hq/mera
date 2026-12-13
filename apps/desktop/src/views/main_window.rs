@@ -103,7 +103,8 @@ impl Render for MainWindow {
             .child(button("theme", theme_label(c.theme), Kind::Link, 0., &tk, self.act(|c| c.cycle_theme())))
             .when(c.screen == Screen::Meetings, |d| d.child(button("refresh", t("refresh"), Kind::Link, 0., &tk, self.act(|c| c.refresh()))));
 
-        div()
+        let bar = super::chrome::draws_title_bar(window).then(|| super::chrome::title_bar(window, &tk, "Mera", self.act(|c| c.quit())));
+        let page = div()
             .size_full()
             .flex()
             .flex_col()
@@ -111,9 +112,11 @@ impl Render for MainWindow {
             .bg(tk.surface)
             .text_color(tk.ink)
             .text_size(px(14.))
+            .children(bar)
             .when_some(c.notice.clone(), |d, n| d.child(div().mx(px(24.)).mt(px(16.)).px(px(12.)).py(px(10.)).rounded(px(8.)).bg(tk.soft).text_size(px(13.)).child(n)))
             .child(div().flex_1().min_h_0().child(appear(key, div().size_full().child(body))))
-            .child(footer)
+            .child(footer);
+        super::chrome::frame(window, &tk, page)
     }
 }
 
@@ -333,6 +336,7 @@ impl MainWindow {
                     .child(button("pause", if paused { t("resume") } else { t("pause") }, Kind::Outline, 40., tk, self.act(move |c| if paused { c.resume() } else { c.pause() })).flex_1())
                     .child(button("stop", t("stopAndSave"), Kind::Stop, 40., tk, self.act(|c| c.stop_recording())).flex_1()),
             )
+            .when(c.overlay_hidden, |d| d.child(button("show-captions", t("showCaptions"), Kind::Link, 0., tk, self.act(|c| c.show_overlay()))))
             .children(names)
     }
 }

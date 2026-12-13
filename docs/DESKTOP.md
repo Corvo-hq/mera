@@ -49,6 +49,8 @@ hierarchy comes from weight, grey and space. All behaviour lives in `src/control
 | Captions type themselves out (40 chars/s, faster when behind); grey until final; translations fade in | `anim::Typewriter` |
 | "Name" next to an unknown voice (in either window) opens a name field in the main window; saving names it on the server, the other unknown voices keep their numbers | `Controller::{start_naming,name_speaker}`, `POST /api/meetings/:id/speakers` |
 | Motion is skipped when the system asks for reduced motion | `cx.reduce_motion()` |
+| Window frame: the system's where it offers one (X11, KDE, Windows, macOS); GNOME on Wayland gives apps none, so the app draws a title bar (drag to move, double-click to maximize, right-click for the window menu, minimize / maximize / close), resize edges, corners and a shadow. Closing the main window stops a recording and quits. `MERA_DRAW_FRAME=1` draws it anywhere (to check it) | `views/chrome.rs` |
+| The caption window drags by its left side and closes with ✕ for the rest of the recording; "Show the captions window" in the recording card brings it back | `Controller::{hide,show}_overlay` |
 
 | Piece | Where | Notes |
 | --- | --- | --- |

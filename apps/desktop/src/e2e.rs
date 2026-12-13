@@ -119,6 +119,13 @@ fn signs_in_records_and_stops_against_a_real_server() {
     until(&mut c, 40, "live captions", |c| c.phase == RecPhase::Live && c.captions(5).iter().any(|l| l.is_final));
     assert!(c.elapsed_ms > 0.0);
 
+    // the caption window is open while recording; closing it hides it until shown again
+    assert!(c.overlay_wanted());
+    c.hide_overlay();
+    assert!(!c.overlay_wanted());
+    c.show_overlay();
+    assert!(c.overlay_wanted());
+
     // name a voice nobody has named: its lines show the name, the other voices keep their numbers
     until(&mut c, 40, "an unnamed voice", |c| !c.unknown_voices().is_empty());
     let before = c.unknown_voices();
@@ -142,6 +149,7 @@ fn signs_in_records_and_stops_against_a_real_server() {
     c.stop_recording();
     until(&mut c, 40, "the end of the recording", |c| c.recording.is_none());
     assert_eq!(c.phase, RecPhase::Idle);
+    assert!(!c.overlay_wanted(), "the caption window closes with the recording");
     assert_eq!(c.notice, None);
     until(&mut c, 10, "the refreshed list", |c| c.meetings.iter().any(|m| m.id == id && m.status == "ended"));
 }

@@ -43,9 +43,10 @@ fn main() {
             // a caption window sliding out, removed once the slide is over
             let mut leaving: Option<(WindowHandle<Overlay>, std::time::Instant)> = None;
             let mut was_recording = false;
+            let mut was_wanted = false;
             loop {
                 cx.background_executor().timer(Duration::from_millis(100)).await;
-                let (quit, recording) = cx.update(|cx| {
+                let (quit, recording, wanted) = cx.update(|cx| {
                     let mut quit = false;
                     tray.poll();
                     for a in tray_rx.try_iter() {
@@ -58,16 +59,19 @@ fn main() {
                             TrayAction::Quit => quit = true,
                         }
                     }
-                    let (recording, focus) = ctl.update(cx, |c, cx| {
+                    let (recording, wanted, focus) = ctl.update(cx, |c, cx| {
                         if c.tick() {
                             cx.notify();
                         }
-                        (c.recording.is_some(), std::mem::take(&mut c.want_focus))
+                        if c.quit_requested {
+                            quit = true;
+                        }
+                        (c.recording.is_some(), c.overlay_wanted(), std::mem::take(&mut c.want_focus))
                     });
                     if focus {
                         let _ = main.update(cx, |_, w, _| w.activate_window());
                     }
-                    (quit, recording)
+                    (quit, recording, wanted)
                 });
                 if quit {
                     cx.update(|cx| {
@@ -83,7 +87,10 @@ fn main() {
                 if recording != was_recording {
                     was_recording = recording;
                     tray.set(tray::TrayState { recording });
-                    if recording {
+                }
+                if wanted != was_wanted {
+                    was_wanted = wanted;
+                    if wanted {
                         // the first kind the window system accepts: a Wayland overlay layer where the
                         // compositor has one (KDE, sway, Hyprland), else a pop-up (X11: above all
                         // windows; GNOME Wayland: an ordinary window, and the overlay says how to pin it)
@@ -119,8 +126,18 @@ fn main() {
 }
 
 fn main_options(cx: &App) -> WindowOptions {
-    let bounds = Bounds::centered(None, size(px(440.), px(600.)), cx);
-    WindowOptions { window_bounds: Some(WindowBounds::Windowed(bounds)), app_id: Some("mera".into()), ..Default::default() }
+    let bounds = Bounds::centered(None, size(px(460.), px(640.)), cx);
+    WindowOptions {
+        window_bounds: Some(WindowBounds::Windowed(bounds)),
+        app_id: Some("mera".into()),
+        titlebar: Some(gpui::TitlebarOptions { title: Some("Mera".into()), ..Default::default() }),
+        // the window system's frame where it offers one; on GNOME Wayland the app draws it (views/chrome.rs)
+        window_decorations: Some(gpui::WindowDecorations::Server),
+        window_min_size: Some(size(px(380.), px(480.))),
+        // transparent around the frame the app draws (rounded corners, shadow)
+        window_background: gpui::WindowBackgroundAppearance::Transparent,
+        ..Default::default()
+    }
 }
 
 fn on_wayland() -> bool {

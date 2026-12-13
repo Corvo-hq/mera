@@ -1,5 +1,6 @@
 //! Screens. They read `Controller` state and call its methods; everything else lives there.
 pub mod anim;
+pub mod chrome;
 pub mod main_window;
 pub mod overlay;
 pub mod text_input;

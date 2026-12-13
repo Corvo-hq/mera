@@ -973,6 +973,7 @@
     "yesterday": "昨天 {{time}}",
     "date": "{{m}} 月 {{d}} 日",
     "notEnded": "還沒結束，{{when}}",
+    "showCaptions": "顯示字幕視窗",
     "visibleToCapture": "分享整個螢幕時看得到（Linux 無法讓視窗不被擷取）",
     "trayShow": "顯示 Mera",
     "trayQuit": "結束",

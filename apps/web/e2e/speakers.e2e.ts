@@ -43,6 +43,20 @@ try {
   const errors: string[] = [];
   p.on("pageerror", (e) => errors.push(String(e)));
   await p.goto(`${srv.base}/meetings/${m}`);
+  // the report's tab bar never scrolls vertically (a stray up/down scrollbar); narrow screens scroll it sideways
+  const tabsScroll = () => p.getByRole("tablist").first().evaluate((el) => ({ v: el.scrollHeight - el.clientHeight, h: el.scrollWidth - el.clientWidth, bar: el.offsetHeight - el.clientHeight }));
+  await p.getByRole("tablist").first().waitFor();
+  const wide = await tabsScroll();
+  if (process.env.E2E_SHOTS) await p.getByRole("tablist").first().screenshot({ path: join(process.env.E2E_SHOTS, "report-tabs.png") });
+  assert.equal(wide.v, 0, `tab bar scrolls vertically by ${wide.v}px`);
+  assert.equal(wide.bar, 0, "tab bar shows no scrollbar");
+  await p.setViewportSize({ width: 360, height: 800 });
+  const narrow = await tabsScroll();
+  assert.equal(narrow.v, 0, `narrow tab bar scrolls vertically by ${narrow.v}px`);
+  assert.ok(narrow.h > 0, "narrow tab bar scrolls sideways");
+  assert.equal(narrow.bar, 0, "narrow tab bar hides its scrollbar");
+  if (process.env.E2E_SHOTS) await p.screenshot({ path: join(process.env.E2E_SHOTS, "report-tabs-narrow.png") });
+  await p.setViewportSize({ width: 1280, height: 720 });
   await p.getByText("發言分析", { exact: true }).first().click();
   const cards = p.getByTestId("speaker-card");
   await cards.first().waitFor({ timeout: 20_000 });

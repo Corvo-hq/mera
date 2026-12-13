@@ -80,11 +80,24 @@ impl Render for Overlay {
             .pr(px(8.))
             .border_b_1()
             .border_color(tk.line)
-            .child(live_dot)
-            .child(div().text_size(px(14.)).font_weight(FontWeight::MEDIUM).child(fmt_duration(c.elapsed_ms)))
-            .child(div().flex_1().min_w_0().truncate().text_size(px(13.)).text_color(tk.muted).child(status.or(speaking.map(|n| format!("{}{n}", t("speaking")))).unwrap_or_default()))
+            // the left part drags the window (where the window system lets an app move itself)
+            .child(
+                div()
+                    .id("drag")
+                    .flex_1()
+                    .min_w_0()
+                    .h_full()
+                    .flex()
+                    .items_center()
+                    .gap(px(10.))
+                    .on_mouse_down(gpui::MouseButton::Left, |_, w, _| w.start_window_move())
+                    .child(live_dot)
+                    .child(div().text_size(px(14.)).font_weight(FontWeight::MEDIUM).child(fmt_duration(c.elapsed_ms)))
+                    .child(div().flex_1().min_w_0().truncate().text_size(px(13.)).text_color(tk.muted).child(status.or(speaking.map(|n| format!("{}{n}", t("speaking")))).unwrap_or_default())),
+            )
             .child(button("ov-pause", if paused { t("resume") } else { t("pause") }, Kind::Outline, 32., &tk, act(&self.ctl, move |c| if paused { c.resume() } else { c.pause() })))
-            .child(button("ov-stop", t("stop"), Kind::Stop, 32., &tk, act(&self.ctl, |c| c.stop_recording())));
+            .child(button("ov-stop", t("stop"), Kind::Stop, 32., &tk, act(&self.ctl, |c| c.stop_recording())))
+            .child(button("ov-hide", "✕", Kind::Link, 0., &tk, act(&self.ctl, |c| c.hide_overlay())).w(px(28.)).h(px(28.)).text_size(px(15.)).text_color(tk.ink));
 
         let mut rows = vec![];
         for l in &lines {
