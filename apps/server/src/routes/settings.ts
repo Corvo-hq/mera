@@ -4,7 +4,11 @@ import type { McpTokenDTO, ProviderId, ProvidersResponse, TestResultDTO } from "
 import { auth, HttpError, requireAuth, requireRole } from "../auth";
 import { db } from "../db";
 import { newId, newToken, sha256 } from "../crypto";
-import { getSettings, getProviderConfig, PROVIDERS, providerStatuses, saveProviderConfig, updateSettings } from "../providers/registry";
+import { getSettings, getProviderConfig, PROVIDERS, providerStatuses as allStatuses, saveProviderConfig, updateSettings } from "../providers/registry";
+import { googleManaged } from "../providers/google";
+
+/** What a workspace can set up: Google only when the server has not set it up itself. */
+const providerStatuses = (workspaceId: string) => allStatuses(workspaceId).filter((p) => p.id !== "google" || !googleManaged());
 import { getAsr } from "../asr";
 import { llmFromConfig } from "../llm";
 import { builtinEmbedder } from "../voice/embedders";

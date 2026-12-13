@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { Copy, Trash2, Plus, Link2, Unlink, Video } from "lucide-react";
 import type { McpTokenDTO } from "@mera/shared";
 import { api, errMsg } from "../../lib/api";
@@ -10,6 +10,8 @@ import { Badge, Button, PageLoader } from "../../components/ui";
 import { fmtDate } from "../../lib/format";
 import { Section } from "./Section";
 
+const CONNECT_URL = `/api/google/connect?next=${encodeURIComponent("/settings/integrations?google=connected")}`;
+
 export function IntegrationsSettings() {
   const { t, i18n } = useTranslation();
   const toast = useToast();
@@ -18,6 +20,12 @@ export function IntegrationsSettings() {
   const [name, setName] = useState("Claude");
   const [fresh, setFresh] = useState<McpTokenDTO | null>(null);
   const mcpUrl = `${location.origin}/mcp`;
+  const [params] = useSearchParams();
+  // the desktop app sends people here with ?connect=google: go straight on to Google's consent
+  const autoConnect = params.get("connect") === "google" && google.data?.configured && !google.data.connected;
+  useEffect(() => {
+    if (autoConnect) location.assign(CONNECT_URL);
+  }, [autoConnect]);
 
   async function createToken(e: React.FormEvent) {
     e.preventDefault();
@@ -59,7 +67,7 @@ export function IntegrationsSettings() {
             </Button>
           </div>
         ) : (
-          <a href="/api/google/connect" className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-3 py-2 text-sm font-medium text-paper dark:bg-paper dark:text-ink">
+          <a href={CONNECT_URL} className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-3 py-2 text-sm font-medium text-paper dark:bg-paper dark:text-ink">
             <Link2 className="size-4" /> {t("integrations.connectGoogle")}
           </a>
         )}

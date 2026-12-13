@@ -146,6 +146,7 @@ export function ProvidersSettings() {
         );
       })}
 
+      {byKind("integration").length > 0 && (
       <Section title={t("providers.kinds.integration.title")} description={t("providers.kinds.integration.description")}>
         <div className="space-y-4">
           {byKind("integration").map((p) => (
@@ -154,6 +155,7 @@ export function ProvidersSettings() {
         </div>
         <p className="muted mt-3 text-xs">{t("providers.googleRedirect", { url: `${location.origin}/api/auth/google/callback` })}</p>
       </Section>
+      )}
 
       <Section title={t("providers.access")}>
         <Field label={t("providers.allowedDomains")} hint={t("providers.allowedDomainsHint")}>

@@ -535,12 +535,16 @@ fn providers(ctl: &Entity<Controller>, c: &Controller, tk: &Tokens, inputs: &Inp
         }
         out = out.child(sec);
     }
-    let google = section(tk, t("providers.kinds.integration.title"), Some(t("providers.kinds.integration.description")))
-        .children(data.providers.iter().filter(|p| p.kind == "integration").map(|p| provider_card(ctl, c, tk, p, true, admin)))
-        .child(hint(tk, tf("providers.googleRedirect", &[("url", &format!("{}/api/auth/google/callback", c.server.trim_end_matches('/')))])));
+    // none when the server has its own Google client: nothing for a workspace to enter
+    let integrations: Vec<_> = data.providers.iter().filter(|p| p.kind == "integration").collect();
+    let google = (!integrations.is_empty()).then(|| {
+        section(tk, t("providers.kinds.integration.title"), Some(t("providers.kinds.integration.description")))
+            .children(integrations.into_iter().map(|p| provider_card(ctl, c, tk, p, true, admin)))
+            .child(hint(tk, tf("providers.googleRedirect", &[("url", &format!("{}/api/auth/google/callback", c.server.trim_end_matches('/')))])))
+    });
     let save = with_text(ctl, vec![inputs.domains.clone()], |c, v| c.save_domains(&v[0]));
     let access = section(tk, t("providers.access"), None).child(label(tk, t("providers.allowedDomains"))).child(div().flex().gap(px(8.)).child(div().flex_1().child(field(tk, inputs.domains.clone(), 36.))).when(admin, |d| d.child(button("domains-save", t("common.save"), Kind::Primary, 36., tk, save)))).child(hint(tk, t("providers.allowedDomainsHint")));
-    out.child(google).child(access)
+    out.children(google).child(access)
 }
 
 fn provider_card(ctl: &Entity<Controller>, c: &Controller, tk: &Tokens, p: &mera_client::dto::ProviderStatus, active: bool, admin: bool) -> gpui::Div {
@@ -602,7 +606,7 @@ fn integrations(ctl: &Entity<Controller>, c: &Controller, tk: &Tokens, inputs: &
             Some(g) if !g.configured => div().flex().flex_wrap().items_center().gap(px(6.)).text_size(px(14.)).child(t("integrations.googleNotConfigured")).child(button("to-providers", t("settings.tabs.providers"), Kind::Link, 0., tk, act(ctl, |c| c.settings_tab("providers")))),
             Some(g) if g.connected => div().flex().items_center().gap(px(10.)).text_size(px(14.)).child(div().flex_1().child(tf("integrations.googleConnected", &[("email", g.email.as_deref().unwrap_or(""))]))).child(button("google-off", t("integrations.disconnect"), Kind::Outline, 30., tk, act(ctl, |c| c.disconnect_google()))),
             // connecting goes through Google's own pages, signed in in the browser
-            Some(_) => div().flex().child(button("google-on", format!("{} ↗", t("integrations.connectGoogle")), Kind::Primary, 34., tk, act(ctl, |c| c.open_web("settings/integrations")))),
+            Some(_) => div().flex().child(button("google-on", format!("{} ↗", t("integrations.connectGoogle")), Kind::Primary, 34., tk, act(ctl, |c| c.open_web("settings/integrations?connect=google")))),
         })
         .child(hint(tk, t("integrations.googleScopes")));
     let url = c.mcp_url();

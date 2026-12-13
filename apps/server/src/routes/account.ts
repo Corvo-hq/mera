@@ -7,6 +7,7 @@ import { db, j } from "../db";
 import { encrypt, newId } from "../crypto";
 import { meDTO, userPrefs } from "../dto";
 import { isConfigured } from "../providers/registry";
+import { googleAvailable } from "../providers/google";
 import { liveEmbedder, pyannoteClient } from "../voice";
 import { bufferToInt16, concatInt16, rms, voicedOnly, SAMPLE_RATE } from "../voice/audio";
 import { averageEmbeddings } from "../voice/matching";
@@ -38,7 +39,7 @@ export async function accountRoutes(app: FastifyInstance) {
   // ---------------- auth ----------------
   app.get("/api/auth/providers", async () => {
     const w = db().get("SELECT id FROM workspaces ORDER BY created_at LIMIT 1");
-    return { email: true, google: !!w && isConfigured(w.id, "google") };
+    return { email: true, google: googleAvailable(w?.id ?? null) };
   });
 
   app.post("/api/auth/email/start", async (req) => {
@@ -205,7 +206,7 @@ export async function accountRoutes(app: FastifyInstance) {
     r.get("/api/auth/methods", async (req): Promise<SignInMethodsDTO> => {
       const a = auth(req);
       const g = db().get("SELECT email FROM google_tokens WHERE user_id = ?", a.user.id);
-      return { email: a.user.email, google: { available: isConfigured(a.workspaceId, "google"), connectedEmail: g ? (g.email ?? a.user.email) : null } };
+      return { email: a.user.email, google: { available: googleAvailable(a.workspaceId), connectedEmail: g ? (g.email ?? a.user.email) : null } };
     });
 
     r.get("/api/sessions", async (req): Promise<SessionDTO[]> => {

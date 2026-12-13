@@ -17,6 +17,7 @@ import { DEFAULT_USER_PREFS, roleAtLeast } from "@mera/shared";
 import { db, j, type Row } from "./db";
 import type { AuthCtx } from "./auth";
 import { getSettings, isConfigured } from "./providers/registry";
+import { googleAvailable } from "./providers/google";
 import { HttpError } from "./auth";
 
 export function userDTO(u: Row): UserDTO {
@@ -55,7 +56,7 @@ export function capabilities(workspaceId: string): CapabilitiesDTO {
     voiceprint: s.voiceprint,
     llm: s.llm,
     translation: s.translation,
-    google: isConfigured(workspaceId, "google"),
+    google: googleAvailable(workspaceId),
     liveVoiceMatching: s.voiceprint === "mock" || (s.voiceprint === "builtin" && isConfigured(workspaceId, "builtin")) || (s.voiceprint === "pyannote" && isConfigured(workspaceId, "builtin")),
   };
 }

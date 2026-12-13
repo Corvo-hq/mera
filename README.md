@@ -66,6 +66,7 @@ npm run smoke        # 需先啟動伺服器；可用 BASE=http://localhost:8787
 | `MERA_PUBLIC_URL` | `http://localhost:5173` | 對外網址；用於 Email 連結、分享連結與 Google OAuth 回呼 |
 | `MERA_SECRET` | 自動產生到 `data/.secret` | 加密 BYOK 金鑰與聲紋的主金鑰。**正式環境請自行設定並備份**，遺失後已存的金鑰與聲紋都無法解密 |
 | `MERA_DATA_DIR` | `data/` | SQLite 資料庫與暫存檔位置 |
+| `MERA_GOOGLE_CLIENT_ID` / `MERA_GOOGLE_CLIENT_SECRET` | 未設定 | 部署端的 Google OAuth 用戶端；設定後使用者可直接用 Google 登入並連結行事曆，見 [docs/GOOGLE_OAUTH.md](docs/GOOGLE_OAUTH.md) |
 | `MERA_DEV_LOGIN` | 未設定 | 設為 `1` 時，登入 API 直接回傳驗證碼（僅限開發） |
 | `SMTP_URL` / `SMTP_FROM` | 未設定 | 寄送登入驗證碼（被邀請的人用 Email 驗證碼登入後會自動加入工作區） |
 | `AI_GATEWAY_API_KEY` | 未設定 | Vercel AI Gateway 金鑰；設定後新工作區預設使用 AI Gateway |
@@ -90,6 +91,8 @@ npm run smoke        # 需先啟動伺服器；可用 BASE=http://localhost:8787
 金鑰以 AES-256-GCM 加密存在伺服器，瀏覽器只會看到遮罩後的值。每個供應商都有「測試連線」。
 
 ### Google 行事曆與 Meet
+
+雲端部署請在伺服器設定 `MERA_GOOGLE_CLIENT_ID` 與 `MERA_GOOGLE_CLIENT_SECRET`（步驟見 [docs/GOOGLE_OAUTH.md](docs/GOOGLE_OAUTH.md)），使用者不需要另外設定。自架且沒有設定這兩個變數時：
 
 1. 在 Google Cloud Console 建立 OAuth 用戶端（網頁應用程式）。
 2. 授權的重新導向 URI：`${MERA_PUBLIC_URL}/api/auth/google/callback`（開發時為 `http://localhost:5173/api/auth/google/callback`）。

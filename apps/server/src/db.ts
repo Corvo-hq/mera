@@ -226,7 +226,10 @@ CREATE TABLE IF NOT EXISTS oauth_states (
   purpose TEXT NOT NULL,
   user_id TEXT,
   workspace_id TEXT,
-  created_at INTEGER NOT NULL
+  created_at INTEGER NOT NULL,
+  code_verifier TEXT,
+  nonce TEXT,
+  next TEXT
 );
 `;
 
@@ -248,6 +251,10 @@ export class Db {
       if (!cols(t).has(col)) this.raw.exec(`ALTER TABLE ${t} ADD COLUMN ${col} ${def}`);
     };
     add("users", "job_title", "TEXT NOT NULL DEFAULT ''");
+    // Google sign-in: PKCE, the OpenID nonce, and where to go back to
+    add("oauth_states", "code_verifier", "TEXT");
+    add("oauth_states", "nonce", "TEXT");
+    add("oauth_states", "next", "TEXT");
     add("users", "referral_source", "TEXT");
     add("users", "prefs_json", "TEXT NOT NULL DEFAULT '{}'");
     add("sessions", "user_agent", "TEXT NOT NULL DEFAULT ''");
