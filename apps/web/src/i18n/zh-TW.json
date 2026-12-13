@@ -28,7 +28,7 @@
     "recents": "最近",
     "settings": "設定",
     "signOut": "登出",
-    "friends": "好友",
+    "friends": "團隊",
     "collapse": "收合側欄",
     "expand": "展開側欄"
   },
@@ -57,7 +57,9 @@
     "useOther": "改用其他信箱",
     "devCode": "開發模式：登入碼為 {{code}}",
     "or": "或",
-    "continueGoogle": "使用 Google 帳號繼續"
+    "continueGoogle": "使用 Google 帳號繼續",
+    "googleFailed": "Google 登入沒有完成，請再試一次。",
+    "googleEmail": "這個 Google 帳號沒有已驗證的信箱。"
   },
   "onboarding": {
     "stepOf": "第 {{n}} 步，共 {{total}} 步",
@@ -167,8 +169,8 @@
     "captureMic": "僅麥克風",
     "captureMicHint": "實體會議",
     "participants": "與會者",
-    "participantsHint": "加入的同事與好友會透過聲紋辨識，並標上他們的名字。",
-    "noPeople": "目前還沒有同事或好友。",
+    "participantsHint": "加入的同事與團隊成員會透過聲紋辨識，並標上他們的名字。",
+    "noPeople": "目前還沒有同事或團隊成員。",
     "calendarAttendees": "行事曆邀請名單：{{list}}",
     "roles": "發言角色",
     "rolesHint": "告訴 AI 每個人扮演的角色，例如客戶、面試者、決策者。",
@@ -386,8 +388,8 @@
     "tabs": {
       "general": "一般",
       "voiceprint": "聲紋",
-      "team": "團隊與權限",
-      "friends": "好友",
+      "team": "工作區與權限",
+      "friends": "團隊",
       "agents": "AI 助手",
       "vocabulary": "自訂詞彙",
       "providers": "服務供應商 (BYOK)",
@@ -409,7 +411,7 @@
     "theme": "主題"
   },
   "voiceprint": {
-    "description": "聲紋讓 Mera 能把你的發言標記為「你」，包括你的會議，以及把你加入會議的好友的會議。",
+    "description": "聲紋讓 Mera 能把你的發言標記為「你」，包括你的會議，以及把你加入會議的團隊成員的會議。",
     "enrolled": "已建立聲紋",
     "meta": "建立於 {{date}}，{{seconds}} 秒語音，{{dims}} 維",
     "none": "你尚未建立聲紋，Mera 無法把你和其他說話者區分開來。",
@@ -440,26 +442,26 @@
     }
   },
   "friends": {
-    "description": "工作區以外的好友也可以加入你的會議，他們的聲紋會把發言標上名字。",
+    "description": "工作區以外的團隊成員也可以加入你的會議，他們的聲紋會把發言標上名字。",
     "yourUsername": "你的使用者名稱：@{{username}}",
     "usernamePlaceholder": "對方的使用者名稱",
     "add": "送出邀請",
-    "sent": "已送出好友邀請",
-    "none": "還沒有好友。",
+    "sent": "已送出團隊邀請",
+    "none": "團隊裡還沒有成員。",
     "accept": "接受",
     "decline": "拒絕",
     "pending": "等待回覆",
-    "remove": "解除好友",
-    "confirmRemove": "確定解除好友？之後的會議將不再辨識對方。",
+    "remove": "移出團隊",
+    "confirmRemove": "確定將對方移出團隊？之後的會議將不再辨識對方。",
     "shareTitle": "你的個人連結",
-    "shareBody": "把連結傳給對方，或讓對方掃 QR code，就能加你為好友。",
+    "shareBody": "把連結傳給對方，或讓對方掃 QR code，就能把你加入團隊。",
     "copyLink": "複製連結",
     "showQr": "QR code",
-    "qrTitle": "掃描加我好友",
+    "qrTitle": "掃描把我加入團隊",
     "qrHint": "掃描後會開啟 Mera 並自動帶入你的帳號。",
-    "addTitle": "新增好友",
+    "addTitle": "新增團隊成員",
     "invitedBy": "@{{username}} 分享了連結給你，按下方按鈕送出邀請。",
-    "unfriendNote": "移除好友後，從下一次開始或繼續錄音起，就不再辨識對方的聲音。"
+    "unfriendNote": "移出團隊後，從下一次開始或繼續錄音起，就不再辨識對方的聲音。"
   },
   "agents": {
     "description": "AI 助手決定會議中出現哪些建議卡，以及報告的撰寫方式。內建助手適用大多數會議，特殊需求可以自訂。",
@@ -598,7 +600,7 @@
     "googleDescription": "在首頁看到即將開始的 Meet 會議，一鍵帶入標題與與會者啟動 Mera，會後還能匯入參與者名單。",
     "googleNotConfigured": "需要管理員先設定 Google OAuth 用戶端：",
     "googleConnected": "已連結：{{email}}",
-    "connectGoogle": "連結 Google",
+    "connectGoogle": "連結 Google 行事曆",
     "disconnect": "中斷連結",
     "googleScopes": "僅讀取權限：日曆活動與 Meet 會議參與者。",
     "mcpTitle": "連接 AI 助理（MCP）",
@@ -788,7 +790,7 @@
     "lang_en": "英文"
   },
   "profile": {
-    "description": "你在同事與好友眼中的樣子。",
+    "description": "你在同事與團隊成員眼中的樣子。",
     "upload": "上傳照片",
     "avatarHint": "PNG、JPEG 或 WebP，最大 4 MB。",
     "avatarType": "請選擇 PNG、JPEG 或 WebP 圖片。",

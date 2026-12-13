@@ -28,7 +28,7 @@
     "recents": "Recent",
     "settings": "Settings",
     "signOut": "Sign out",
-    "friends": "Friends",
+    "friends": "Team",
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar"
   },
@@ -57,7 +57,9 @@
     "useOther": "Use a different email",
     "devCode": "Dev mode: your code is {{code}}",
     "or": "or",
-    "continueGoogle": "Continue with Google"
+    "continueGoogle": "Continue with Google",
+    "googleFailed": "Google sign-in did not go through. Please try again.",
+    "googleEmail": "This Google account has no verified email."
   },
   "onboarding": {
     "stepOf": "Step {{n}} of {{total}}",
@@ -167,8 +169,8 @@
     "captureMic": "Microphone only",
     "captureMicHint": "In-person meetings",
     "participants": "Who is joining",
-    "participantsHint": "Teammates and friends you add are recognized by their voiceprints and labeled with their names.",
-    "noPeople": "No teammates or friends yet.",
+    "participantsHint": "Coworkers and team members you add are recognized by their voiceprints and labeled with their names.",
+    "noPeople": "No coworkers or team members yet.",
     "calendarAttendees": "From the calendar invite: {{list}}",
     "roles": "Speaker roles",
     "rolesHint": "Tell the agent who plays which part, e.g. client, candidate, decision maker.",
@@ -386,8 +388,8 @@
     "tabs": {
       "general": "General",
       "voiceprint": "Voiceprint",
-      "team": "Team & roles",
-      "friends": "Friends",
+      "team": "Workspace & roles",
+      "friends": "Team",
       "agents": "Agents",
       "vocabulary": "Vocabulary",
       "providers": "Providers (BYOK)",
@@ -409,7 +411,7 @@
     "theme": "Theme"
   },
   "voiceprint": {
-    "description": "Your voiceprint lets Mera label your speech as yours — in your meetings and in the meetings of friends who add you.",
+    "description": "Your voiceprint lets Mera label your speech as yours — in your meetings and in the meetings of team members who add you.",
     "enrolled": "Voiceprint enrolled",
     "meta": "Created {{date}} from {{seconds}}s of speech, {{dims}} dimensions",
     "none": "You have no voiceprint. Without one, Mera cannot tell you apart from other speakers.",
@@ -440,26 +442,26 @@
     }
   },
   "friends": {
-    "description": "Friends outside your workspace can be added to your meetings; their voiceprints label their speech with their names.",
+    "description": "Team members outside your workspace can be added to your meetings; their voiceprints label their speech with their names.",
     "yourUsername": "Your username: @{{username}}",
     "usernamePlaceholder": "Their exact username",
     "add": "Send request",
-    "sent": "Friend request sent",
-    "none": "No friends yet.",
+    "sent": "Team request sent",
+    "none": "No team members yet.",
     "accept": "Accept",
     "decline": "Decline",
     "pending": "Pending",
-    "remove": "Unfriend",
-    "confirmRemove": "Remove this friend? They will no longer be recognized in your meetings.",
+    "remove": "Remove from team",
+    "confirmRemove": "Remove this person from your team? They will no longer be recognized in your meetings.",
     "shareTitle": "Your profile link",
-    "shareBody": "Send this link or let someone scan the QR code to add you as a friend.",
+    "shareBody": "Send this link or let someone scan the QR code to add you to their team.",
     "copyLink": "Copy link",
     "showQr": "QR code",
     "qrTitle": "Scan to add me",
     "qrHint": "Opens Mera with your username filled in.",
-    "addTitle": "Add a friend",
+    "addTitle": "Add to team",
     "invitedBy": "@{{username}} shared their link with you. Send a request below.",
-    "unfriendNote": "Removing a friend stops recognizing their voice from the next time a recording starts or resumes."
+    "unfriendNote": "Removing someone from your team stops recognizing their voice from the next time a recording starts or resumes."
   },
   "agents": {
     "description": "An agent decides which live cards appear and how the report reads. Built-ins cover most meetings; write your own for special cases.",
@@ -598,7 +600,7 @@
     "googleDescription": "See upcoming Meet calls on Home, start Mera with the title and attendees filled in, and import participant names after the call.",
     "googleNotConfigured": "An admin needs to add a Google OAuth client first:",
     "googleConnected": "Connected as {{email}}",
-    "connectGoogle": "Connect Google",
+    "connectGoogle": "Connect Google Calendar",
     "disconnect": "Disconnect",
     "googleScopes": "Read-only access: calendar events and Meet conference participants.",
     "mcpTitle": "Connect AI assistants (MCP)",
@@ -788,7 +790,7 @@
     "lang_en": "English"
   },
   "profile": {
-    "description": "How you appear to teammates and friends.",
+    "description": "How you appear to coworkers and team members.",
     "upload": "Upload photo",
     "avatarHint": "PNG, JPEG or WebP, up to 4 MB.",
     "avatarType": "Please choose a PNG, JPEG or WebP image.",
