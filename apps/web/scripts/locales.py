@@ -310,7 +310,7 @@ L = {
       "local": ("Local (this computer)", "本機（這台電腦）"), "deepgram": ("Deepgram", "Deepgram"), "soniox": ("Soniox", "Soniox"), "speechmatics": ("Speechmatics", "Speechmatics"),
       "webspeech": ("Browser (Web Speech)", "瀏覽器內建（Web Speech）"), "mock": ("Mock (testing)", "模擬（測試用）"),
       "builtin": ("Mera Voiceprint Service", "Mera 聲紋服務"), "pyannote": ("pyannoteAI", "pyannoteAI"), "none": ("Off", "關閉"),
-      "aigateway": ("Vercel AI Gateway", "Vercel AI Gateway"), "anthropic": ("Anthropic Claude", "Anthropic Claude"), "openai": ("OpenAI-compatible", "OpenAI 相容"),
+      "aigateway": ("Vercel AI Gateway", "Vercel AI Gateway"), "anthropic": ("Anthropic Claude", "Anthropic Claude"), "openai": ("OpenAI-compatible", "OpenAI 相容"), "claudecode": ("Claude Code (your subscription)", "Claude Code（你的訂閱）"), "codex": ("Codex (your subscription)", "Codex（你的訂閱）"),
       "llm": ("Language model", "語言模型"), "asr": ("Speech provider (Soniox)", "語音服務內建（Soniox）"), "deepl": ("DeepL", "DeepL"),
       "google": ("Google OAuth client", "Google OAuth 用戶端"),
     },
@@ -333,6 +333,8 @@ L = {
         "aigateway": ("One key for many models. Defaults: anthropic/claude-opus-5.5 for reports, anthropic/claude-haiku-5.5 for live cards and translation. Leave the key empty if the server sets AI_GATEWAY_API_KEY.", "一把金鑰用多家模型。預設：報告用 anthropic/claude-opus-5.5，即時建議與翻譯用 anthropic/claude-haiku-5.5。若伺服器已設定 AI_GATEWAY_API_KEY，金鑰可留白。"),
         "anthropic": ("Default model claude-opus-5-5. Model name is configurable.", "預設模型為 claude-opus-5-5，可自行調整。"),
         "openai": ("Any OpenAI-compatible endpoint (base URL + model).", "任何 OpenAI 相容端點（Base URL + 模型）。"),
+        "claudecode": ("Runs through Claude Code on the server's computer, so usage counts against your own Claude subscription. Only for a server running on your own computer, signed in with `claude` and /login. No tools, no files: the prompt goes in, the text comes out. Use \"Test\" to check it is installed and signed in.", "透過你電腦上的 Claude Code 執行，用量算在你自己的訂閱；僅適用伺服器跑在你自己電腦的情況（要先在那台電腦用 claude 登入）。不給它任何工具或檔案，只送出文字、拿回文字。按「測試」可以確認有沒有安裝、登入。"),
+        "codex": ("Runs through Codex on the server's computer, so usage counts against your own ChatGPT subscription. Only for a server running on your own computer, signed in with `codex login`. Runs read-only in an empty folder. Use \"Test\" to check it is installed and signed in.", "透過你電腦上的 Codex 執行，用量算在你自己的訂閱；僅適用伺服器跑在你自己電腦的情況（要先在那台電腦用 codex login 登入）。在空資料夾裡唯讀執行。按「測試」可以確認有沒有安裝、登入。"),
         "mock": ("Template output for testing without a key.", "以範本產生內容，可在沒有金鑰時測試。"),
       },
       "translation": {

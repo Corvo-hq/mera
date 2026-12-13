@@ -22,7 +22,7 @@ type Kind = "asr" | "voiceprint" | "llm" | "translation";
 const OPTIONS: Record<Kind, string[]> = {
   asr: ["local", "deepgram", "soniox", "speechmatics", "webspeech", "mock"],
   voiceprint: ["builtin", "pyannote", "mock", "none"],
-  llm: ["aigateway", "anthropic", "openai", "mock"],
+  llm: ["aigateway", "anthropic", "openai", "claudecode", "codex", "mock"],
   translation: ["llm", "asr", "deepl", "none"],
 };
 

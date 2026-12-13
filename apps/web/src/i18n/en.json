@@ -534,6 +534,8 @@
       "aigateway": "Vercel AI Gateway",
       "anthropic": "Anthropic Claude",
       "openai": "OpenAI-compatible",
+      "claudecode": "Claude Code (your subscription)",
+      "codex": "Codex (your subscription)",
       "llm": "Language model",
       "asr": "Speech provider (Soniox)",
       "deepl": "DeepL",
@@ -558,6 +560,8 @@
         "aigateway": "One key for many models. Defaults: anthropic/claude-opus-5.5 for reports, anthropic/claude-haiku-5.5 for live cards and translation. Leave the key empty if the server sets AI_GATEWAY_API_KEY.",
         "anthropic": "Default model claude-opus-5-5. Model name is configurable.",
         "openai": "Any OpenAI-compatible endpoint (base URL + model).",
+        "claudecode": "Runs through Claude Code on the server's computer, so usage counts against your own Claude subscription. Only for a server running on your own computer, signed in with `claude` and /login. No tools, no files: the prompt goes in, the text comes out. Use \"Test\" to check it is installed and signed in.",
+        "codex": "Runs through Codex on the server's computer, so usage counts against your own ChatGPT subscription. Only for a server running on your own computer, signed in with `codex login`. Runs read-only in an empty folder. Use \"Test\" to check it is installed and signed in.",
         "mock": "Template output for testing without a key."
       },
       "translation": {

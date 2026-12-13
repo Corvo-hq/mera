@@ -260,7 +260,7 @@ export interface CreateMeetingInput {
 // ---------- BYOK providers ----------
 export type AsrProviderId = "local" | "deepgram" | "soniox" | "speechmatics" | "webspeech" | "mock";
 export type VoiceprintProviderId = "builtin" | "pyannote" | "mock" | "none";
-export type LlmProviderId = "aigateway" | "anthropic" | "openai" | "mock";
+export type LlmProviderId = "aigateway" | "anthropic" | "openai" | "claudecode" | "codex" | "mock";
 export type TranslationProviderId = "llm" | "asr" | "deepl" | "none";
 export type ProviderId = AsrProviderId | VoiceprintProviderId | LlmProviderId | "deepl" | "google";
 

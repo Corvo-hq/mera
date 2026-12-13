@@ -102,6 +102,30 @@ export const PROVIDERS: ProviderDef[] = [
     ],
   },
   {
+    id: "claudecode",
+    kind: "llm",
+    docsUrl: "https://code.claude.com/docs/en/cli-reference",
+    fields: [
+      f("model", "Model (reports)", false, "opus"),
+      f("fastModel", "Live model (cards / translation)", false, "haiku"),
+      f("command", "Command", false, "claude"),
+      f("timeout", "Time limit (seconds)", false, "600"),
+    ],
+    keyless: true,
+  },
+  {
+    id: "codex",
+    kind: "llm",
+    docsUrl: "https://developers.openai.com/codex/cli",
+    fields: [
+      f("model", "Model (reports)", false, "default"),
+      f("fastModel", "Live model (cards / translation)", false, "default"),
+      f("command", "Command", false, "codex"),
+      f("timeout", "Time limit (seconds)", false, "600"),
+    ],
+    keyless: true,
+  },
+  {
     id: "deepl",
     kind: "translation",
     docsUrl: "https://developers.deepl.com/docs/api-reference/translate",

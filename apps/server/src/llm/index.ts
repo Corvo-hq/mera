@@ -1,5 +1,6 @@
 import { AI_GATEWAY_BASE_URL, AI_GATEWAY_FAST_MODEL, AI_GATEWAY_MODEL, getProviderConfig, getSettings } from "../providers/registry";
 import { anthropicLlm } from "./anthropic";
+import { cliLlm } from "./cli";
 import { openaiCompatibleLlm } from "./openai-compatible";
 import type { Llm } from "./types";
 
@@ -26,6 +27,7 @@ export function llmFromConfig(provider: string, cfg: Record<string, string> | nu
       "aigateway",
     );
   }
+  if (provider === "claudecode" || provider === "codex") return cliLlm(provider, cfg);
   if (provider === "anthropic" && cfg?.apiKey) return anthropicLlm(cfg);
   if (provider === "openai" && cfg?.apiKey) return openaiCompatibleLlm(cfg);
   if (provider === "anthropic" && process.env.ANTHROPIC_API_KEY) return anthropicLlm({ apiKey: process.env.ANTHROPIC_API_KEY, ...(cfg ?? {}) });

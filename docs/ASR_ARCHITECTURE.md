@@ -76,3 +76,13 @@
 - **LLM**：走 Gateway 的 Anthropic 相容 Messages API（`baseURL https://ai-gateway.vercel.sh`，模型 `provider/model`），結構化輸出與 effort 都支援。Mera 預設 `anthropic/claude-opus-5.5`（摘要、檢討、專案彙整）與 `anthropic/claude-haiku-5.5`（即時建議卡、逐句翻譯）。
 - **語音轉文字**：Gateway 有串流 STT 模型（`elevenlabs/scribe-v2-realtime`、`microsoft/mai-transcribe-2-streaming`、`openai/gpt-live-transcribe`、`google/gemini-3.5-transcribe-live`、`spacexai/grok-stt`），但官方文件只透過 AI SDK 的 `experimental_streamTranscribe` 使用，原始 WebSocket 協定沒公開，串流模式是否回傳說話者分離也沒寫明。批次轉錄（`/v4/ai/transcription-model`）有 ElevenLabs 的說話者標籤，但不是即時。所以即時逐字稿目前仍建議 Soniox／Speechmatics／Deepgram；Gateway STT 列為下一步評估項目。
 - **Embedding**：有文字 embedding，但沒有聲紋（speaker embedding）模型，聲紋仍用自架服務或 pyannote。
+
+## 6. 用自己的 Claude Code／Codex 訂閱（2026-12-14）
+
+設定 → 服務供應商 → AI 模型可以選「Claude Code（你的訂閱）」或「Codex（你的訂閱）」。伺服器在自己的電腦上執行那台電腦已登入的 CLI，用量算在你的訂閱，不需要 API 金鑰；**只適用伺服器跑在你自己電腦的情況**。伺服器不讀它們的登入資料，只執行指令（`apps/server/src/llm/cli.ts`）：
+
+- Claude Code：`claude -p --output-format json --tools "" --no-session-persistence --setting-sources "" --strict-mcp-config --system-prompt …`，提示從 stdin 送入。
+- Codex：`codex exec --ignore-user-config --ignore-rules --sandbox read-only --ephemeral -o 回覆檔 -`。略過使用者的 config.toml（裡面的 hooks、MCP 和預設模型是給寫程式用的，預設模型用 ChatGPT 登入時不一定能用）。
+- 兩者都在一個空的暫存資料夾執行，用完就刪；同一種最多同時跑 2 個；即時路徑 90 秒、報告 600 秒逾時（可設定）。結構化輸出用提示附上 JSON Schema 再驗證，不合格會重問一次。
+- 「測試連線」只跑 `--version` 和登入狀態檢查（`claude auth status`／`codex login status`），不花用量，也不會顯示帳號資料。
+- 測試用假的 CLI 腳本（`test/unit/llm-cli.test.ts`），不會碰到真的訂閱。

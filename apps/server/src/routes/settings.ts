@@ -41,6 +41,9 @@ export async function testProvider(workspaceId: string, id: ProviderId): Promise
     case "openai":
       if (!cfg.apiKey) throw new Error("No API key saved");
       return llmFromConfig(id, cfg).test();
+    case "claudecode":
+    case "codex":
+      return llmFromConfig(id, cfg).test();
     case "deepl":
       if (!cfg.apiKey) throw new Error("No API key saved");
       return deeplTest(cfg.apiKey);
@@ -92,7 +95,7 @@ export async function settingsRoutes(app: FastifyInstance) {
         z.object({
           asr: z.enum(["local", "deepgram", "soniox", "speechmatics", "webspeech", "mock"]).optional(),
           voiceprint: z.enum(["builtin", "pyannote", "mock", "none"]).optional(),
-          llm: z.enum(["aigateway", "anthropic", "openai", "mock"]).optional(),
+          llm: z.enum(["aigateway", "anthropic", "openai", "claudecode", "codex", "mock"]).optional(),
           translation: z.enum(["llm", "asr", "deepl", "none"]).optional(),
           speakerThreshold: z.number().min(0).max(1).optional(),
           speakerMinSeconds: z.number().min(1).max(30).optional(),
