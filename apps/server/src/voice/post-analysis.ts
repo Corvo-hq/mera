@@ -160,3 +160,56 @@ export function heuristicGuess(
 }
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+export interface SplitPiece {
+  /** the original line's id for the first piece; `${id}~n` for the pieces split off it */
+  id: string;
+  startMs: number;
+  endMs: number;
+  text: string;
+  label: string;
+}
+
+const BREAK = /[，。！？；,.!?;、]\s*|\s+/gu;
+
+/**
+ * Live ASR sometimes glues the end of one person's turn to the next person's words ("…上線時程大家好，
+ * 我是陳志明"). Without word timings we split such a line where the speaker turns change, at the
+ * punctuation or space nearest to the time-proportional character position. Only splits when the
+ * other speaker holds a real share of the line (≥ minMs and ≥ minShare of it).
+ */
+export function splitAtTurns(seg: AlignSeg & { text: string }, turns: Turn[], minMs = 1000, minShare = 0.15): SplitPiece[] {
+  const dur = seg.endMs - seg.startMs;
+  // consecutive runs of speakers over the line's span
+  const runs: { speaker: string; startMs: number; endMs: number }[] = [];
+  for (const t of [...turns].sort((a, b) => a.startMs - b.startMs)) {
+    const s = Math.max(seg.startMs, t.startMs);
+    const e = Math.min(seg.endMs, t.endMs);
+    if (e <= s) continue;
+    const last = runs[runs.length - 1];
+    if (last && last.speaker === t.speaker) last.endMs = e;
+    else runs.push({ speaker: t.speaker, startMs: s, endMs: e });
+  }
+  const big = runs.filter((r) => r.endMs - r.startMs >= minMs && (r.endMs - r.startMs) / dur >= minShare);
+  if (big.length < 2 || dur <= 0) return [{ id: seg.id, startMs: seg.startMs, endMs: seg.endMs, text: seg.text, label: big[0]?.speaker ?? runs[0]?.speaker ?? seg.label ?? "" }];
+  const chars = [...seg.text];
+  const breaks = [...seg.text.matchAll(BREAK)].map((m) => [...seg.text.slice(0, m.index! + m[0].length)].length);
+  const out: SplitPiece[] = [];
+  let from = 0;
+  big.forEach((r, i) => {
+    let to = chars.length;
+    let endMs = seg.endMs;
+    if (i < big.length - 1) {
+      const boundaryMs = (r.endMs + big[i + 1].startMs) / 2;
+      const target = Math.round(((boundaryMs - seg.startMs) / dur) * chars.length);
+      const window = Math.max(3, Math.round(chars.length * 0.25));
+      const near = breaks.filter((b) => b > from && b < chars.length && Math.abs(b - target) <= window).sort((a, b) => Math.abs(a - target) - Math.abs(b - target))[0];
+      to = near ?? Math.min(Math.max(target, from + 1), chars.length - 1);
+      endMs = Math.round(boundaryMs);
+    }
+    const text = chars.slice(from, to).join("").trim();
+    if (text) out.push({ id: out.length ? `${seg.id}~${out.length}` : seg.id, startMs: out.length ? out[out.length - 1].endMs : seg.startMs, endMs, text, label: r.speaker });
+    from = to;
+  });
+  return out.length ? out : [{ id: seg.id, startMs: seg.startMs, endMs: seg.endMs, text: seg.text, label: big[0].speaker }];
+}

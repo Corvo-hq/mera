@@ -35,7 +35,9 @@ into a temp dir and needs Chrome (`CHROME_PATH`, default `/usr/bin/google-chrome
 - Synthetic voices (`test/support/voices.ts`): pitch + formants, so the mock embedder tells A, B and C
   apart exactly the same way on every run. Ground truth is the mock ASR script (`src/asr/mock.ts`):
   speaker "1" is A, "2" is B, "3" is C.
-- Real speech for manual benchmarks (GPU, not in `npm test`): `scripts/bench-asr.ts` with edge-tts clips.
+- Real speech for manual checks (GPU, not in `npm test`): `scripts/bench-asr.ts` (ASR accuracy) and
+  `scripts/real-voice-check.ts <dir>` (whole meeting → post-meeting speaker analysis; prints who said each line vs. who Mera says).
+  Findings from these runs become unit tests with the recorded numbers (see "turns Sortformer actually returned").
 
 ## Not covered automatically (check by hand when touched)
 

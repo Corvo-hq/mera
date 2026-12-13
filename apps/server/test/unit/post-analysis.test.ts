@@ -152,3 +152,39 @@ describe("preflight: post-meeting analysis", async () => {
     expect(analysisCheck({ ...base, voiceprint: "mock" }, null).code).toBe("anLiveLabels");
   });
 });
+
+describe("splitting a line the live ASR glued across two speakers", async () => {
+  const { splitAtTurns } = await import("../../src/voice/post-analysis");
+  // real case from a 3-voice run: A's closing words and B's self-introduction came back as one line
+  const seg = { id: "s1", startMs: 600, endMs: 13000, label: "0", text: "大家早安，我們開始今天的週會。今天主要確認新版本的上線時程。大家好，我是陳志明，負責前端。" };
+  const turns = [T("u1", 600, 7400), T("u2", 8100, 13000)];
+  it("splits at the punctuation nearest the turn change and gives each part its speaker", () => {
+    const parts = splitAtTurns(seg, turns);
+    expect(parts.map((p) => [p.id, p.label, p.text])).toEqual([
+      ["s1", "u1", "大家早安，我們開始今天的週會。今天主要確認新版本的上線時程。"],
+      ["s1~1", "u2", "大家好，我是陳志明，負責前端。"],
+    ]);
+    expect(parts[0].endMs).toBe(parts[1].startMs);
+  });
+  it("leaves a line alone when the other speaker only brushes it (overlap, a cough)", () => {
+    const parts = splitAtTurns(seg, [T("u1", 600, 12500), T("u2", 12500, 13000)]);
+    expect(parts).toEqual([{ id: "s1", startMs: 600, endMs: 13000, text: seg.text, label: "u1" }]);
+  });
+  it("splits English on spaces when there is no punctuation", () => {
+    const parts = splitAtTurns({ id: "e", startMs: 0, endMs: 6000, label: null, text: "sounds good to me what about the budget numbers" }, [T("a", 0, 2600), T("b", 2700, 6000)]);
+    expect(parts.map((p) => p.label)).toEqual(["a", "b"]);
+    expect(parts.map((p) => p.text).join(" ")).toBe("sounds good to me what about the budget numbers");
+  });
+});
+
+describe("splitting with the turns Sortformer actually returned", async () => {
+  const { splitAtTurns, mergeAdjacent } = await import("../../src/voice/post-analysis");
+  it("moves a self-introduction glued to the previous speaker's line over to the new speaker", () => {
+    // recorded run (real voices): the ASR line spans 0.9–12.1 s, B starts speaking at ~9.9 s
+    const turns = mergeAdjacent([T("u1", 800, 3760), T("u1", 4480, 7600), T("u1", 9120, 9760), T("u2", 9920, 12080), T("u2", 12560, 17040)]);
+    const parts = splitAtTurns({ id: "x", startMs: 900, endMs: 12100, label: "0", text: "大家早安我們開始今天的週會今天主要確認新版本的上線時程大家好！我是陳志明！負前端！" }, turns);
+    expect(parts.map((p) => p.label)).toEqual(["u1", "u2"]);
+    expect(parts[1].text).toContain("我是陳志明");
+    expect(parts[0].text).toContain("上線時程");
+  });
+});

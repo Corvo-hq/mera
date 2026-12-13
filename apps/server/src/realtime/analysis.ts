@@ -14,6 +14,8 @@ import {
   mergeAdjacent,
   pickClips,
   renameClusters,
+  splitAtTurns,
+  type SplitPiece,
   talkStats,
   turnsFromSegments,
   type Guess,
@@ -115,6 +117,12 @@ export async function analyzeMeeting(meetingId: string): Promise<void> {
     const rawTurns = remote?.length ? mergeAdjacent(remote) : turnsFromSegments(segs);
     const { turns, order } = renameClusters(rawTurns);
     const newLabels = alignSegments(segs, turns);
+    // lines the live ASR glued across a speaker change are split where the turns change
+    const splits = new Map<string, SplitPiece[]>();
+    for (const sg of segs) {
+      const parts = splitAtTurns(sg, turns);
+      if (parts.length > 1) splits.set(sg.id, parts);
+    }
 
     // manual corrections follow the person to the cluster holding most of their lines
     const carry = labelCarryOver(segs, newLabels);
@@ -126,7 +134,31 @@ export async function analyzeMeeting(meetingId: string): Promise<void> {
     }
 
     db().tx(() => {
-      for (const s of segs) db().run("UPDATE segments SET speaker_label = ? WHERE id = ?", newLabels.get(s.id) ?? s.label, s.id);
+      for (const s of segs) {
+        const parts = splits.get(s.id);
+        if (!parts) {
+          db().run("UPDATE segments SET speaker_label = ? WHERE id = ?", newLabels.get(s.id) ?? s.label, s.id);
+          continue;
+        }
+        const [first, ...rest] = parts;
+        db().run("UPDATE segments SET speaker_label = ?, text = ?, end_ms = ? WHERE id = ?", first.label, first.text, first.endMs, s.id);
+        const lang = db().get("SELECT lang FROM segments WHERE id = ?", s.id)?.lang ?? null;
+        for (const p of rest)
+          db().run(
+            "INSERT OR REPLACE INTO segments (id, meeting_id, seq, speaker_label, text, lang, translation, start_ms, end_ms) VALUES (?, ?, 0, ?, ?, ?, NULL, ?, ?)",
+            p.id,
+            meetingId,
+            p.label,
+            p.text,
+            lang,
+            p.startMs,
+            p.endMs,
+          );
+      }
+      // keep lines in time order after splitting
+      db()
+        .all("SELECT id FROM segments WHERE meeting_id = ? ORDER BY start_ms, seq", meetingId)
+        .forEach((r, i) => db().run("UPDATE segments SET seq = ? WHERE id = ?", i + 1, r.id));
       db().run("DELETE FROM speaker_map WHERE meeting_id = ?", meetingId);
       db().run("DELETE FROM meeting_speakers WHERE meeting_id = ?", meetingId);
       for (const [label, r] of carried)
@@ -187,7 +219,9 @@ export async function analyzeMeeting(meetingId: string): Promise<void> {
     const named = new Map<string, string>();
     for (const r of db().all("SELECT speaker_label, display_name FROM speaker_map WHERE meeting_id = ?", meetingId)) named.set(r.speaker_label, r.display_name);
     const unknown = order.filter((l) => !named.has(l));
-    const lines = segs.map((s) => ({ label: newLabels.get(s.id) ?? s.label, text: s.text, startMs: s.startMs }));
+    const lines = segs.flatMap((s) =>
+      splits.get(s.id)?.map((p) => ({ label: p.label as string | null, text: p.text, startMs: p.startMs })) ?? [{ label: newLabels.get(s.id) ?? s.label, text: s.text, startMs: s.startMs }],
+    );
     const owner = db().get("SELECT name FROM users WHERE id = ?", m.owner_id);
     const people = candidatePeople(m, library.map((e) => e.name));
     let guesses = new Map<string, Guess>();
