@@ -13,3 +13,6 @@ mera-audio = { path = "../mera-audio" }
 # Windows (WASAPI, incl. loopback of the default output) and macOS (Core Audio mic) use cpal.
 [target.'cfg(not(target_os = "linux"))'.dependencies]
 cpal = "0.16"
+
+[dev-dependencies]
+tempfile = "3"

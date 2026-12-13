@@ -25,7 +25,8 @@ fn open(device: &cpal::Device, source: usize, tx: Sender<Chunk>) -> Result<cpal:
     Ok(stream)
 }
 
-struct Streams(Vec<cpal::Stream>);
+// held only so the streams keep running until dropped
+struct Streams(#[allow(dead_code)] Vec<cpal::Stream>);
 // cpal streams are !Send on some hosts; they are only dropped, from the owning thread's handle
 unsafe impl Send for Streams {}
 

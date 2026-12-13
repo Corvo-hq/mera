@@ -11,6 +11,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::thread;
 
+mod file;
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(not(target_os = "linux"))]
@@ -38,16 +39,37 @@ pub struct Capture {
 
 impl Capture {
     /// Start system audio + mic. Fails only if neither source can start.
+    ///
+    /// `MERA_CAPTURE_FILE=<16-bit WAV>` plays that file instead (demos, measurements, tests).
     pub fn start() -> Result<Self, String> {
+        match std::env::var("MERA_CAPTURE_FILE") {
+            Ok(path) if !path.is_empty() => Self::from_file(&path),
+            _ => Self::devices(),
+        }
+    }
+
+    /// The real devices.
+    pub fn devices() -> Result<Self, String> {
         let (tx, rx) = channel::<Chunk>();
         #[cfg(target_os = "linux")]
         let (sources, stop) = linux::start(tx)?;
         #[cfg(not(target_os = "linux"))]
         let (sources, stop) = cpal_backend::start(tx)?;
+        Ok(Self::mixed(rx, sources, stop))
+    }
+
+    /// A WAV file played in real time as the system audio.
+    pub fn from_file(path: &str) -> Result<Self, String> {
+        let (tx, rx) = channel::<Chunk>();
+        let (sources, stop) = file::start(path, tx)?;
+        Ok(Self::mixed(rx, sources, stop))
+    }
+
+    fn mixed(rx: Receiver<Chunk>, sources: Sources, stop: Box<dyn FnMut() + Send>) -> Self {
         let (ftx, frx) = channel();
         let level = Arc::new(Mutex::new(0.0));
         spawn_mixer(rx, ftx, sources, level.clone());
-        Ok(Self { frames: frx, sources, level, stop })
+        Self { frames: frx, sources, level, stop }
     }
 
     /// Recent loudness of the mixed signal, 0–1.
