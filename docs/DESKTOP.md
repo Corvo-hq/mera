@@ -19,8 +19,9 @@ window (Document Picture-in-Picture). What a browser cannot do:
 - GPUI left the Zed repo on 2026-12-09: own repo, Apache-2.0, `gpui` 0.3.0 + `gpui_platform` 0.3.0 on crates.io.
   Platforms: macOS (Metal), Windows (DirectX 11), Linux (Vulkan, Wayland + X11), web; iOS experimental.
 - `gpui-component` (Longbridge, used in Longbridge Pro) gives inputs, lists, tables, theming.
-- Built and ran on this machine (Ubuntu, Wayland, NVIDIA): a 380×240 always-on-top window
-  (`WindowKind::PopUp`) with CJK text. Release binary 12.7 MB (before LTO/strip), ~7.6 MB RSS, ~0% CPU idle.
+- `gpui_platform` depends on its Linux backend with default features off: without
+  `features = ["wayland", "x11"]` an app silently runs **headless** (no window, no error). The first
+  trial here measured that by mistake (7.6 MB, 0% CPU); real numbers are under "v0" below.
 - `Window` implements `HasWindowHandle`, so the capture-exclusion calls above can be made on the
   native window ourselves (GPUI has no option for it).
 - Risks: 0.x API (0.2 → 0.3 renamed `Application::new()` to `gpui_platform::application()`), docs are
@@ -30,19 +31,48 @@ Alternatives if GPUI blocks us: **Slint** (stable 1.x, small binaries, declarati
 Windows/macOS/Linux), **Iced** (Elm-style, wgpu), **Tauri** (reuses the React UI, bigger and
 WebView-based). Recommendation: GPUI, with Slint as the fallback.
 
-## Proposed v0
+## v0 (apps/desktop)
 
-`apps/desktop` (GPUI) on the shared crates:
+Screens are placeholders on Mera's tokens (greys + the coral accent) until the designed ones arrive;
+all behaviour lives in `src/controller.rs`, views in `src/views/` only read it and call it.
 
-- `crates/mera-protocol`: the realtime protocol, contract-tested against the server (done).
-- `crates/mera-capture`: system audio + mic → 16 kHz PCM16. Linux: PulseAudio/PipeWire monitor
-  (`parec`, no native build deps); Windows: WASAPI loopback; macOS: ScreenCaptureKit audio.
-- `crates/mera-client`: sign-in (device code from the web app), meetings list, WebSocket session.
-- Window: always-on-top caption panel (who is speaking, Unknown N, last lines), hidden from capture
-  where the OS allows; tray with start/stop.
+| Piece | Where | Notes |
+| --- | --- | --- |
+| Sign in | `controller.rs`, server `routes/devices.ts`, web `/pair` | the app shows a code and opens `/pair?code=…`; the signed-in browser approves; the session token is saved 0600 in `~/.config/mera/desktop.json` |
+| Meetings | `controller.rs` | list (last 50), new meeting + record, continue a meeting that wasn't ended |
+| Capture | `crates/mera-capture` | Linux: default sink monitor + default source via `parec`; Windows: WASAPI loopback + mic (cpal); macOS: mic only (ScreenCaptureKit system audio is not in v0). `MERA_CAPTURE_FILE=<wav>` plays a file instead (demos, tests) |
+| Streaming | `crates/mera-client` | WebSocket session with reconnect/backoff, resumes from the server's `resumedFromMs` without losing or repeating audio |
+| Caption window | `views/overlay.rs`, `main.rs` | who is speaking, Unknown N, last lines + translation, timer, pause/stop. Wayland: a layer-shell overlay where the compositor has it (KDE, sway, Hyprland); GNOME Wayland has no way for an app to stay on top, so it is a normal window and says "Alt+Space → Always on Top". X11: above all windows |
+| Hidden from screen sharing | `exclusion.rs` | Windows 10 2004+: `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)`; macOS: `NSWindow.sharingType = none` (ScreenCaptureKit apps on macOS 15+ may still see it); Linux: not possible, the window says so |
+| Tray | `tray.rs` | Linux: StatusNotifierItem (`ksni`; GNOME needs the AppIndicator extension); Windows/macOS: `tray-icon`. Show / Record / Stop / Quit |
+| Strings | `i18n.rs` | the `desktop` section of the web app's locales (`apps/web/scripts/locales.py`); zh-TW unless the system language is another one, then English |
+
+Measured 2026-12-13 on this machine (release, `strip`, fat LTO; Xvfb, so Mesa's software renderer
+instead of the GPU):
+
+| | |
+| --- | --- |
+| binary | 22.8 MB (`target/release/mera`) |
+| idle, signed in | 0.8% of one core; RSS 236 MB, of which ~59 MB is the app's own memory and the rest mapped GPU driver code (Mesa llvmpipe's LLVM 43 MB, NVIDIA libraries wgpu probes) |
+| recording (file source, local ASR on the server) | 2.7% of one core; ~64 MB own memory, RSS 250 MB |
+
+Cross-checks: `cargo check --target x86_64-pc-windows-gnu -p mera-desktop` passes (needs a
+`windres`; a stub is fine for `check`). macOS can't be checked from Linux (GPUI's Apple build script
+runs only on a Mac); `mera-capture` and `mera-client` check for `aarch64-apple-darwin`.
+
+### Run it
+
+```sh
+cargo run -p mera-desktop --release
+```
+
+Sign in with the address you open Mera at (e.g. `http://localhost:8787`). Linux needs PulseAudio or
+PipeWire's `parec` (installed with `pulseaudio-utils`/`pipewire-pulse`).
 
 ## Building Rust here
 
-`cargo` needs a C compiler/linker. Normal setup: `sudo apt install build-essential pkg-config`.
+`cargo` needs a C compiler/linker. Normal setup: `sudo apt install build-essential pkg-config
+libxkbcommon-dev libxcb1-dev` (fontconfig is loaded at runtime, see `.cargo/config.toml`).
 This machine has no system gcc, so builds use Zig's clang through `~/.local/share/mera-dev/bin/cc`
-(put that directory before `~/.cargo/bin` in `PATH`).
+(put that directory before `~/.cargo/bin` in `PATH`); libraries without `-dev` symlinks are linked
+from `~/.local/share/mera-dev/lib`.

@@ -25,7 +25,9 @@ Every change ships with tests, and every test must earn its place:
 | `apps/server/test/integration/` | real server + DB + WebSocket: post-meeting speaker separation → save to library → next meeting recognises them; permissions; retention deletion; keyless local ASR (regression for e49ac24) | `npm test` |
 | `apps/server/test/support/` | `harness.ts` (boot server on a random port with a temp data dir, dev sign-in, run a whole meeting over the WS), `voices.ts` (deterministic synthetic voices) | — |
 | `apps/web/src/**/*.test.ts` | UI logic: i18n parity (zh-TW ⇄ en), capture error mapping, read-along pointer, floating captions view (names, Unknown N numbering) | `npm test` |
-| `crates/*/tests/` | Rust: the realtime protocol contract (`mera-protocol` parses every message in `packages/shared/fixtures/realtime-server.jsonl`, sends the wire names the server expects, PCM framing) | `npm run test:rust` |
+| `crates/*/tests/` | Rust: the realtime protocol contract (`mera-protocol` parses every message in `packages/shared/fixtures/realtime-server.jsonl`, sends the wire names the server expects, PCM framing); `mera-client` against a scripted WS server (reconnect without loss or reordering, 4401 not retried, pause drops audio) and against a real spawned server (`tests/server.rs`: pair, stream `intro-zh.wav`, transcript + saved duration; `MERA_IT_ASR=local` uses the local speech service and checks the words) | `npm run test:rust` |
+| `crates/*/src` unit tests | resampling/mixing/framing, WAV file source (real-time pace, silence after the file), backoff, caption numbering, config file | `npm run test:rust` |
+| `apps/desktop/src` | the app without its window: pairing/revoked session/denied flows, session events → phase/timer/captions, shared strings parity; `e2e.rs` drives the Controller against a spawned server: sign in by pairing, record the fixture through the real capture path, pause/resume/stop, meeting ended | `npm run test:rust` |
 | `apps/server/test/integration/protocol-contract.test.ts` | a real meeting's WS messages must all be shapes the Rust fixture covers; re-record with `UPDATE_FIXTURES=1 npm test`, then run `npm run test:rust` | `npm test` |
 | `apps/web/e2e/` | Chrome against a fresh build served by the real server: speaker panel, save to library with consent, library page (`speakers.e2e.ts`); floating live captions in Document PiP with Chrome's fake mic: unknown voices, rename, pause, closes with the page (`pip.e2e.ts`) | `npm run test:e2e` |
 
@@ -46,3 +48,4 @@ into a temp dir and needs Chrome (`CHROME_PATH`, default `/usr/bin/google-chrome
 - Real GPU models (WhisperLiveKit, Sortformer `/diarize`, ECAPA) — `services/*`; use `scripts/bench-asr.ts`.
 - The LLM identity guess with a real model (the rule-based guess is unit-tested).
 - Browser tab-audio capture (needs a human to pick a tab).
+- Desktop windows: rendering and clicks (checked by driving the app on Xvfb with XTest; see `docs/ui/desktop-*.png`), the tray, real devices (`parec`/WASAPI), capture exclusion on Windows/macOS.
