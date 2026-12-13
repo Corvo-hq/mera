@@ -306,3 +306,45 @@ pub enum VoiceTarget {
     Contact(String),
     Me,
 }
+
+// ---- projects ---------------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Project {
+    pub id: String,
+    pub name: String,
+    pub objective: String,
+    pub meeting_count: u32,
+    pub file_count: u32,
+    pub created_at: String,
+    /// the roll-up of its meetings, once written
+    pub summary: Option<String>,
+}
+
+/// A reference file: only its text is on the server.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct KnowledgeFile {
+    pub id: String,
+    pub name: String,
+    pub mime: String,
+    pub tokens: u64,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ProjectDetail {
+    pub project: Project,
+    pub meetings: Vec<crate::api::MeetingSummary>,
+    pub files: Vec<KnowledgeFile>,
+}
+
+/// A file's text, read on this computer, to add to a project or a meeting.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NewFile {
+    pub name: String,
+    pub mime: String,
+    pub text: String,
+}

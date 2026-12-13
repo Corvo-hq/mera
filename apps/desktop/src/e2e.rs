@@ -398,3 +398,67 @@ fn cleans_up_speakers_after_a_meeting() {
     until(&mut c, 10, "the recording gone", |c| c.report.as_ref().unwrap().meeting.as_ref().is_some_and(|m| m.audio.state == "deleted"));
     assert!(matches!(api.clip(&id, 0.0, 1000.0), Err(mera_client::ApiError::Http { status: 404, .. })));
 }
+
+#[test]
+fn projects_group_meetings_files_and_a_roll_up() {
+    use crate::projects::ProjectDialog;
+    mera_client::api::install_crypto();
+    let Some(demo) = spawn_demo() else { return };
+    let base = demo.info["base"].as_str().unwrap().to_owned();
+    let api = mera_client::Api::new(&base, mera_client::config::Config::load(&demo.cfg).token).unwrap();
+    let client = demo.info["meetings"]["client"].as_str().unwrap().to_owned();
+    let mut c = Controller::new(demo.cfg.clone());
+
+    // the list has the demo's project; a new one opens once made
+    c.go(Route::Projects);
+    until(&mut c, 10, "the projects", |c| c.projects.list.as_ref().is_some_and(|l| l.len() == 1) && c.role.is_some());
+    assert_eq!(c.role.as_deref(), Some("owner"));
+    c.project_dialog(Some(ProjectDialog::New));
+    assert_eq!(c.projects.fill, Some(Default::default()), "the form starts empty");
+    c.create_project("  ", "");
+    assert!(!c.projects.busy, "not without a name");
+    c.create_project("客戶 A", "拿下年約");
+    until(&mut c, 10, "the new project", |c| matches!(&c.route, Route::Project(_)) && c.project.as_ref().is_some_and(|p| p.detail.is_some()));
+    let pid = c.project.as_ref().unwrap().id.clone();
+    assert_eq!(c.project.as_ref().unwrap().project().unwrap().name, "客戶 A");
+
+    // reference files: Markdown and PDF are read here, their text goes up; others are refused by name
+    let dir = tempfile::tempdir().unwrap();
+    let md = dir.path().join("報價.md");
+    std::fs::write(&md, "# 報價\n每席 NT$300").unwrap();
+    let pptx = dir.path().join("deck.pptx");
+    std::fs::write(&pptx, b"x").unwrap();
+    c.add_files(vec![md, pptx]);
+    until(&mut c, 10, "the file", |c| c.project.as_ref().unwrap().detail.as_ref().unwrap().files.len() == 1);
+    assert!(c.notice.as_deref().is_some_and(|n| n.contains("deck.pptx")), "says which file was not added: {:?}", c.notice);
+    let f = &c.project.as_ref().unwrap().detail.as_ref().unwrap().files[0];
+    assert_eq!((f.name.as_str(), f.mime.as_str()), ("報價.md", "text/markdown"));
+    let fid = f.id.clone();
+    c.remove_file(&fid);
+    until(&mut c, 10, "no file", |c| c.project.as_ref().unwrap().detail.as_ref().unwrap().files.is_empty());
+
+    // move the client meeting here: only meetings elsewhere are offered
+    c.project_dialog(Some(ProjectDialog::Move));
+    until(&mut c, 10, "the meetings to move", |c| c.project.as_ref().unwrap().movable.is_some());
+    assert!(c.project.as_ref().unwrap().movable.as_ref().unwrap().iter().any(|m| m.id == client));
+    c.toggle_move_pick(&client);
+    c.move_here();
+    until(&mut c, 10, "the move", |c| c.project.as_ref().unwrap().detail.as_ref().unwrap().meetings.iter().any(|m| m.id == client));
+    assert!(c.project.as_ref().unwrap().dialog.is_none());
+    assert_eq!(api.meeting(&client).unwrap().project_id.as_deref(), Some(pid.as_str()));
+
+    // the roll-up of its meetings
+    c.summarize_project();
+    until(&mut c, 30, "the summary", |c| c.project.as_ref().unwrap().project().unwrap().summary.is_some());
+    assert!(!c.project.as_ref().unwrap().summarizing);
+
+    // edit, then delete: the meeting stays, in no project
+    c.project_dialog(Some(ProjectDialog::Edit));
+    assert_eq!(c.project.as_ref().unwrap().fill, Some(("客戶 A".into(), "拿下年約".into())));
+    c.update_project("客戶 A（續約）", "續約");
+    until(&mut c, 10, "the rename", |c| c.project.as_ref().unwrap().project().unwrap().name == "客戶 A（續約）");
+    c.project_dialog(Some(ProjectDialog::Delete));
+    c.delete_project();
+    until(&mut c, 10, "back on the list", |c| c.route == Route::Projects && c.projects.list.as_ref().is_some_and(|l| l.iter().all(|p| p.id != pid)));
+    assert_eq!(api.meeting(&client).unwrap().project_id, None, "the meeting stays, in no project");
+}

@@ -24,6 +24,8 @@ log = "0.4"
 raw-window-handle = "0.6"
 png = "0.17"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+# text out of PDFs added to a project (pure Rust)
+pdf-extract = "0.12"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 ksni = { version = "0.3", default-features = false, features = ["blocking", "async-io"] }

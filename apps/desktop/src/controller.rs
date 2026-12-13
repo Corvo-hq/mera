@@ -131,6 +131,10 @@ pub struct Controller {
     player: Option<mera_capture::Player>,
     /// the signed-in user's id, once asked (to tell "me" from teammates)
     me: Option<String>,
+    /// your role in the workspace, once asked
+    pub role: Option<String>,
+    pub projects: crate::projects::Projects,
+    pub project: Option<crate::projects::ProjectPage>,
     captions: Captions,
     api: Option<Api>,
     cfg: Config,
@@ -171,6 +175,9 @@ impl Controller {
             clipboard: None,
             player: None,
             me: None,
+            role: None,
+            projects: Default::default(),
+            project: None,
             captions: Captions::default(),
             api,
             cfg,
@@ -237,6 +244,22 @@ impl Controller {
             self.report = None;
         }
         self.player = None;
+        match &route {
+            Route::Projects => self.load_projects(),
+            Route::Project(id) => {
+                if self.project.as_ref().is_none_or(|p| &p.id != id) {
+                    self.project = Some(crate::projects::ProjectPage::new(id));
+                }
+                self.load_project();
+            }
+            _ => {}
+        }
+        if !matches!(route, Route::Project(_)) {
+            self.project = None;
+        }
+        if self.role.is_none() {
+            self.fetch_or(|api| api.role(), |c, r| c.role = Some(r), |_, _| {});
+        }
         if route == Route::Meetings {
             self.refresh();
         }
@@ -254,6 +277,209 @@ impl Controller {
             },
         );
         self.load_analysis();
+    }
+
+    // ---- projects -------------------------------------------------------------------------
+
+    pub fn load_projects(&mut self) {
+        self.fetch(|api| api.projects(), |c, l| c.projects.list = Some(l));
+    }
+
+    pub fn load_project(&self) {
+        let Some(id) = self.project.as_ref().map(|p| p.id.clone()) else { return };
+        self.fetch(
+            move |api| api.project(&id),
+            |c, d| {
+                if let Some(p) = c.project.as_mut().filter(|p| p.id == d.project.id) {
+                    p.detail = Some(d);
+                }
+            },
+        );
+    }
+
+    /// The list's dialog (a new project) or the open project's (edit, move meetings here, delete).
+    pub fn project_dialog(&mut self, d: Option<crate::projects::ProjectDialog>) {
+        use crate::projects::ProjectDialog;
+        match &mut self.project {
+            Some(p) => {
+                p.open(d);
+                if d == Some(ProjectDialog::Move) {
+                    self.fetch(|api| api.all_meetings(), |c, all| {
+                        if let Some(p) = c.project.as_mut() {
+                            p.set_movable(all);
+                        }
+                    });
+                }
+            }
+            None => {
+                self.projects.dialog = d;
+                self.projects.busy = false;
+                self.projects.fill = (d == Some(ProjectDialog::New)).then(Default::default);
+            }
+        }
+    }
+
+    pub fn create_project(&mut self, name: &str, objective: &str) {
+        let Some((name, objective)) = crate::projects::form(name, objective) else { return };
+        self.projects.busy = true;
+        self.fetch_or(
+            move |api| api.create_project(&name, &objective),
+            |c, p| {
+                c.projects.dialog = None;
+                c.projects.busy = false;
+                c.go(Route::Project(p.id));
+            },
+            |c, e| {
+                c.projects.busy = false;
+                c.failed(e);
+            },
+        );
+    }
+
+    pub fn update_project(&mut self, name: &str, objective: &str) {
+        let Some((name, objective)) = crate::projects::form(name, objective) else { return };
+        let Some(p) = self.project.as_mut() else { return };
+        p.busy = true;
+        let id = p.id.clone();
+        self.fetch_or(
+            move |api| api.update_project(&id, &name, &objective),
+            |c, pr| {
+                if let Some(d) = c.project.as_mut().and_then(|p| {
+                    p.dialog = None;
+                    p.busy = false;
+                    p.detail.as_mut()
+                }) {
+                    d.project = pr;
+                }
+            },
+            |c, e| {
+                if let Some(p) = c.project.as_mut() {
+                    p.busy = false;
+                }
+                c.failed(e);
+            },
+        );
+    }
+
+    pub fn delete_project(&mut self) {
+        let Some(id) = self.project.as_ref().map(|p| p.id.clone()) else { return };
+        self.fetch(move |api| api.delete_project(&id), |c, _| c.go(Route::Projects));
+    }
+
+    /// Roll the project's meetings up (the AI writes it; this waits for it).
+    pub fn summarize_project(&mut self) {
+        let Some(p) = self.project.as_mut() else { return };
+        if p.summarizing {
+            return;
+        }
+        p.summarizing = true;
+        let id = p.id.clone();
+        self.fetch_or(
+            move |api| api.summarize_project(&id),
+            |c, pr| {
+                if let Some(p) = c.project.as_mut().filter(|p| p.id == pr.id) {
+                    p.summarizing = false;
+                    if let Some(d) = p.detail.as_mut() {
+                        d.project = pr;
+                    }
+                }
+            },
+            |c, e| {
+                if let Some(p) = c.project.as_mut() {
+                    p.summarizing = false;
+                }
+                c.failed(e);
+            },
+        );
+    }
+
+    /// Read these files here and add their text to the project; says which could not be added.
+    pub fn add_files(&mut self, paths: Vec<PathBuf>) {
+        let Some(p) = self.project.as_mut() else { return };
+        if paths.is_empty() {
+            return;
+        }
+        p.uploading = true;
+        let id = p.id.clone();
+        self.fetch_or(
+            move |api| {
+                let mut errors = vec![];
+                for path in paths {
+                    match crate::files::read(&path) {
+                        Ok(f) => {
+                            if let Err(e) = api.add_project_file(&id, &f) {
+                                if matches!(e, ApiError::Unauthorized) {
+                                    return Err(e);
+                                }
+                                errors.push(format!("{}: {e}", f.name));
+                            }
+                        }
+                        Err(e) => errors.push(e),
+                    }
+                }
+                Ok(errors)
+            },
+            |c, errors| {
+                if let Some(p) = c.project.as_mut() {
+                    p.uploading = false;
+                }
+                if !errors.is_empty() {
+                    c.notice = Some(errors.join("\n"));
+                }
+                c.load_project();
+            },
+            |c, e| {
+                if let Some(p) = c.project.as_mut() {
+                    p.uploading = false;
+                }
+                c.failed(e);
+            },
+        );
+    }
+
+    pub fn remove_file(&mut self, file_id: &str) {
+        let f = file_id.to_owned();
+        self.fetch(move |api| api.delete_file(&f), |c, _| c.load_project());
+    }
+
+    pub fn toggle_move_pick(&mut self, meeting_id: &str) {
+        if let Some(p) = self.project.as_mut() {
+            p.toggle_pick(meeting_id);
+        }
+    }
+
+    pub fn move_here(&mut self) {
+        let Some(p) = self.project.as_mut() else { return };
+        if p.picked.is_empty() {
+            return;
+        }
+        p.busy = true;
+        let (id, picked) = (p.id.clone(), p.picked.clone());
+        let n = picked.len();
+        self.fetch_or(
+            move |api| picked.iter().try_for_each(|m| api.move_meeting(m, Some(&id))),
+            move |c, _| {
+                if let Some(p) = c.project.as_mut() {
+                    p.open(None);
+                }
+                c.notice = Some(tf("projects.moved", &[("n", &n.to_string())]));
+                c.load_project();
+            },
+            |c, e| {
+                if let Some(p) = c.project.as_mut() {
+                    p.busy = false;
+                }
+                c.failed(e);
+                c.load_project();
+            },
+        );
+    }
+
+    /// Start recording a new meeting in the open project.
+    pub fn record_in_project(&mut self) {
+        let Some(id) = self.project.as_ref().map(|p| p.id.clone()) else { return };
+        self.go(Route::Meetings);
+        self.record_new_in("", Some(id));
     }
 
     // ---- who spoke ------------------------------------------------------------------------
@@ -552,10 +778,17 @@ impl Controller {
         );
     }
 
-    /// "meeting:<id>[:<tab>]": go straight to a page.
+    /// "meeting:<id>[:<tab>]", "projects" or "project:<id>": go straight to a page.
     pub fn open(&mut self, what: &str) {
         let mut parts = what.split(':');
-        if let (Some("meeting"), Some(id)) = (parts.next(), parts.next()) {
+        let kind = parts.next();
+        if kind == Some("projects") {
+            return self.go(Route::Projects);
+        }
+        if let (Some("project"), Some(id)) = (kind, parts.clone().next()) {
+            return self.go(Route::Project(id.to_owned()));
+        }
+        if let (Some("meeting"), Some(id)) = (kind, parts.next()) {
             self.go(Route::Meeting(id.to_owned()));
             if let (Some(tab), Some(p)) = (parts.next(), self.report.as_mut()) {
                 if let Some(t) = crate::report::TABS.iter().find(|t| t.key() == tab) {
@@ -760,6 +993,9 @@ impl Controller {
         self.report = None;
         self.player = None;
         self.me = None;
+        self.role = None;
+        self.projects = Default::default();
+        self.project = None;
         self.route = Route::Meetings;
         self.screen = Screen::Connect;
     }
@@ -779,13 +1015,18 @@ impl Controller {
 
     /// Start recording into a new meeting.
     pub fn record_new(&mut self, title: &str) {
+        self.record_new_in(title, None);
+    }
+
+    /// A new meeting in `project` (or none), recording at once.
+    pub fn record_new_in(&mut self, title: &str, project: Option<String>) {
         let Some(api) = self.api.clone() else { return };
         if self.recording.is_some() {
             return;
         }
         let title = if title.trim().is_empty() { t("untitled") } else { title.trim().to_owned() };
         self.busy = true;
-        self.background(move || Update::Created(api.create_meeting(&title)));
+        self.background(move || Update::Created(api.create_meeting(&title, project.as_deref())));
     }
 
     /// Continue an existing (not ended) meeting.

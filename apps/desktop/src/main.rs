@@ -9,6 +9,8 @@ mod i18n;
 mod icon;
 mod report;
 mod speakers;
+mod files;
+mod projects;
 mod tray;
 mod views;
 

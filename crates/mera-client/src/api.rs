@@ -51,7 +51,7 @@ pub struct Me {
     pub email: String,
 }
 
-#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+#[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct MeetingSummary {
     pub id: String,
@@ -60,6 +60,10 @@ pub struct MeetingSummary {
     pub started_at: Option<String>,
     pub duration_ms: f64,
     pub created_at: String,
+    #[serde(default)]
+    pub project_id: Option<String>,
+    #[serde(default)]
+    pub project_name: Option<String>,
 }
 
 /// One TLS crypto provider for both HTTP and the WebSocket.
@@ -309,9 +313,56 @@ impl Api {
         Ok(self.call("GET", "api/meetings?limit=50", None)?.1)
     }
 
-    /// A new meeting that records from this computer (system audio + mic).
-    pub fn create_meeting(&self, title: &str) -> Result<MeetingSummary, ApiError> {
-        Ok(self.call("POST", "api/meetings", Some(serde_json::json!({ "title": title, "objective": title, "captureSource": "tab+mic" })))?.1)
+    /// A new meeting that records from this computer (system audio + mic), in a project or none.
+    pub fn create_meeting(&self, title: &str, project_id: Option<&str>) -> Result<MeetingSummary, ApiError> {
+        Ok(self.call("POST", "api/meetings", Some(serde_json::json!({ "title": title, "objective": title, "captureSource": "tab+mic", "projectId": project_id })))?.1)
+    }
+
+    /// Your role in the workspace ("owner", "admin", "member", "viewer").
+    pub fn role(&self) -> Result<String, ApiError> {
+        let (_, v): (u16, serde_json::Value) = self.call("GET", "api/me", None)?;
+        Ok(v["workspace"]["role"].as_str().unwrap_or("member").to_owned())
+    }
+
+    // ---- projects ---------------------------------------------------------------------------
+
+    pub fn projects(&self) -> Result<Vec<crate::dto::Project>, ApiError> {
+        self.json("GET", "api/projects", None)
+    }
+    pub fn project(&self, id: &str) -> Result<crate::dto::ProjectDetail, ApiError> {
+        self.json("GET", &format!("api/projects/{id}"), None)
+    }
+    pub fn create_project(&self, name: &str, objective: &str) -> Result<crate::dto::Project, ApiError> {
+        self.json("POST", "api/projects", Some(serde_json::json!({ "name": name, "objective": objective })))
+    }
+    pub fn update_project(&self, id: &str, name: &str, objective: &str) -> Result<crate::dto::Project, ApiError> {
+        self.json("PATCH", &format!("api/projects/{id}"), Some(serde_json::json!({ "name": name, "objective": objective })))
+    }
+    /// The meetings stay; they are no longer in the project.
+    pub fn delete_project(&self, id: &str) -> Result<(), ApiError> {
+        let _: serde_json::Value = self.json("DELETE", &format!("api/projects/{id}"), None)?;
+        Ok(())
+    }
+    /// Roll every meeting's report up into one overview (written by the AI; answers when done).
+    pub fn summarize_project(&self, id: &str) -> Result<crate::dto::Project, ApiError> {
+        self.json("POST", &format!("api/projects/{id}/summary"), Some(serde_json::json!({})))
+    }
+    /// A reference file's text, for the AI in every meeting of the project.
+    pub fn add_project_file(&self, id: &str, f: &crate::dto::NewFile) -> Result<crate::dto::KnowledgeFile, ApiError> {
+        self.json("POST", &format!("api/projects/{id}/files"), Some(serde_json::json!({ "name": f.name, "mime": f.mime, "text": f.text })))
+    }
+    pub fn delete_file(&self, file_id: &str) -> Result<(), ApiError> {
+        let _: serde_json::Value = self.json("DELETE", &format!("api/files/{file_id}"), None)?;
+        Ok(())
+    }
+    /// Put a meeting in a project (None: in none).
+    pub fn move_meeting(&self, meeting_id: &str, project_id: Option<&str>) -> Result<(), ApiError> {
+        let _: serde_json::Value = self.json("PATCH", &format!("api/meetings/{meeting_id}"), Some(serde_json::json!({ "projectId": project_id })))?;
+        Ok(())
+    }
+    /// Every meeting you can see (not only the last 50).
+    pub fn all_meetings(&self) -> Result<Vec<MeetingSummary>, ApiError> {
+        self.json("GET", "api/meetings", None)
     }
 
     /// Name a voice in a meeting (`label` as the live session numbers it); the meeting's speakers after.

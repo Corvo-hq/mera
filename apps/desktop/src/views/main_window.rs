@@ -17,6 +17,7 @@ pub struct MainWindow {
     /// the voice whose name field was last shown (to focus the field when it opens)
     naming_shown: Option<String>,
     report: super::report::Inputs,
+    project: super::projects::Inputs,
 }
 
 /// Below this width the side bar gives way to a row of links at the top.
@@ -24,7 +25,7 @@ pub const NARROW: f32 = 760.;
 
 /// The pages in the side bar: (route, string key).
 fn nav() -> Vec<(Route, &'static str)> {
-    vec![(Route::Meetings, "nav.meetings")]
+    vec![(Route::Meetings, "nav.meetings"), (Route::Projects, "nav.projects")]
 }
 
 pub fn system_dark(window: &Window) -> bool {
@@ -68,7 +69,9 @@ impl MainWindow {
         let focus = cx.new(|cx| TextInput::new(cx, t("report.focusPlaceholder"), ""));
         let spk_name = cx.new(|cx| TextInput::new(cx, t("speakers.name"), ""));
         let role = cx.new(|cx| TextInput::new(cx, t("newMeeting.rolePlaceholder"), ""));
-        Self { ctl, server, title, name, fade: ThemeFade::default(), naming_shown: None, report: super::report::Inputs { focus, name: spk_name, role, transcript: ScrollHandle::new() } }
+        let pname = cx.new(|cx| TextInput::new(cx, t("projects.namePlaceholder"), ""));
+        let pobjective = cx.new(|cx| TextInput::new(cx, t("projects.objectiveHint"), ""));
+        Self { ctl, server, title, name, fade: ThemeFade::default(), naming_shown: None, report: super::report::Inputs { focus, name: spk_name, role, transcript: ScrollHandle::new() }, project: super::projects::Inputs { name: pname, objective: pobjective } }
     }
 
     fn act(&self, f: impl Fn(&mut Controller) + 'static) -> impl Fn(&mut Window, &mut gpui::App) + 'static {
@@ -101,6 +104,11 @@ impl Render for MainWindow {
         // a receipt asked to bring a transcript line into view
         if let Some(i) = self.ctl.update(cx, |c, _| c.report.as_mut().and_then(|p| p.scroll_to.take())) {
             self.report.transcript.scroll_to_item(i);
+        }
+        // a project dialog opened: its fields start with the project as it is (or empty)
+        if let Some((name, objective)) = self.ctl.update(cx, |c, _| c.project.as_mut().and_then(|p| p.fill.take()).or_else(|| c.projects.fill.take())) {
+            self.project.name.update(cx, |i, cx| i.set_text(&name, cx));
+            self.project.objective.update(cx, |i, cx| i.set_text(&objective, cx));
         }
         // a speaker dialog opened: its fields start with what is known
         if let Some((name, role)) = self.ctl.update(cx, |c, _| c.report.as_mut().and_then(|p| p.speakers.fill.take())) {
@@ -202,6 +210,8 @@ impl MainWindow {
                 Some(p) => super::report::render(&self.ctl, c, p, tk, &self.report, narrow).into_any_element(),
                 None => div().into_any_element(),
             },
+            Route::Projects => super::projects::list(&self.ctl, c, tk, &self.project, narrow).into_any_element(),
+            Route::Project(_) => super::projects::detail(&self.ctl, c, tk, &self.project, narrow).into_any_element(),
             _ => self.meetings(c, tk).into_any_element(),
         };
         // a toast at the bottom, over the page (and its dialogs), so nothing below it moves

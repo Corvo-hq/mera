@@ -4,7 +4,7 @@
  * Mock speech and AI, so no GPU or key. Signs a desktop in and writes its config:
  *
  *   npx tsx apps/desktop/scripts/demo-server.ts /tmp/desktop.json [light|dark]
- *   MERA_DESKTOP_CONFIG=/tmp/desktop.json MERA_OPEN=meeting:<id> target/debug/mera
+ *   MERA_DESKTOP_CONFIG=/tmp/desktop.json MERA_OPEN=meeting:<id> target/debug/mera   (or projects, project:<id>)
  *
  * Prints one line of JSON (base, meeting ids) when ready, then runs until stopped (SIGTERM / SIGINT
  * remove its data). The desktop's end-to-end tests start it too.
