@@ -682,6 +682,23 @@ ADD2 = {
   },
 }
 
+ADD3 = {
+  "pip": {
+    "open": ("Floating captions", "浮動字幕"),
+    "close": ("Close floating captions", "關閉浮動字幕"),
+    "hint": ("Opens a small always-on-top window with the live transcript and who is speaking. When you share a tab or a single window, others don’t see it; sharing your entire screen shows it.", "開一個永遠在最上層的小視窗，即時顯示逐字稿和誰在說話。分享分頁或單一視窗時，其他人看不到它；分享整個螢幕則看得到。"),
+    "unsupported": ("Floating captions need Chrome or Edge 116 or later.", "浮動字幕需要 Chrome 或 Edge 116 以上版本。"),
+    "unknown": ("Unknown {{n}}", "未知 {{n}}"),
+    "speaking": ("Speaking:", "正在說話："),
+    "waiting": ("Waiting for speech…", "等待有人說話…"),
+    "notStarted": ("Start the recording to see captions here.", "開始錄音後，字幕會顯示在這裡。"),
+    "back": ("Back to Mera", "回到 Mera"),
+    "smaller": ("Smaller text", "字小一點"),
+    "bigger": ("Bigger text", "字大一點"),
+    "opened": ("Floating captions are open in their own window.", "浮動字幕已在獨立小視窗開啟。"),
+  },
+}
+
 def merge(dst, src):
     for k, v in src.items():
         if isinstance(v, dict):
@@ -691,6 +708,7 @@ def merge(dst, src):
 
 merge(L, ADD)
 merge(L, ADD2)
+merge(L, ADD3)
 
 def split(node, idx):
     if isinstance(node, tuple):

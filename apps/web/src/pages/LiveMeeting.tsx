@@ -25,6 +25,7 @@ import { Transcript, jumpToSegment, resolveSpeaker } from "../components/Transcr
 import { CardIcon } from "../components/CardIcon";
 import { SpeakerDialog, type RelabelValue } from "../components/SpeakerDialog";
 import { cx, fmtDuration } from "../lib/format";
+import { LivePipPanel, PipIcon, useLivePip } from "../components/LivePip";
 
 function upsert(list: SegmentDTO[], seg: SegmentDTO): SegmentDTO[] {
   const i = list.findIndex((s) => s.id === seg.id);
@@ -65,6 +66,7 @@ export function LiveMeetingPage() {
   const [info, setInfo] = useState<{ asr: string; voiceprint: string; liveVoiceMatching: boolean } | null>(null);
   const [relabel, setRelabel] = useState<string | null>(null);
   const [follow, setFollow] = useState(true);
+  const pip = useLivePip();
 
   const wsRef = useRef<WebSocket | null>(null);
   const capRef = useRef<CaptureHandle | null>(null);
@@ -387,6 +389,20 @@ export function LiveMeetingPage() {
         <PhaseBadge phase={phase} />
         <span className="font-mono text-sm tabular-nums">{fmtDuration(elapsed)}</span>
         {running && <LevelMeter level={level} />}
+        {pip.isOpen ? (
+          <Button variant="ghost" onClick={pip.close} title={t("pip.close")} aria-label={t("pip.close")}>
+            <PipIcon className="size-4" />
+          </Button>
+        ) : (
+          <Button
+            variant="ghost"
+            disabled={!pip.supported}
+            title={pip.supported ? t("pip.hint") : t("pip.unsupported")}
+            onClick={() => void pip.open().catch((e) => toast(errMsg(e), "error"))}
+          >
+            <PipIcon className="size-4" /> {t("pip.open")}
+          </Button>
+        )}
         {!running ? (
           <Button variant="accent" onClick={() => void begin()} loading={starting}>
             <Radio className="size-4" /> {segments.length ? t("live.resume") : t("live.start")}
@@ -511,6 +527,21 @@ export function LiveMeetingPage() {
         </aside>
       </div>
 
+      {pip.root && (
+        <LivePipPanel
+          root={pip.root}
+          segments={segments}
+          speakers={speakers}
+          phase={phase}
+          elapsed={elapsed}
+          onPause={pause}
+          onResume={resume}
+          onBack={() => {
+            window.focus();
+            pip.close();
+          }}
+        />
+      )}
       {relabel && (
         <SpeakerDialog
           open

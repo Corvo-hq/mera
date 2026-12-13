@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p .",
     "test": "vitest run",
-    "test:e2e": "tsx e2e/speakers.e2e.ts"
+    "test:e2e": "tsx e2e/speakers.e2e.ts && tsx e2e/pip.e2e.ts"
   },
   "dependencies": {
     "@mera/shared": "*",

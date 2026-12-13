@@ -25,7 +25,7 @@ Every change ships with tests, and every test must earn its place:
 | `apps/server/test/integration/` | real server + DB + WebSocket: post-meeting speaker separation → save to library → next meeting recognises them; permissions; retention deletion; keyless local ASR (regression for e49ac24) | `npm test` |
 | `apps/server/test/support/` | `harness.ts` (boot server on a random port with a temp data dir, dev sign-in, run a whole meeting over the WS), `voices.ts` (deterministic synthetic voices) | — |
 | `apps/web/src/**/*.test.ts` | UI logic: i18n parity (zh-TW ⇄ en), capture error mapping, read-along pointer | `npm test` |
-| `apps/web/e2e/` | Chrome against a fresh build served by the real server: speaker panel, save to library with consent, library page | `npm run test:e2e` |
+| `apps/web/e2e/` | Chrome against a fresh build served by the real server: speaker panel, save to library with consent, library page (`speakers.e2e.ts`); floating live captions in Document PiP with Chrome's fake mic: unknown voices, rename, pause, closes with the page (`pip.e2e.ts`) | `npm run test:e2e` |
 
 `npm test` (unit + integration, all packages) takes a few seconds. `npm run test:e2e` builds the web app
 into a temp dir and needs Chrome (`CHROME_PATH`, default `/usr/bin/google-chrome`).

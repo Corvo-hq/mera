@@ -901,5 +901,19 @@
     },
     "needsBuiltin": "Offline separation needs the voiceprint provider set to Mera Voiceprint.",
     "adminOnly": "Only workspace admins can change this."
+  },
+  "pip": {
+    "open": "Floating captions",
+    "close": "Close floating captions",
+    "hint": "Opens a small always-on-top window with the live transcript and who is speaking. When you share a tab or a single window, others don’t see it; sharing your entire screen shows it.",
+    "unsupported": "Floating captions need Chrome or Edge 116 or later.",
+    "unknown": "Unknown {{n}}",
+    "speaking": "Speaking:",
+    "waiting": "Waiting for speech…",
+    "notStarted": "Start the recording to see captions here.",
+    "back": "Back to Mera",
+    "smaller": "Smaller text",
+    "bigger": "Bigger text",
+    "opened": "Floating captions are open in their own window."
   }
 }

@@ -901,5 +901,19 @@
     },
     "needsBuiltin": "離線分離需要把聲紋服務設為 Mera Voiceprint。",
     "adminOnly": "只有工作區管理員可以修改。"
+  },
+  "pip": {
+    "open": "浮動字幕",
+    "close": "關閉浮動字幕",
+    "hint": "開一個永遠在最上層的小視窗，即時顯示逐字稿和誰在說話。分享分頁或單一視窗時，其他人看不到它；分享整個螢幕則看得到。",
+    "unsupported": "浮動字幕需要 Chrome 或 Edge 116 以上版本。",
+    "unknown": "未知 {{n}}",
+    "speaking": "正在說話：",
+    "waiting": "等待有人說話…",
+    "notStarted": "開始錄音後，字幕會顯示在這裡。",
+    "back": "回到 Mera",
+    "smaller": "字小一點",
+    "bigger": "字大一點",
+    "opened": "浮動字幕已在獨立小視窗開啟。"
   }
 }
