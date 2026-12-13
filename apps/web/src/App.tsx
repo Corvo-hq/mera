@@ -16,6 +16,7 @@ import { SettingsPage } from "./pages/Settings";
 import { MeetingsPage } from "./pages/Meetings";
 import { VoiceprintPage } from "./pages/VoiceprintPage";
 import { FriendsPage } from "./pages/Friends";
+import { PairPage } from "./pages/Pair";
 
 function Protected() {
   const { me, loading } = useAuth();
@@ -49,6 +50,7 @@ export function App() {
               <Route path="settings" element={<SettingsPage />} />
               <Route path="settings/:tab" element={<SettingsPage />} />
               <Route path="friends" element={<FriendsPage />} />
+              <Route path="pair" element={<PairPage />} />
               <Route path="add/:username" element={<FriendsPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

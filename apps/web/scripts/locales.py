@@ -683,6 +683,33 @@ ADD2 = {
 }
 
 ADD3 = {
+  "pair": {
+    "title": ("Sign in the desktop app", "登入桌面版"),
+    "ask": ("“{{name}}” wants to sign in to Mera as you. Approve only if you started this on your own computer.", "「{{name}}」要用你的帳號登入 Mera。只有在你自己的電腦上開始登入時才按同意。"),
+    "check": ("Check that the desktop app shows the same code.", "請確認桌面版顯示的是同一組代碼。"),
+    "approve": ("Approve", "同意"), "deny": ("Deny", "拒絕"),
+    "approved": ("Done. Go back to the desktop app; it is signed in.", "完成。回到桌面版，它已經登入了。"),
+    "denied": ("Denied. The desktop app was not signed in.", "已拒絕，桌面版沒有登入。"),
+    "enterCode": ("Code shown in the desktop app", "桌面版顯示的代碼"), "next": ("Next", "下一步"),
+  },
+  "desktop": {
+    "appName": ("Mera", "Mera"),
+    "server": ("Mera server", "Mera 伺服器"), "serverHint": ("The address you open Mera at, e.g. http://localhost:8787", "你平常開 Mera 的網址，例如 http://localhost:8787"),
+    "signIn": ("Sign in with the browser", "用瀏覽器登入"), "pairWaiting": ("Approve in the browser. Code: {{code}}", "請在瀏覽器按同意。代碼：{{code}}"),
+    "pairDenied": ("Sign-in was denied.", "登入被拒絕。"), "pairExpired": ("The code expired. Try again.", "代碼已過期，請再試一次。"),
+    "signedInAs": ("Signed in as {{name}}", "已登入：{{name}}"), "signOut": ("Sign out", "登出"),
+    "meetings": ("Meetings", "會議"), "noMeetings": ("No meetings yet.", "還沒有會議。"), "refresh": ("Refresh", "重新整理"),
+    "newMeeting": ("New meeting", "新會議"), "untitled": ("Untitled meeting", "未命名會議"),
+    "record": ("Record", "錄音"), "stop": ("Stop", "停止"), "pause": ("Pause", "暫停"), "resume": ("Resume", "繼續"),
+    "connecting": ("Connecting…", "連線中…"), "reconnecting": ("Reconnecting… (attempt {{n}})", "重新連線中…（第 {{n}} 次）"),
+    "live": ("Recording", "錄音中"), "paused": ("Paused", "已暫停"), "ended": ("Ended", "已結束"),
+    "sources": ("System audio + microphone", "系統聲音＋麥克風"), "micOnly": ("Microphone only (no system audio found)", "只有麥克風（找不到系統聲音）"),
+    "overlay": ("Captions window", "字幕視窗"), "waiting": ("Waiting for speech…", "等待有人說話…"), "you": ("You", "你"),
+    "hiddenFromCapture": ("Hidden from screen sharing", "螢幕分享時看不到"),
+    "visibleToCapture": ("Visible when sharing the entire screen (Linux can’t hide windows from capture)", "分享整個螢幕時看得到（Linux 無法讓視窗不被擷取）"),
+    "trayShow": ("Show Mera", "顯示 Mera"), "trayQuit": ("Quit", "結束"),
+    "error": ("Something went wrong: {{msg}}", "發生錯誤：{{msg}}"),
+  },
   "pip": {
     "open": ("Floating captions", "浮動字幕"),
     "close": ("Close floating captions", "關閉浮動字幕"),

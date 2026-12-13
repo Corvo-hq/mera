@@ -64,16 +64,22 @@ export function requireRole(req: FastifyRequest, min: WorkspaceRole) {
   return a;
 }
 
-export function startSession(reply: FastifyReply, userId: string, req?: FastifyRequest) {
+/** Create a signed-in session row and return its secret token (the cookie value). */
+export function issueSession(userId: string, userAgent: string, ip: string): string {
   const token = newToken(32);
   db().run(
     "INSERT INTO sessions (id, user_id, expires_at, user_agent, ip, last_seen_at) VALUES (?, ?, datetime('now', ?), ?, ?, datetime('now'))",
     sha256(token),
     userId,
     `+${SESSION_DAYS} days`,
-    String(req?.headers["user-agent"] ?? "").slice(0, 300),
-    req?.ip ?? "",
+    userAgent.slice(0, 300),
+    ip,
   );
+  return token;
+}
+
+export function startSession(reply: FastifyReply, userId: string, req?: FastifyRequest) {
+  const token = issueSession(userId, String(req?.headers["user-agent"] ?? ""), req?.ip ?? "");
   reply.setCookie(SESSION_COOKIE, token, {
     path: "/",
     httpOnly: true,

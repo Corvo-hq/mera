@@ -279,6 +279,17 @@ export class Db {
       name TEXT NOT NULL,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     )`);
+    // desktop app sign-in: the app shows a short code, a signed-in browser approves it
+    this.raw.exec(`CREATE TABLE IF NOT EXISTS device_pairings (
+      id TEXT PRIMARY KEY,
+      user_code TEXT NOT NULL UNIQUE,
+      device_name TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      expires_at TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`);
     this.raw.exec(`CREATE TABLE IF NOT EXISTS contact_voiceprints (
       id TEXT PRIMARY KEY,
       contact_id TEXT NOT NULL REFERENCES voice_contacts(id) ON DELETE CASCADE,
