@@ -19,6 +19,8 @@ use std::time::{Duration, Instant};
 mod voice_ctl;
 #[path = "settings_ctl.rs"]
 mod settings_ctl;
+#[path = "prep_ctl.rs"]
+mod prep_ctl;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Screen {
@@ -41,6 +43,8 @@ pub enum Route {
     Settings(String),
     /// recording your voiceprint
     Enroll,
+    /// a meeting set up before it starts (in a project, or none)
+    Prepare(Option<String>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -94,7 +98,7 @@ pub enum Update {
     Paired(Result<Pairing, ApiError>),
     Polled(Result<PollResult, ApiError>),
     Meetings(Result<Vec<MeetingSummary>, ApiError>),
-    Created(Result<MeetingSummary, ApiError>),
+    Created(Result<mera_client::dto::Meeting, ApiError>),
     Named(Result<Vec<SpeakerAssignment>, ApiError>),
     /// a page's result, applied on the UI thread
     Do(Box<dyn FnOnce(&mut Controller) + Send>),
@@ -146,6 +150,10 @@ pub struct Controller {
     pub project: Option<crate::projects::ProjectPage>,
     pub recognition: crate::voice::Recognition,
     pub settings: crate::settings::Settings,
+    /// the meeting being set up (Route::Prepare)
+    pub prep: Option<crate::prep::Prep>,
+    /// the meeting being recorded: its goal and the AI's cards
+    pub live: crate::prep::Live,
     pub enroll: Option<crate::voice::Enroll>,
     /// the microphone while reading a passage, and the reading guide
     enroll_mic: Option<Capture>,
@@ -197,6 +205,8 @@ impl Controller {
             project: None,
             recognition: Default::default(),
             settings: Default::default(),
+            prep: None,
+            live: Default::default(),
             enroll: None,
             enroll_mic: None,
             guide: None,
@@ -279,6 +289,10 @@ impl Controller {
         }
         if !matches!(route, Route::Project(_)) {
             self.project = None;
+        }
+        match &route {
+            Route::Prepare(project) => self.open_prepare(project.clone()),
+            _ => self.prep = None,
         }
         let route = match route {
             Route::Settings(t) => Route::Settings(crate::settings::tab(&t).to_owned()),
@@ -821,6 +835,9 @@ impl Controller {
         if kind == Some("enroll") {
             return self.start_enroll(parts.next().map(str::to_owned), None);
         }
+        if kind == Some("prepare") {
+            return self.go(Route::Prepare(parts.next().map(str::to_owned)));
+        }
         if kind == Some("projects") {
             return self.go(Route::Projects);
         }
@@ -1073,21 +1090,63 @@ impl Controller {
         }
         let title = if title.trim().is_empty() { t("untitled") } else { title.trim().to_owned() };
         self.busy = true;
-        let source = if self.mic_only() { "mic" } else { "tab+mic" };
-        self.background(move || Update::Created(api.create_meeting(&title, project.as_deref(), source)));
+        // your defaults (Settings): the default agent is the server's to pick
+        let prefs = self.settings.account.as_ref().map(|a| a.user.prefs.clone()).unwrap_or_default();
+        let new = mera_client::dto::NewMeeting {
+            title: Some(title.clone()),
+            objective: title,
+            project_id: project,
+            language: "auto".into(),
+            translate_to: prefs.default_translate_to,
+            capture_source: if self.mic_only() { "mic" } else { "tab+mic" }.into(),
+            ..Default::default()
+        };
+        self.background(move || Update::Created(api.create_meeting(&new)));
     }
 
-    /// Continue an existing (not ended) meeting.
+    /// Continue an existing (not ended) meeting, recording what it was set up to record.
     pub fn record_into(&mut self, meeting: &MeetingSummary) {
-        if self.recording.is_none() && meeting.status != "ended" {
-            self.start_recording(meeting.id.clone(), meeting.title.clone());
+        if self.recording.is_none() && meeting.status != "ended" && !self.busy {
+            let id = meeting.id.clone();
+            self.busy = true;
+            self.fetch_or(
+                move |api| api.meeting(&id),
+                |c, m| {
+                    c.busy = false;
+                    c.begin(m);
+                },
+                |c, e| {
+                    c.busy = false;
+                    c.failed(e);
+                },
+            );
         }
     }
 
-    fn start_recording(&mut self, meeting_id: String, title: String) {
+    /// Record `m` as it was set up: its capture, its goal and agent, the cards it has.
+    pub(super) fn begin(&mut self, m: mera_client::dto::Meeting) {
+        self.start_recording(m.id.clone(), m.title.clone(), m.capture_source == "mic");
+        if self.recording.is_none() {
+            return;
+        }
+        self.live = crate::prep::Live { objective: m.objective.clone(), translate_to: m.translate_to.clone(), ..Default::default() };
+        let (id, agent) = (m.id.clone(), m.agent_id.clone());
+        self.fetch_or(
+            move |api| Ok((api.agents()?, api.transcript(&id)?.cards)),
+            move |c, (agents, cards)| {
+                if c.recording.as_ref().is_some_and(|r| r.meeting_id == m.id) {
+                    c.live.agent = agents.iter().find(|a| Some(&a.id) == agent.as_ref()).map(crate::views::settings::agent_name);
+                    c.live.set_cards(cards);
+                }
+            },
+            |_, _| {},
+        );
+    }
+
+    fn start_recording(&mut self, meeting_id: String, title: String, mic_only: bool) {
         let Some(api) = self.api.clone() else { return };
-        // an in-person meeting (Settings → Meetings): the microphone alone
-        let open = if self.mic_only() { self.microphone } else { self.capture };
+        // an in-person meeting: the microphone alone
+        let open = if mic_only { self.microphone } else { self.capture };
         let (capture, frames) = match open() {
             Ok(mut c) => {
                 // the session reads the frames; the capture stays here so stopping it is ours
@@ -1101,6 +1160,7 @@ impl Controller {
             }
         };
         self.captions.clear();
+        self.live = Default::default();
         self.levels.clear();
         self.naming = None;
         self.overlay_hidden = false;
@@ -1311,8 +1371,8 @@ impl Controller {
             }
             Update::Created(Ok(m)) => {
                 self.busy = false;
-                self.meetings.insert(0, m.clone());
-                self.start_recording(m.id, m.title);
+                self.meetings.insert(0, MeetingSummary { id: m.id.clone(), title: m.title.clone(), status: m.status.clone(), started_at: m.started_at.clone(), duration_ms: m.duration_ms, created_at: m.created_at.clone(), project_id: m.project_id.clone(), project_name: m.project_name.clone() });
+                self.begin(m);
             }
             Update::Named(Ok(speakers)) => {
                 self.busy = false;
@@ -1359,7 +1419,8 @@ impl Controller {
                 ServerMessage::Speakers { speakers } => self.captions.set_speakers(speakers),
                 ServerMessage::Elapsed { ms } => self.elapsed_ms = ms,
                 ServerMessage::Error { message, .. } => self.notice = Some(tf("error", &[("msg", &message)])),
-                ServerMessage::Card { .. } | ServerMessage::Ended { .. } | ServerMessage::Pong => {}
+                ServerMessage::Card { card } => self.live.add(card),
+                ServerMessage::Ended { .. } | ServerMessage::Pong => {}
             },
             Event::Closed { error } => {
                 self.recording = None;
@@ -1524,7 +1585,7 @@ mod tests {
         let (mut c, _d) = controller();
         c.api = Api::new("http://127.0.0.1:9", Some("t".into())).ok();
         c.capture = || Err("no microphone".into());
-        c.start_recording("m1".into(), "x".into());
+        c.start_recording("m1".into(), "x".into(), false);
         assert!(c.recording.is_none());
         assert!(c.notice.as_deref().unwrap().contains("no microphone"));
         assert_eq!(c.phase, RecPhase::Idle);

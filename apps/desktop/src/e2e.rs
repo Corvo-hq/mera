@@ -700,3 +700,72 @@ fn settings_change_what_the_server_keeps() {
     assert!(mera_client::config::Config::load(&demo.cfg).token.is_none(), "no token kept");
     assert!(api.account().is_err(), "the account is gone");
 }
+
+fn no_system_audio() -> Result<Capture, String> {
+    Err("this meeting should record the microphone alone".into())
+}
+fn mic_fixture() -> Result<Capture, String> {
+    fixture()
+}
+
+/// A meeting set up first: its goal, agent, translation, microphone only, a role and a background
+/// file reach the server; it records at once, and the AI's cards arrive while it does.
+#[test]
+fn a_meeting_set_up_first_records_with_its_goal_and_shows_live_cards() {
+    use crate::prep::Who;
+    mera_client::api::install_crypto();
+    let Some(demo) = spawn_demo() else { return };
+    let api = mera_client::Api::new(demo.info["base"].as_str().unwrap(), mera_client::config::Config::load(&demo.cfg).token).unwrap();
+    let mut c = Controller::new(demo.cfg.clone());
+    c.capture = no_system_audio;
+    c.microphone = mic_fixture;
+
+    c.go(Route::Prepare(None));
+    until(&mut c, 10, "the agents", |c| c.prep.as_ref().is_some_and(|p| p.agents.is_some()));
+    let sales = c.prep.as_ref().unwrap().agents.as_ref().unwrap().iter().find(|a| a.key == "sales").unwrap().clone();
+    // nothing happens without a goal
+    c.start_prepared("  ", "", &[], &[]);
+    assert!(!c.prep.as_ref().unwrap().starting);
+
+    c.prep_agent(&sales.id);
+    // the demo's speech is English: translated into Chinese as it goes
+    c.prep_translate(Some("zh-TW"));
+    c.prep_mic_only(true);
+    c.prep_add_role();
+    c.prep_role_who(0, Who::Name);
+    let dir = tempfile::tempdir().unwrap();
+    let notes = dir.path().join("pricing.md");
+    std::fs::write(&notes, "# Pricing\nTrial: two weeks, then 30 seats.").unwrap();
+    c.prep_add_files(vec![notes, dir.path().join("photo.gif")]);
+    until(&mut c, 10, "the file read", |c| c.prep.as_ref().is_some_and(|p| !p.reading && p.files.len() == 1));
+    assert!(c.notice.as_deref().is_some_and(|n| n.contains("photo.gif")), "a file it cannot read is said, not sent");
+
+    c.start_prepared("Agree the two-week trial", "Acme trial", &["Customer".into()], &["Mr Lin".into()]);
+    until(&mut c, 15, "recording", |c| c.recording.is_some());
+    assert!(c.prep.is_none());
+    assert_eq!(c.route, Route::Meetings);
+    let id = c.recording.as_ref().unwrap().meeting_id.clone();
+    let m: serde_json::Value = api.json("GET", &format!("api/meetings/{id}"), None).unwrap();
+    assert_eq!(m["title"], "Acme trial");
+    assert_eq!(m["objective"], "Agree the two-week trial");
+    assert_eq!(m["agentId"], sales.id.as_str());
+    assert_eq!(m["translateTo"], "zh-TW");
+    assert_eq!(m["captureSource"], "mic");
+    assert_eq!(m["speakerRoles"], serde_json::json!([{ "role": "Customer", "userId": null, "name": "Mr Lin" }]));
+    assert_eq!(m["knowledgeFiles"][0]["name"], "pricing.md");
+
+    // while it records: what it was set up with, and the agent's cards as they come
+    until(&mut c, 10, "the agent's name", |c| c.live.agent.is_some());
+    assert_eq!(c.live.translate_to.as_deref(), Some("zh-TW"));
+    until(&mut c, 30, "a translated line", |c| c.captions(50).iter().any(|l| l.translation.is_some()));
+    assert_eq!(c.live.objective, "Agree the two-week trial");
+    until(&mut c, 40, "a live card", |c| !c.live.cards.is_empty());
+    assert!(c.live.latest().is_some());
+    c.dismiss_card();
+    assert!(c.live.latest().is_none(), "put away on the caption window");
+    assert!(!c.live.cards.is_empty(), "still on the main window");
+    let stored = api.transcript(&id).unwrap().cards;
+    assert!(stored.iter().any(|s| s.id == c.live.cards[0].id), "the server keeps the cards it sent");
+    c.stop_recording();
+    until(&mut c, 20, "stopped", |c| c.recording.is_none());
+}

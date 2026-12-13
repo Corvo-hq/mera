@@ -19,6 +19,7 @@ pub struct MainWindow {
     report: super::report::Inputs,
     project: super::projects::Inputs,
     settings: super::settings::Inputs,
+    prepare: super::prepare::Inputs,
 }
 
 /// Below this width the side bar gives way to a row of links at the top.
@@ -71,9 +72,10 @@ impl MainWindow {
         let spk_name = cx.new(|cx| TextInput::new(cx, t("speakers.name"), ""));
         let role = cx.new(|cx| TextInput::new(cx, t("newMeeting.rolePlaceholder"), ""));
         let settings = super::settings::Inputs::new(cx);
+        let prepare = super::prepare::Inputs::new(cx);
         let pname = cx.new(|cx| TextInput::new(cx, t("projects.namePlaceholder"), ""));
         let pobjective = cx.new(|cx| TextInput::new(cx, t("projects.objectiveHint"), ""));
-        Self { ctl, server, title, name, fade: ThemeFade::default(), naming_shown: None, report: super::report::Inputs { focus, name: spk_name, role, transcript: ScrollHandle::new() }, project: super::projects::Inputs { name: pname, objective: pobjective }, settings }
+        Self { ctl, server, title, name, fade: ThemeFade::default(), naming_shown: None, report: super::report::Inputs { focus, name: spk_name, role, transcript: ScrollHandle::new() }, project: super::projects::Inputs { name: pname, objective: pobjective }, settings, prepare }
     }
 
     fn act(&self, f: impl Fn(&mut Controller) + 'static) -> impl Fn(&mut Window, &mut gpui::App) + 'static {
@@ -121,6 +123,12 @@ impl Render for MainWindow {
         }
         for (name, text) in fill {
             if let Some(input) = self.settings.by_name(name) {
+                input.update(cx, |i, cx| i.set_text(&text, cx));
+            }
+        }
+        let fill = self.ctl.update(cx, |c, _| c.prep.as_mut().map(|p| std::mem::take(&mut p.fill)).unwrap_or_default());
+        for (name, text) in fill {
+            if let Some(input) = self.prepare.by_name(name) {
                 input.update(cx, |i, cx| i.set_text(&text, cx));
             }
         }
@@ -181,8 +189,8 @@ impl MainWindow {
     /// Signed in: the side bar (or, when narrow, a row of links) and the page.
     fn shell(&self, c: &Controller, tk: &Tokens, narrow: bool) -> gpui::Div {
         let current = match &c.route {
-            Route::Meeting(_) => Route::Meetings,
-            Route::Project(_) => Route::Projects,
+            Route::Meeting(_) | Route::Prepare(None) => Route::Meetings,
+            Route::Project(_) | Route::Prepare(Some(_)) => Route::Projects,
             Route::Settings(_) | Route::Enroll => Route::Settings("profile".into()),
             r => r.clone(),
         };
@@ -225,6 +233,7 @@ impl MainWindow {
                 Some(p) => super::report::render(&self.ctl, c, p, tk, &self.report, narrow).into_any_element(),
                 None => div().into_any_element(),
             },
+            Route::Prepare(_) => super::prepare::page(&self.ctl, c, tk, &self.prepare, narrow).into_any_element(),
             Route::Settings(_) => super::settings::page(&self.ctl, c, tk, &self.settings, narrow).into_any_element(),
             Route::Enroll => super::recognition::enroll(&self.ctl, c, tk, narrow).into_any_element(),
             Route::Projects => super::projects::list(&self.ctl, c, tk, &self.project, narrow).into_any_element(),
@@ -371,11 +380,9 @@ impl MainWindow {
             Some(r) => appear("rec-card", self.recording_card(c, tk, r.title.clone())).into_any_element(),
             None => {
                 let (ctl, title) = (self.ctl.clone(), self.title.clone());
-                div()
+                let quick = div()
                     .flex()
                     .gap(px(8.))
-                    .px(px(24.))
-                    .pb(px(20.))
                     .child(div().flex_1().child(field(tk, self.title.clone(), 44.)))
                     .child(
                         button("record", "", Kind::Primary, 44., tk, move |_, cx| {
@@ -386,6 +393,22 @@ impl MainWindow {
                         .gap(px(8.))
                         .child(dot(rgb(ACCENT), 8.))
                         .child(if c.busy { t("connecting") } else { t("record") }),
+                    );
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(8.))
+                    .px(px(24.))
+                    .pb(px(20.))
+                    .child(quick)
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(8.))
+                            .text_size(px(12.))
+                            .child(button("prepare", t("setUp"), Kind::Link, 0., tk, self.act(|c| c.go(Route::Prepare(None)))).text_size(px(13.)))
+                            .child(div().text_color(tk.muted).child(t("setUpHint"))),
                     )
                     .into_any_element()
             }
@@ -508,7 +531,27 @@ impl MainWindow {
                     .justify_between()
                     .items_start()
                     .gap(px(12.))
-                    .child(div().flex().flex_col().gap(px(4.)).min_w_0().child(div().text_size(px(15.)).font_weight(super::STRONG).truncate().child(title)).child(div().text_size(px(12.)).text_color(tk.muted).child(status)))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(px(4.))
+                            .min_w_0()
+                            .child(div().text_size(px(15.)).font_weight(super::STRONG).truncate().child(title.clone()))
+                            .child(div().text_size(px(12.)).text_color(tk.muted).child(status))
+                            .when_some(crate::prep::goal_shown(&c.live.objective, &title).map(str::to_owned), |d, g| d.child(div().text_size(px(13.)).line_height(relative(1.5)).child(format!("{}：{g}", t("goal")))))
+                            .when(c.live.agent.is_some() || c.live.translate_to.is_some(), |d| {
+                                d.child(
+                                    div()
+                                        .flex()
+                                        .flex_wrap()
+                                        .gap(px(6.))
+                                        .pt(px(2.))
+                                        .when_some(c.live.agent.clone(), |d, a| d.child(super::badge(tk, format!("{} {a}", t("live.metaAgent")), super::Tone::Neutral)))
+                                        .when_some(c.live.translate_to.clone(), |d, l| d.child(super::badge(tk, format!("{} {}", t("live.metaTranslate"), if l == "en" { "English" } else { "繁體中文" }), super::Tone::Info))),
+                                )
+                            }),
+                    )
                     .child(div().flex_none().text_size(px(24.)).font_weight(FontWeight::MEDIUM).child(fmt_duration(c.elapsed_ms))),
             )
             .child(div().h(px(28.)).flex().items_center().gap(px(3.)).children(bars))
@@ -521,7 +564,22 @@ impl MainWindow {
             )
             .when(c.overlay_hidden, |d| d.child(button("show-captions", t("showCaptions"), Kind::Link, 0., tk, self.act(|c| c.show_overlay()))))
             .children(names)
+            .child(cards(c, tk))
     }
+}
+
+/// What the AI agent has suggested in this meeting, newest first.
+fn cards(c: &Controller, tk: &Tokens) -> gpui::Div {
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(8.))
+        .pt(px(12.))
+        .border_t_1()
+        .border_color(tk.line)
+        .child(div().text_size(px(12.)).text_color(tk.muted).child(t("suggestions")))
+        .when(c.live.cards.is_empty(), |d| d.child(div().text_size(px(13.)).text_color(tk.muted).child(t("noSuggestions"))))
+        .children(c.live.cards.iter().take(8).map(|card| super::card(tk, card)))
 }
 
 fn heading(tk: &Tokens, title: String, body: String) -> gpui::Div {

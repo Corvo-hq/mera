@@ -121,7 +121,11 @@ fn pairs_streams_a_recording_and_gets_the_transcript() {
     assert_eq!(browser(&srv.base, &cookie, "PATCH", "/api/settings/workspace", settings), 200);
 
     // a meeting, streamed from the recording in real time
-    let meeting = api.create_meeting("Desktop integration", None, "tab+mic").unwrap();
+    let new = mera_client::dto::NewMeeting { title: Some("Desktop integration".into()), objective: "Desktop integration".into(), language: "auto".into(), translate_to: Some("en".into()), capture_source: "mic".into(), ..Default::default() };
+    let meeting = api.create_meeting(&new).unwrap();
+    // what the meeting was set up with comes back
+    assert_eq!((meeting.translate_to.as_deref(), meeting.capture_source.as_str()), (Some("en"), "mic"));
+    assert!(meeting.agent_id.is_some(), "the default agent");
     let pcm = read_wav(&repo().join("packages/shared/fixtures/audio/intro-zh.wav"));
     let (ftx, frx) = channel();
     let live = LiveSession::start(api.clone(), &meeting.id, frx, Options::default());

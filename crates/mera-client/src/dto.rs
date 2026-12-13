@@ -10,6 +10,13 @@ pub struct Meeting {
     pub title: String,
     pub objective: String,
     pub status: String,
+    pub agent_id: Option<String>,
+    pub language: String,
+    /// "zh-TW" | "en": captions translated into it as the meeting goes
+    pub translate_to: Option<String>,
+    /// "tab+mic" | "mic" | "tab"
+    pub capture_source: String,
+    pub knowledge_files: Vec<KnowledgeFile>,
     pub project_id: Option<String>,
     pub project_name: Option<String>,
     pub started_at: Option<String>,
@@ -289,6 +296,33 @@ pub struct Friend {
     pub username: String,
     pub has_voiceprint: bool,
     pub status: String,
+}
+
+/// A meeting about to start, with what the AI should know before it does (as the web's "New meeting").
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NewMeeting {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// the goal: what the meeting should reach (the AI's live suggestions and report aim at it)
+    pub objective: String,
+    pub agent_id: Option<String>,
+    pub project_id: Option<String>,
+    /// "auto" | "zh-TW" | "en"
+    pub language: String,
+    pub translate_to: Option<String>,
+    pub capture_source: String,
+    pub participant_ids: Vec<String>,
+    pub speaker_roles: Vec<SpeakerRole>,
+}
+
+/// "The customer is Bob": a role, and who has it if known (someone here, or just a name).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SpeakerRole {
+    pub role: String,
+    pub user_id: Option<String>,
+    pub name: Option<String>,
 }
 
 /// Who a speaker is, as the rename dialog sets it.

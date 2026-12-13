@@ -8,6 +8,7 @@ pub mod speakers;
 pub mod projects;
 pub mod recognition;
 pub mod settings;
+pub mod prepare;
 pub mod text_input;
 pub mod theme;
 
@@ -280,4 +281,20 @@ mod tests {
         assert_eq!(when("2026-12-13 12:00:00", local.date_naive()), when(utc, local.date_naive()));
         assert_eq!(when("not a date", today), None);
     }
+}
+
+/// One of the AI's live cards: its kind, title and text.
+pub fn card(tk: &Tokens, card: &mera_protocol::Card) -> gpui::Div {
+    div()
+        .p(px(12.))
+        .rounded(px(8.))
+        .bg(tk.surface)
+        .border_1()
+        .border_color(tk.line)
+        .flex()
+        .flex_col()
+        .gap(px(4.))
+        .child(div().text_size(px(11.)).text_color(tk.muted).child(crate::i18n::t(&format!("cards.{}", card.kind))))
+        .child(div().text_size(px(14.)).font_weight(FontWeight::MEDIUM).child(card.title.clone()))
+        .when(!card.body.is_empty(), |d| d.child(div().text_size(px(13.)).line_height(relative(1.5)).child(card.body.clone())))
 }

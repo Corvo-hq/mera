@@ -469,10 +469,14 @@ impl Api {
         Ok(self.call("GET", "api/meetings?limit=50", None)?.1)
     }
 
-    /// A new meeting that records from this computer, in a project or none. `source`: "tab+mic"
-    /// (what plays + the microphone) or "mic".
-    pub fn create_meeting(&self, title: &str, project_id: Option<&str>, source: &str) -> Result<MeetingSummary, ApiError> {
-        Ok(self.call("POST", "api/meetings", Some(serde_json::json!({ "title": title, "objective": title, "captureSource": source, "projectId": project_id })))?.1)
+    /// A new meeting that records from this computer: its goal, agent, project, languages, what
+    /// records ("tab+mic": what plays + the microphone, or "mic"), who is in it and their roles.
+    pub fn create_meeting(&self, m: &crate::dto::NewMeeting) -> Result<crate::dto::Meeting, ApiError> {
+        self.json("POST", "api/meetings", Some(serde_json::to_value(m).expect("a new meeting is JSON")))
+    }
+    /// Background for one meeting (its text only), for the AI during it and in the report.
+    pub fn add_meeting_file(&self, id: &str, f: &crate::dto::NewFile) -> Result<crate::dto::KnowledgeFile, ApiError> {
+        self.json("POST", &format!("api/meetings/{id}/files"), Some(serde_json::json!({ "name": f.name, "mime": f.mime, "text": f.text })))
     }
 
     /// Your role in the workspace ("owner", "admin", "member", "viewer").

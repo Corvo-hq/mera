@@ -133,6 +133,18 @@ impl Render for Overlay {
             );
         }
 
+        // the AI's newest suggestion, until it is put away (the main window keeps them all)
+        let card = c.live.latest().cloned().map(|card| {
+            div()
+                .flex_none()
+                .mx(px(12.))
+                .mt(px(10.))
+                .relative()
+                .child(super::card(&tk, &card).bg(tk.soft).pr(px(36.)))
+                .child(div().absolute().top(px(6.)).right(px(6.)).child(button("ov-card-away", "✕", Kind::Link, 0., &tk, act(&self.ctl, |c| c.dismiss_card())).w(px(24.)).h(px(24.)).text_size(px(12.)).text_color(tk.muted)))
+                .with_animation(ElementId::Name(format!("card-{}", card.id).into()), Animation::new(FADE).with_easing(ease_out), |d, t| d.opacity(t))
+        });
+
         let footer = div()
             .flex_none()
             .px(px(16.))
@@ -159,6 +171,7 @@ impl Render for Overlay {
                 .flex_col()
                 .text_color(tk.ink)
                 .child(header)
+                .children(card)
                 .child(
                     div()
                         .flex_1()

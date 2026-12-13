@@ -413,7 +413,7 @@ fn team(ctl: &Entity<Controller>, c: &Controller, tk: &Tokens, inputs: &Inputs) 
 
 // ---- agents --------------------------------------------------------------------------------------
 
-fn agent_name(a: &mera_client::dto::Agent) -> String {
+pub fn agent_name(a: &mera_client::dto::Agent) -> String {
     if a.builtin { crate::i18n::t_or(&format!("agents.builtin.{}.name", a.key), &a.name) } else { a.name.clone() }
 }
 

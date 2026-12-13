@@ -128,6 +128,10 @@ pub fn detail(ctl: &Entity<Controller>, c: &Controller, tk: &Tokens, inputs: &In
         .when(editable, |d| {
             d.child(button("project-edit", t("common.edit"), Kind::Outline, 32., tk, act(ctl, |c| c.project_dialog(Some(ProjectDialog::Edit)))))
                 .child(button("project-move", t("projects.moveHere"), Kind::Outline, 32., tk, act(ctl, |c| c.project_dialog(Some(ProjectDialog::Move)))))
+                .child(button("project-prepare", t("setUp"), Kind::Outline, 32., tk, {
+                    let id = pr.id.clone();
+                    act(ctl, move |c| c.go(crate::controller::Route::Prepare(Some(id.clone()))))
+                }))
                 .child(button("project-record", t("projects.newMeetingHere"), Kind::Primary, 32., tk, act(ctl, |c| c.record_in_project())).when(c.recording.is_some(), |b| b.opacity(0.5)))
         });
 

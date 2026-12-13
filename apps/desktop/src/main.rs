@@ -14,6 +14,7 @@ mod projects;
 mod voice;
 mod settings;
 mod avatar;
+mod prep;
 mod tray;
 mod views;
 
