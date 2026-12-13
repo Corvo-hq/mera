@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Pause, Play, Square, Radio, MonitorSpeaker, Mic, Target, Bot, Languages, Fingerprint, ExternalLink, ArrowDownToLine, ChevronRight } from "lucide-react";
@@ -17,6 +17,7 @@ import { api, errMsg } from "../lib/api";
 import { useMe } from "../lib/auth";
 import { useToast } from "../lib/toast";
 import { emit } from "../lib/data";
+import { PreflightPill, usePreflight } from "../components/Preflight";
 import { CaptureHelp, captureProblem, type CaptureProblem } from "../components/CaptureHelp";
 import { startCapture, getSpeechRecognition, type CaptureHandle, type SpeechRecognitionLike, type CaptureMode } from "../audio/capture";
 import { Badge, Button, ErrorBox, LevelMeter, Modal, PageLoader } from "../components/ui";
@@ -54,6 +55,9 @@ export function LiveMeetingPage() {
   const [level, setLevel] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [problem, setProblem] = useState<CaptureProblem | null>(null);
+  const pf = usePreflight(meeting ? meeting.captureSource !== "mic" : true, meeting?.translateTo ?? null);
+  const [pfOpen, setPfOpen] = useState(false);
+  const [pfPrompt, setPfPrompt] = useState(false);
   const [starting, setStarting] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
@@ -248,8 +252,15 @@ export function LiveMeetingPage() {
     }
   }
 
-  async function begin(override?: CaptureMode) {
+  async function begin(override?: CaptureMode, force = false) {
     if (!meeting) return;
+    if (!force && !override && pf.status === "error") {
+      setPfPrompt(true);
+      setPfOpen(true);
+      return;
+    }
+    setPfOpen(false);
+    setPfPrompt(false);
     setStarting(true);
     setError(null);
     setProblem(null);
@@ -340,37 +351,39 @@ export function LiveMeetingPage() {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex flex-wrap items-center gap-3 border-b border-paper-3 px-5 py-3 dark:border-ink-3">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-paper-3 px-5 py-3.5 dark:border-ink-3">
         <div className="min-w-0 flex-1">
           <nav aria-label="breadcrumb" className="muted flex items-center gap-1 text-xs">
             {meeting.projectId ? <Link to={`/projects/${meeting.projectId}`} className="hover:underline">{meeting.projectName}</Link> : <Link to="/meetings" className="hover:underline">{t("nav.meetings")}</Link>}
             <ChevronRight className="size-3" />
             <span>{t("live.crumb")}</span>
           </nav>
-          <h1 className="truncate font-semibold">{meeting.title || t("meeting.untitled")}</h1>
-          <div className="muted flex flex-wrap items-center gap-3 text-xs">
-            <span className="flex items-center gap-1">
-              <Target className="size-3" />
-              <span className="max-w-md truncate">{meeting.objective}</span>
-            </span>
+          <h1 className="mt-0.5 truncate text-lg font-semibold tracking-tight">{meeting.title || t("meeting.untitled")}</h1>
+          {meeting.objective && meeting.objective.trim() !== (meeting.title ?? "").trim() && (
+            <p className="muted mt-0.5 flex max-w-2xl items-center gap-1.5 text-sm">
+              <Target className="size-3.5 shrink-0 opacity-70" />
+              <span className="truncate">{meeting.objective}</span>
+            </p>
+          )}
+          <div className="mt-2 flex flex-wrap items-center gap-2">
             {agent && (
-              <span className="flex items-center gap-1">
-                <Bot className="size-3" />
+              <MetaPill icon={<Bot className="size-3.5" />} label={t("live.metaAgent")}>
                 {agent.builtin ? t(`agents.builtin.${agent.key}.name`, { defaultValue: agent.name }) : agent.name}
-              </span>
+              </MetaPill>
             )}
             {meeting.translateTo && (
-              <span className="flex items-center gap-1">
-                <Languages className="size-3" /> {t("live.translatingTo", { lang: meeting.translateTo === "en" ? "English" : "繁體中文" })}
-              </span>
+              <MetaPill icon={<Languages className="size-3.5" />} label={t("live.metaTranslate")}>
+                {meeting.translateTo === "en" ? "English" : "繁體中文"}
+              </MetaPill>
             )}
             {meeting.meetUrl && (
-              <a href={meeting.meetUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1 underline">
-                <ExternalLink className="size-3" /> Google Meet
+              <a href={meeting.meetUrl} target="_blank" rel="noreferrer" className="inline-flex h-6 items-center gap-1 rounded-md border border-paper-3 px-2 text-xs hover:bg-paper-2 dark:border-ink-3 dark:hover:bg-ink-3">
+                <ExternalLink className="size-3.5 opacity-60" /> Google Meet
               </a>
             )}
           </div>
         </div>
+        {!running && <PreflightPill pf={pf} open={pfOpen} setOpen={(v) => (setPfOpen(v), v || setPfPrompt(false))} onStartAnyway={pfPrompt ? () => void begin(undefined, true) : undefined} />}
         <PhaseBadge phase={phase} />
         <span className="font-mono text-sm tabular-nums">{fmtDuration(elapsed)}</span>
         {running && <LevelMeter level={level} />}
@@ -552,5 +565,15 @@ function PreStart({ meeting, browserAsr }: { meeting: MeetingDTO; browserAsr: bo
       {browserAsr && <p className="rounded-md bg-amber/10 p-3 text-xs">{t("live.webSpeechNote")}</p>}
       <p className="muted text-xs">{t("newMeeting.consent")}</p>
     </div>
+  );
+}
+
+function MetaPill({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
+  return (
+    <span className="inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-md border border-paper-3 bg-white/60 px-2 text-xs dark:border-ink-3 dark:bg-ink-2/60">
+      <span className="opacity-60">{icon}</span>
+      <span className="muted">{label}</span>
+      <span className="font-medium">{children}</span>
+    </span>
   );
 }

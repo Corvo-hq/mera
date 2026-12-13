@@ -335,3 +335,14 @@ export interface ApiError {
   error: string;
   code?: string;
 }
+
+/** One line of the pre-meeting environment check. `code` picks the localized explanation; `detail` is raw provider text. */
+export interface PreflightCheckDTO {
+  id: "asr" | "voiceprint" | "enrolled" | "llm" | "translation" | "gpu";
+  status: "ok" | "warn" | "error";
+  code: string;
+  provider?: string;
+  detail?: string;
+  /** in-app path that fixes it */
+  fix?: string;
+}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { ReportError } from "../components/ReportError";
 import { Link, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Sparkles, RefreshCw, FileDown, Share2, Users, Copy, Trash2, History, Radio, Target, FileText, Clock, Download, ChevronRight, ClipboardCopy } from "lucide-react";
@@ -195,7 +196,9 @@ export function MeetingReportPage() {
               {meeting.projectId && <Link to={`/projects/${meeting.projectId}`}><Badge tone="blue">{meeting.projectName}</Badge></Link>}
               {meeting.attendees.length > 0 && <span className="flex items-center gap-1"><Users className="size-3" />{meeting.attendees.slice(0, 6).join(", ")}</span>}
             </div>
-            <p className="mt-2 flex items-start gap-1.5 text-sm"><Target className="mt-0.5 size-3.5 shrink-0 opacity-60" />{meeting.objective}</p>
+            {meeting.objective && meeting.objective.trim() !== (report.summary?.title || meeting.title || "").trim() && (
+              <p className="mt-2 flex items-start gap-1.5 text-sm"><Target className="mt-0.5 size-3.5 shrink-0 opacity-60" />{meeting.objective}</p>
+            )}
           </div>
           {live && (
             <Button variant="accent" onClick={() => nav(`/meetings/${id}/live`)}>
@@ -203,7 +206,7 @@ export function MeetingReportPage() {
             </Button>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 border-t border-paper-3 pt-3 dark:border-ink-3">
           {canEdit && !live && (
             report.summary ? (
               <Button size="sm" variant="secondary" onClick={() => setFocusOpen(true)} disabled={generating}>
@@ -254,7 +257,7 @@ export function MeetingReportPage() {
           <Spinner /> {t("report.generating")}
         </div>
       )}
-      {report.status === "failed" && <ErrorBox message={t("report.failed", { error: report.error ?? "" })} />}
+      {report.status === "failed" && <ReportError error={report.error} />}
 
       <Tabs<Tab>
         value={tab}

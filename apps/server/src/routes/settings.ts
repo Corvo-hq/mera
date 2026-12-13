@@ -12,8 +12,9 @@ import { PyannoteClient } from "../voice/pyannote";
 import { deeplTest } from "../translation";
 import { usageFor } from "../usage";
 import { body, type Params } from "./util";
+import { runPreflight } from "../preflight";
 
-async function testProvider(workspaceId: string, id: ProviderId): Promise<string> {
+export async function testProvider(workspaceId: string, id: ProviderId): Promise<string> {
   const cfg = getProviderConfig(workspaceId, id) ?? {};
   switch (id) {
     case "local":
@@ -54,6 +55,11 @@ async function testProvider(workspaceId: string, id: ProviderId): Promise<string
 export async function settingsRoutes(app: FastifyInstance) {
   app.register(async (r) => {
     r.addHook("preHandler", requireAuth);
+
+    r.get<{ Querystring: { translateTo?: string } }>("/api/preflight", async (req) => {
+      const a = auth(req);
+      return { checks: await runPreflight(a.workspaceId, a.user.id, testProvider, { translateTo: req.query.translateTo || null }) };
+    });
 
     r.get("/api/settings/providers", async (req): Promise<ProvidersResponse> => {
       const a = auth(req);

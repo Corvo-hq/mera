@@ -13,7 +13,7 @@ import type { AuthCtx } from "../auth";
 import { aiLocale, cardDTO, fallbackSpeaker, speakerMap, userPrefs } from "../dto";
 import { getAsr } from "../asr";
 import type { AsrSession } from "../asr/types";
-import { getProviderConfig, getSettings } from "../providers/registry";
+import { getProviderConfig, getSettings, isConfigured } from "../providers/registry";
 import { AudioRing, bufferToInt16 } from "../voice/audio";
 import { liveEmbedder } from "../voice";
 import { loadEnrolled, SpeakerIdentifier } from "./speaker-id";
@@ -165,6 +165,11 @@ export class LiveMeeting {
     return Math.round(this.offsetMs + this.audioMs);
   }
 
+  /** Only Soniox translates natively; with any other ASR the "asr" translation setting falls back to the LLM. */
+  private asrTranslates() {
+    return this.settings.translation === "asr" && this.settings.asr === "soniox";
+  }
+
   private async start() {
     if (this.started) return;
     this.started = true;
@@ -173,8 +178,9 @@ export class LiveMeeting {
       const provider = getAsr(id);
       if (!provider) throw new Error(`ASR provider "${id}" is not available`);
       const cfg = id === "mock" ? {} : getProviderConfig(this.meeting.workspace_id, id as any);
-      if (id !== "mock" && !cfg?.apiKey) {
-        this.send({ type: "error", message: `ASR provider "${id}" has no API key. Configure it in Settings → Providers.`, fatal: true });
+      if (!isConfigured(this.meeting.workspace_id, id as any)) {
+        this.started = false;
+        this.send({ type: "error", message: `ASR provider "${id}" is not set up (missing API key). Configure it in Settings → Providers.`, fatal: true });
         return;
       }
       const vocabulary = db().all("SELECT term FROM vocabulary WHERE workspace_id = ?", this.meeting.workspace_id).map((r) => r.term);
@@ -182,7 +188,7 @@ export class LiveMeeting {
         config: cfg ?? {},
         language: this.meeting.language,
         vocabulary,
-        translateTo: this.settings.translation === "asr" ? this.meeting.translate_to : null,
+        translateTo: this.asrTranslates() ? this.meeting.translate_to : null,
         onSegment: (s) => this.onSegment(s),
         onTranslation: (u) => this.saveTranslation(`sg_${this.connId}_${u.segmentId}`, u.translation),
         onError: (e) => {
@@ -265,7 +271,7 @@ export class LiveMeeting {
 
   private maybeTranslate(id: string, seg: NormalizedSegment) {
     const target = this.meeting.translate_to as Locale | null;
-    if (!target || seg.translation || this.settings.translation === "asr" || this.settings.translation === "none") return;
+    if (!target || seg.translation || this.asrTranslates() || this.settings.translation === "none") return;
     if (!needsTranslation(seg.lang, seg.text, target)) return;
     const context = [...this.recentFinalTexts];
     // serialize so translations arrive in transcript order

@@ -284,6 +284,9 @@ export class Db {
     for (const t of this.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table'").map((r) => r.name)) {
       if (cols(t).has("provider")) this.raw.exec(`UPDATE ${t} SET provider = 'builtin' WHERE provider = 'corvo'`);
     }
+    // Reports that failed before failure reasons were coded.
+    this.raw.exec(`UPDATE meetings SET report_error = CASE WHEN started_at IS NULL THEN 'NO_TRANSCRIPT_NOT_STARTED' ELSE 'NO_TRANSCRIPT_SILENT' END
+      WHERE report_status = 'failed' AND (report_error LIKE '沒有逐字稿內容%' OR report_error LIKE 'No transcript to summarize%')`);
     this.raw.exec(`UPDATE workspaces SET settings_json = replace(settings_json, '"voiceprint":"corvo"', '"voiceprint":"builtin"') WHERE settings_json LIKE '%"voiceprint":"corvo"%'`);
   }
   all<T = Row>(sql: string, ...params: SQLInputValue[]): T[] {

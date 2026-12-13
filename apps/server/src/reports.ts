@@ -118,11 +118,14 @@ export async function generateReport(
     const meeting = db().get("SELECT * FROM meetings WHERE id = ?", meetingId)!;
     await postMeetingIdentify(meeting).catch((e) => console.warn(`[report] post-meeting identify skipped: ${e.message}`));
     const ctx = buildContext(meeting, locale, focus);
-    if (!ctx.lines.length) throw new Error(locale === "zh-TW" ? "沒有逐字稿內容，無法產生報告" : "No transcript to summarize");
+    // Coded reasons; the web app turns them into a specific message with a link to the fix.
+    if (!ctx.lines.length) throw new Error(meeting.started_at ? "NO_TRANSCRIPT_SILENT" : "NO_TRANSCRIPT_NOT_STARTED");
     const llm = getLlm(meeting.workspace_id);
     const cards = db().all("SELECT type, title FROM cards WHERE meeting_id = ?", meetingId).map((c) => `[${c.type}] ${c.title}`);
     // the summary also titles the meeting and feeds follow-ups, so it always runs; the review is optional
-    const [summary, rev] = await Promise.all([summarize(llm, ctx), parts.review ? review(llm, ctx, cards) : Promise.resolve(null)]);
+    const [summary, rev] = await Promise.all([summarize(llm, ctx), parts.review ? review(llm, ctx, cards) : Promise.resolve(null)]).catch((e: Error) => {
+      throw new Error(`LLM_ERROR:${e.message}`);
+    });
     const validIds = new Set(ctx.lines.map((l) => l.id));
     const clean = <T extends { segmentIds: string[] }>(x: T): T => ({ ...x, segmentIds: x.segmentIds.filter((id) => validIds.has(id)) });
     summary.sections = summary.sections.map((s) => ({ ...s, points: s.points.map(clean) }));
