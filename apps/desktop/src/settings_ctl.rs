@@ -133,7 +133,10 @@ impl Controller {
         });
         self.cfg.theme = self.theme.to_config();
         let _ = self.cfg.save(&self.cfg_path);
-        self.patch_me(json!({ "theme": theme }), true);
+        // signed in: the account keeps it too
+        if self.api.is_some() && self.cfg.token.is_some() {
+            self.patch_me(json!({ "theme": theme }), true);
+        }
     }
 
     /// A picture for your profile: cut square, 256 px, sent as a PNG.

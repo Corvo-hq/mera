@@ -35,7 +35,7 @@ describe("report export", () => {
     const md = toMarkdown(input);
     expect(md).toContain("# 試點討論");
     expect(md).toContain("## 摘要");
-    expect(md).toContain("- [x] 寄出時程 — 負責人: 我 · 期限: 下週一");
+    expect(md).toContain("- [x] 寄出時程 — 負責人: 我, 期限: 下週一");
     expect(md).toContain("`1:05` **Objection**");
     expect(md).toContain("**已達成** — Pilot");
     expect(md).toContain("| Me | 1:00 | 60% | 1 |");

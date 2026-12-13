@@ -145,6 +145,6 @@ export const deepgram: AsrProvider = {
     const r = await fetch("https://api.deepgram.com/v1/projects", { headers: { Authorization: `Token ${config.apiKey}` } });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const body = (await r.json()) as { projects?: { name: string }[] };
-    return `OK · ${body.projects?.length ?? 0} project(s)`;
+    return `OK: ${body.projects?.length ?? 0} project(s)`;
   },
 };

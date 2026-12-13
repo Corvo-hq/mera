@@ -66,8 +66,9 @@ export function TeamSettings() {
                   <div className="font-medium">
                     {m.name || m.username} {m.userId === me.user.id && <span className="muted text-xs">({t("common.you")})</span>}
                   </div>
-                  <div className="muted text-xs">
-                    {m.email} · @{m.username}
+                  <div className="muted flex flex-wrap gap-x-3 text-xs">
+                    <span>{m.email}</span>
+                    <span>@{m.username}</span>
                   </div>
                 </div>
                 {m.hasVoiceprint ? (

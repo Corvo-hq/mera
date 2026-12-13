@@ -150,7 +150,7 @@ export function PreflightPill({
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-medium">{t(`preflight.check_${r.id}`)}</div>
                   <div className="muted text-xs">{t(`preflight.${r.code}`, { provider: r.provider ? t(`providers.names.${r.provider}`, { defaultValue: r.provider }) : "", detail: r.id === "analysis" && r.detail ? t(`analysis.keep.${r.detail}`) : (r.detail ?? "") })}</div>
-                  {r.detail && r.status !== "ok" && r.id !== "analysis" && <div className="mt-0.5 truncate font-mono text-[11px] opacity-60" title={r.detail}>{r.detail}</div>}
+                  {r.detail && r.status !== "ok" && r.id !== "analysis" && <div className="mt-0.5 truncate text-[11px] opacity-60" title={r.detail}>{r.detail}</div>}
                   {r.fix && r.status !== "ok" && (
                     <Link to={r.fix} className="mt-1 inline-flex items-center gap-1 text-xs font-medium underline-offset-2 hover:underline" onClick={() => setOpen(false)}>
                       {t("preflight.fix")} <ArrowRight className="size-3" />

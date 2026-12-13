@@ -60,6 +60,6 @@ export const mockAsr: AsrProvider = {
     return session;
   },
   async test() {
-    return "OK · mock provider (scripted transcript)";
+    return "OK: mock provider (scripted transcript)";
   },
 };

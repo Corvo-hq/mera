@@ -152,9 +152,9 @@ describe("checking a CLI is ready", () => {
   it("reports installed and signed in, without the account's details", async () => {
     fresh();
     const c = await cliStatus("claudecode", claude);
-    expect(c).toBe("OK · 2.1.0 (Claude Code), signed in");
+    expect(c).toBe("OK: 2.1.0 (Claude Code), signed in");
     expect(c).not.toContain("@");
-    expect(await cliStatus("codex", codex)).toBe("OK · codex-cli 0.1.0, signed in");
+    expect(await cliStatus("codex", codex)).toBe("OK: codex-cli 0.1.0, signed in");
   });
 
   it("says how to sign in when it is not", async () => {

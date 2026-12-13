@@ -58,7 +58,7 @@ export function SignInPage() {
   }
 
   return (
-    <div className="flex min-h-full items-center justify-center bg-gradient-to-b from-paper to-paper-2 p-4 dark:from-ink dark:to-ink-2">
+    <div className="flex min-h-full items-center justify-center bg-paper p-4 dark:bg-ink">
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center gap-3 text-center">
           <MarkIcon className="size-12" />

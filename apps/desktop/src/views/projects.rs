@@ -225,7 +225,7 @@ pub fn detail(ctl: &Entity<Controller>, c: &Controller, tk: &Tokens, inputs: &In
                 .hover(|s| s.bg(tk.soft))
                 .on_tap(act(ctl, move |c| c.go(Route::Meeting(id.clone()))))
                 .child(div().flex_1().min_w_0().truncate().text_size(px(14.)).child(if m.title.is_empty() { t("meeting.untitled") } else { m.title.clone() }))
-                .child(div().text_size(px(12.)).text_color(tk.muted).child(format!("{} · {}", date_time(m.started_at.as_deref().unwrap_or(&m.created_at)), fmt_duration(m.duration_ms))))
+                .child(super::facts(tk, [date_time(m.started_at.as_deref().unwrap_or(&m.created_at)), fmt_duration(m.duration_ms)]))
         }))
     });
 
@@ -258,7 +258,7 @@ pub fn detail(ctl: &Entity<Controller>, c: &Controller, tk: &Tokens, inputs: &In
                         .py(px(6.))
                         .when(i > 0, |d| d.border_t_1().border_color(tk.line))
                         .child(div().flex_1().min_w_0().child(checkbox(SharedString::from(format!("move-{i}")), p.picked.contains(&m.id), if m.title.is_empty() { t("meeting.untitled") } else { m.title.clone() }, tk, false, act(ctl, move |c| c.toggle_move_pick(&id)))))
-                        .child(div().flex_none().text_size(px(12.)).text_color(tk.muted).child(format!("{} · {}", m.project_name.clone().unwrap_or_else(|| t("newMeeting.noProject")), date_time(&m.created_at))))
+                        .child(super::facts(tk, [m.project_name.clone().unwrap_or_else(|| t("newMeeting.noProject")), date_time(&m.created_at)]).flex_none())
                 })).into_any_element(),
             };
             base.child(dialog(

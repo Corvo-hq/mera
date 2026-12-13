@@ -66,7 +66,7 @@ pub fn split_terms(text: &str) -> Vec<String> {
     text.split([',', '，', '\n']).map(str::trim).filter(|t| !t.is_empty()).map(str::to_owned).collect()
 }
 
-/// "Chrome · macOS" from a user agent.
+/// "Chrome (macOS)" from a user agent.
 pub fn device_name(ua: &str) -> String {
     if ua.is_empty() {
         return "—".into();
@@ -102,7 +102,7 @@ pub fn device_name(ua: &str) -> String {
     } else {
         ""
     };
-    if os.is_empty() { browser.into() } else { format!("{browser} · {os}") }
+    if os.is_empty() { browser.into() } else { format!("{browser} ({os})") }
 }
 
 /// The time zones to choose from: yours first if it is not in the list.
@@ -284,8 +284,8 @@ mod tests {
 
     #[test]
     fn devices_are_named_from_their_user_agent() {
-        assert_eq!(device_name("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120 Safari/537.36"), "Chrome · macOS");
-        assert_eq!(device_name("Mozilla/5.0 (Windows NT 10.0) Chrome/120 Safari/537.36 Edg/120"), "Edge · Windows");
+        assert_eq!(device_name("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120 Safari/537.36"), "Chrome (macOS)");
+        assert_eq!(device_name("Mozilla/5.0 (Windows NT 10.0) Chrome/120 Safari/537.36 Edg/120"), "Edge (Windows)");
         assert_eq!(device_name("Mera Desktop"), "Mera Desktop");
         assert_eq!(device_name("curl/8.4"), "API client");
         assert_eq!(device_name(""), "—");

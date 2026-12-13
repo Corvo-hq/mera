@@ -160,6 +160,8 @@ pub struct Controller {
     /// the meeting being recorded: its goal and the AI's cards
     pub live: crate::prep::Live,
     pub friends: crate::friends::Friends,
+    /// the account menu (side bar) is open
+    pub account_menu: bool,
     /// the first run, while it lasts
     pub onboarding: Option<friends_ctl::Onboarding>,
     pub enroll: Option<crate::voice::Enroll>,
@@ -216,6 +218,7 @@ impl Controller {
             prep: None,
             live: Default::default(),
             friends: Default::default(),
+            account_menu: false,
             onboarding: None,
             enroll: None,
             enroll_mic: None,
@@ -306,6 +309,7 @@ impl Controller {
             Route::Prepare(project) => self.open_prepare(project.clone()),
             _ => self.prep = None,
         }
+        self.account_menu = false;
         match &route {
             Route::Friends => self.load_friends(),
             Route::Onboarding => self.open_onboarding(),
@@ -1231,19 +1235,6 @@ impl Controller {
         self.recording.is_some() && !self.overlay_hidden
     }
 
-    /// Light → dark → follow the system → light…; remembered.
-    pub fn cycle_theme(&mut self) {
-        self.theme = match self.theme {
-            Theme::System => Theme::Light,
-            Theme::Light => Theme::Dark,
-            Theme::Dark => Theme::System,
-        };
-        self.cfg.theme = self.theme.to_config();
-        if let Err(e) = self.cfg.save(&self.cfg_path) {
-            self.notice = Some(tf("error", &[("msg", &e.to_string())]));
-        }
-    }
-
     /// Open the name field for a voice nobody has named yet (from either window).
     pub fn start_naming(&mut self, label: &str) {
         if self.recording.is_some() {
@@ -1656,19 +1647,21 @@ mod tests {
     }
 
     #[test]
-    fn the_theme_cycles_and_is_remembered() {
+    fn the_theme_switch_is_remembered_and_signed_out_stays_here() {
         let (mut c, dir) = controller();
         assert_eq!(c.theme, Theme::System);
         assert!(c.theme.is_dark(true) && !c.theme.is_dark(false));
-        c.cycle_theme();
+        c.set_theme("light");
         assert_eq!(c.theme, Theme::Light);
         assert!(!c.theme.is_dark(true));
-        c.cycle_theme();
+        // signed out: nothing is sent (no error about a missing server)
+        assert_eq!(c.notice, None);
+        c.set_theme("dark");
         assert_eq!(Controller::new(dir.path().join("desktop.json")).theme, Theme::Dark);
-        c.cycle_theme();
+        c.set_theme("system");
         assert_eq!(Controller::new(dir.path().join("desktop.json")).theme, Theme::System);
         // signing in keeps it
-        c.cycle_theme();
+        c.set_theme("light");
         c.apply(Update::Paired(Ok(pairing())));
         c.apply(Update::Polled(Ok(PollResult::Approved { token: "tok".into(), user: Me { id: "u".into(), name: "Y".into(), email: "e".into() } })));
         assert_eq!(Controller::new(dir.path().join("desktop.json")).theme, Theme::Light);

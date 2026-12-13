@@ -2,7 +2,7 @@
 //! versions, download, share, delete). Reads `ReportPage`; every action goes through `Controller`.
 use super::text_input::TextInput;
 use super::theme::{Tokens, fmt_duration};
-use super::{Kind, Tap, Tone, act, badge, button, checkbox, chip, dialog, empty, field, heading, status_dot, tab_bar};
+use super::{Kind, Tap, Tone, act, badge, button, checkbox, chip, dialog, empty, field, heading, tab_bar};
 use crate::controller::{Controller, Route};
 use crate::i18n::{t, t_or, tf};
 use crate::report::{Dialog, ReportPage, TABS, Tab, error_text, groups, who};
@@ -49,7 +49,11 @@ fn receipt(ctl: &Entity<Controller>, tk: &Tokens, id: impl Into<gpui::ElementId>
             .cursor_pointer()
             .hover(|s| s.underline())
             .on_tap(act(ctl, move |c| c.show_source(&ids)))
-            .child(format!("❝ {n}"))
+            .flex()
+            .items_center()
+            .gap(px(3.))
+            .child(super::account::icon("quote", 11., tk.info))
+            .child(n.to_string())
             .into_any_element(),
     )
 }
@@ -61,7 +65,6 @@ fn point_row(ctl: &Entity<Controller>, tk: &Tokens, id: SharedString, text: &str
         .gap(px(8.))
         .text_size(px(14.))
         .line_height(relative(1.6))
-        .child(div().flex_none().text_color(tk.muted).child("•"))
         .child(div().flex_1().min_w_0().flex().flex_wrap().items_center().gap(px(6.)).child(text.to_owned()).children(extra).children(receipt(ctl, tk, id, ids)))
 }
 
@@ -95,7 +98,7 @@ pub fn render(ctl: &Entity<Controller>, c: &Controller, p: &ReportPage, tk: &Tok
         .child("›")
         .child(div().truncate().max_w(px(320.)).child(title.clone()));
 
-    let mut meta = vec![format!("{} · {}", date_time(m.started_at.as_deref().unwrap_or(&m.created_at)), fmt_duration(m.duration_ms))];
+    let mut meta = vec![date_time(m.started_at.as_deref().unwrap_or(&m.created_at)), fmt_duration(m.duration_ms)];
     if !m.attendees.is_empty() {
         meta.push(m.attendees.iter().take(6).cloned().collect::<Vec<_>>().join(", "));
     }
@@ -139,7 +142,7 @@ pub fn render(ctl: &Entity<Controller>, c: &Controller, p: &ReportPage, tk: &Tok
         .child(actions);
 
     let banner = if generating {
-        Some(div().flex().items_center().gap(px(10.)).p(px(14.)).rounded(px(8.)).bg(tk.soft).text_size(px(14.)).child(status_dot(tk, Tone::Info, 8.)).child(t("report.generating")))
+        Some(div().flex().items_center().gap(px(10.)).p(px(14.)).rounded(px(8.)).bg(tk.soft).text_size(px(14.)).child(t("report.generating")))
     } else if r.status == "failed" {
         Some(
             div()
@@ -266,7 +269,6 @@ fn review(ctl: &Entity<Controller>, tk: &Tokens, v: &Review, duration_ms: f64) -
             .rounded(px(8.))
             .border_1()
             .border_color(tk.line)
-            .child(status_dot(tk, goal_tone(&g.status), 10.).mt(px(6.)))
             .child(
                 div()
                     .flex_1()
@@ -286,7 +288,6 @@ fn review(ctl: &Entity<Controller>, tk: &Tokens, v: &Review, duration_ms: f64) -
             div()
                 .flex()
                 .gap(px(12.))
-                .child(status_dot(tk, moment_tone(&mo.kind), 9.).mt(px(6.)))
                 .child(
                     div()
                         .flex_1()
@@ -559,7 +560,7 @@ fn report_dialog(ctl: &Entity<Controller>, c: &Controller, p: &ReportPage, tk: &
                 t("report.regenerate"),
                 div().flex().flex_col().gap(px(6.)).children(r.map(|r| r.versions.clone()).unwrap_or_default().into_iter().enumerate().map(|(i, v)| {
                     let id = v.id.clone();
-                    let label = format!("{}{}", tf("report.versionLabel", &[("n", &v.version.to_string()), ("date", &date_time(&v.created_at))]), v.focus.as_ref().map(|f| format!(" · {}", f.chars().take(40).collect::<String>())).unwrap_or_default());
+                    let label = format!("{}{}", tf("report.versionLabel", &[("n", &v.version.to_string()), ("date", &date_time(&v.created_at))]), v.focus.as_ref().map(|f| format!("{}{}", if crate::i18n::current() == "en" { ", " } else { "，" }, f.chars().take(40).collect::<String>())).unwrap_or_default());
                     chip(("version", i), label, current.as_deref() == Some(&v.id), tk, act(ctl, move |c| if can { c.restore_version(&id) })).h(px(36.))
                 })),
                 480.,

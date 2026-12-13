@@ -121,7 +121,7 @@ export function VoiceLibrary() {
                       ) : (
                         <span>{fmtDate(v.createdAt, i18n.language)}</span>
                       )}
-                      <span>· {t("library.seconds", { n: Math.round(v.sampleSeconds) })}</span>
+                      <span>{t("library.seconds", { n: Math.round(v.sampleSeconds) })}</span>
                       {c.voiceprints.length > 1 && (
                         <button
                           className="rounded p-0.5 text-red-600 opacity-60 hover:opacity-100"

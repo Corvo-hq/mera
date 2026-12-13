@@ -47,10 +47,10 @@ export function anthropicLlm(cfg: Record<string, string>, id = "anthropic"): Llm
       if (id === "aigateway") {
         // the gateway has no Anthropic-style model lookup; a one-token round trip checks key, credit and model
         const res = await client.messages.create({ model: fastModel, max_tokens: 16, messages: [{ role: "user", content: "Reply with OK." }] });
-        return `OK · ${res.model} via Vercel AI Gateway`;
+        return `OK: ${res.model} via Vercel AI Gateway`;
       }
       const m = await client.models.retrieve(model);
-      return `OK · ${m.display_name ?? m.id}`;
+      return `OK: ${m.display_name ?? m.id}`;
     },
   };
 }

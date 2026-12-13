@@ -86,7 +86,7 @@ export function toMarkdown(x: ExportInput): string {
   }
   if (r.followups.length && has(x, "summary")) {
     out.push(`## ${t.actions}`, "");
-    for (const f of r.followups) out.push(`- [${f.done ? "x" : " "}] ${f.text}${f.owner ? ` — ${t.owner}: ${f.owner}` : ""}${f.due ? ` · ${t.due}: ${f.due}` : ""}`);
+    for (const f of r.followups) out.push(`- [${f.done ? "x" : " "}] ${f.text}${f.owner ? ` — ${t.owner}: ${f.owner}` : ""}${f.due ? `, ${t.due}: ${f.due}` : ""}`);
     out.push("");
   }
   if (r.review && has(x, "review")) {
@@ -130,15 +130,15 @@ export async function toDocx(x: ExportInput): Promise<Buffer> {
   }
   if (r.followups.length && has(x, "summary")) {
     kids.push(H(t.actions, HeadingLevel.HEADING_1));
-    for (const f of r.followups) kids.push(B(`${f.done ? "☑" : "☐"} ${f.text}${f.owner ? ` (${f.owner})` : ""}${f.due ? ` · ${f.due}` : ""}`));
+    for (const f of r.followups) kids.push(B(`${f.done ? "☑" : "☐"} ${f.text}${f.owner ? ` (${f.owner})` : ""}${f.due ? `, ${f.due}` : ""}`));
   }
   if (r.review && has(x, "review")) {
     kids.push(H(t.review, HeadingLevel.HEADING_1), P(r.review.headline, { bold: true }), H(t.goals, HeadingLevel.HEADING_2));
     for (const g of r.review.goals) kids.push(B(`${t.status[g.status]} — ${g.goal}: ${g.evidence}`));
     kids.push(H(t.moments, HeadingLevel.HEADING_2));
-    for (const m of r.review.keyMoments) kids.push(B(`${ts(m.atMs)} ${m.label} — ${m.description}${m.youCouldSay ? ` · ${t.say}: “${m.youCouldSay}”` : ""}`));
+    for (const m of r.review.keyMoments) kids.push(B(`${ts(m.atMs)} ${m.label} — ${m.description}${m.youCouldSay ? `. ${t.say}: “${m.youCouldSay}”` : ""}`));
     kids.push(H(t.next, HeadingLevel.HEADING_2));
-    for (const n of r.review.forNextTime) kids.push(B(`${n.text}${n.youCouldSay ? ` · ${t.say}: “${n.youCouldSay}”` : ""}`));
+    for (const n of r.review.forNextTime) kids.push(B(`${n.text}${n.youCouldSay ? `. ${t.say}: “${n.youCouldSay}”` : ""}`));
     kids.push(P(r.review.emotion.narrative));
   }
   if (r.stats.length && has(x, "summary")) {

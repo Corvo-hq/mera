@@ -132,6 +132,6 @@ export const soniox: AsrProvider = {
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const body = (await r.json()) as { models?: { id: string; transcription_mode?: string }[] };
     const rt = (body.models ?? []).filter((m) => m.transcription_mode === "real_time").map((m) => m.id);
-    return `OK · real-time models: ${rt.join(", ") || "?"}`;
+    return `OK: real-time models: ${rt.join(", ") || "?"}`;
   },
 };

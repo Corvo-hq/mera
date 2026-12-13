@@ -214,7 +214,7 @@ fn loading(tk: &Tokens) -> gpui::Div {
 
 // ---- profile, general, meetings ------------------------------------------------------------------
 
-fn avatar(tk: &Tokens, name: &str, url: Option<&str>, size: f32) -> gpui::AnyElement {
+pub fn avatar(tk: &Tokens, name: &str, url: Option<&str>, size: f32) -> gpui::AnyElement {
     if let Some((format, bytes)) = url.and_then(crate::avatar::decode) {
         let format = match format {
             image::ImageFormat::Jpeg => ImageFormat::Jpeg,
@@ -390,7 +390,7 @@ fn team(ctl: &Entity<Controller>, c: &Controller, tk: &Tokens, inputs: &Inputs) 
                         .flex_col()
                         .gap(px(2.))
                         .child(div().flex().gap(px(6.)).text_size(px(14.)).font_weight(FontWeight::MEDIUM).child(if m.name.is_empty() { m.username.clone() } else { m.name.clone() }).when(m.user_id == me, |d| d.child(div().text_size(px(12.)).text_color(tk.muted).font_weight(FontWeight::NORMAL).child(format!("({})", t("common.you"))))))
-                        .child(div().text_size(px(12.)).text_color(tk.muted).truncate().child(format!("{} · @{}", m.email, m.username))),
+                        .child(super::facts(tk, [m.email.clone(), format!("@{}", m.username)])),
                 )
                 .child(if m.has_voiceprint { badge(tk, t("common.hasVoiceprint"), Tone::Good) } else { badge(tk, t("common.noVoiceprint"), Tone::Neutral) })
                 .child(if changeable {
@@ -496,7 +496,7 @@ fn providers(ctl: &Entity<Controller>, c: &Controller, tk: &Tokens, inputs: &Inp
             let p = data.providers.iter().find(|p| p.id == *opt);
             let mark = match p {
                 Some(p) if !p.fields.is_empty() && p.configured => " ✓".to_owned(),
-                Some(p) if !p.fields.is_empty() => format!(" · {}", t("providers.notConfigured")),
+                Some(p) if !p.fields.is_empty() => format!(" ({})", t("providers.notConfigured")),
                 _ => String::new(),
             };
             let ch = chip(SharedString::from(format!("prov-{kind}-{opt}")), format!("{}{mark}", t(&format!("providers.names.{opt}"))), active == *opt, tk, act(ctl, move |c| c.choose_provider(kind, opt)));
@@ -688,7 +688,7 @@ fn account(ctl: &Entity<Controller>, c: &Controller, tk: &Tokens) -> gpui::Div {
                             .flex_col()
                             .gap(px(2.))
                             .child(div().flex().items_center().gap(px(6.)).text_size(px(14.)).font_weight(FontWeight::MEDIUM).child(device_name(&x.user_agent)).when(x.current, |d| d.child(badge(tk, t("security.current"), Tone::Info))))
-                            .child(hint(tk, format!("{} · {}", if x.ip.is_empty() { "—" } else { &x.ip }, tf("security.lastSeen", &[("date", &date_time(x.last_seen_at.as_deref().unwrap_or(&x.created_at)))])))),
+                            .child(super::facts(tk, [x.ip.clone(), tf("security.lastSeen", &[("date", &date_time(x.last_seen_at.as_deref().unwrap_or(&x.created_at)))])])),
                     )
                     .when(!x.current, |d| d.child(button(("session-x", i), t("nav.signOut"), Kind::Link, 0., tk, act(ctl, move |c| c.revoke_session(&id)))))
             })),

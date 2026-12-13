@@ -3,23 +3,13 @@
 use super::text_input::TextInput;
 use super::theme::Tokens;
 use super::{Kind, act, button, chip, field};
-use crate::controller::{Controller, Theme, friends_ctl::REFERRAL_SOURCES};
+use crate::controller::{Controller, friends_ctl::REFERRAL_SOURCES};
 use crate::i18n::t;
 use gpui::{App, Entity, SharedString, Window, div, prelude::*, px, relative};
 
 /// Theme and language, in the corner of the first-run pages.
 pub fn corner(ctl: &Entity<Controller>, c: &Controller, tk: &Tokens) -> gpui::Div {
-    let themes = [(Theme::Light, "theme.light"), (Theme::System, "theme.system"), (Theme::Dark, "theme.dark")];
-    let other = if crate::i18n::current() == "en" { ("zh-TW", "繁體中文") } else { ("en", "English") };
-    div()
-        .flex()
-        .items_center()
-        .gap(px(6.))
-        .children(themes.into_iter().map(|(th, key)| {
-            let name = th.to_config().unwrap_or_else(|| "system".into());
-            chip(SharedString::from(format!("ob-theme-{key}")), t(key), c.theme == th, tk, act(ctl, move |c| c.set_theme(&name)))
-        }))
-        .child(button("ob-lang", other.1, Kind::Link, 0., tk, act(ctl, move |c| c.switch_locale(other.0))).ml(px(8.)))
+    div().flex().items_center().gap(px(8.)).child(super::account::theme_switch(ctl, c, tk)).child(super::account::lang_switch(ctl, tk))
 }
 
 /// The steps along the top: you, then the voiceprint's language, three passages and building it.

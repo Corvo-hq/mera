@@ -26,13 +26,13 @@ export async function testProvider(workspaceId: string, id: ProviderId): Promise
       if (id !== "mock" && !cfg.apiKey) throw new Error("No API key saved");
       return getAsr(id)!.test(cfg);
     case "webspeech":
-      return "OK · runs in the browser (Chrome/Edge), no key, no diarization";
+      return "OK: runs in the browser (Chrome/Edge), no key, no diarization";
     case "builtin":
       return builtinEmbedder(cfg).test();
     case "pyannote": {
       if (!cfg.apiKey) throw new Error("No API key saved");
       const r = await new PyannoteClient(cfg.apiKey).test();
-      return `OK · ${r.message || r.status}`;
+      return `OK: ${r.message || r.status}`;
     }
     case "aigateway":
       if (!cfg.apiKey && !process.env.AI_GATEWAY_API_KEY) throw new Error("No API key saved (or set AI_GATEWAY_API_KEY)");

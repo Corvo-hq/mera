@@ -107,7 +107,7 @@ pub fn recognition(ctl: &Entity<Controller>, c: &Controller, tk: &Tokens) -> gpu
                                     Some(m) => button(SharedString::from(format!("lib-meeting-{i}-{j}")), label, Kind::Link, 0., tk, act(ctl, move |c| c.go(Route::Meeting(m.clone())))).text_size(px(12.)).text_color(tk.muted).into_any_element(),
                                     None => div().child(label).into_any_element(),
                                 })
-                                .child(format!("· {}", tf("library.seconds", &[("n", &format!("{:.0}", v.sample_seconds))])))
+                                .child(div().ml(px(6.)).child(tf("library.seconds", &[("n", &format!("{:.0}", v.sample_seconds))])))
                                 .when(several, |d| d.child(button(SharedString::from(format!("lib-sample-{i}-{j}")), "✕", Kind::Link, 0., tk, act(ctl, move |c| c.recognition_dialog(Some(RecognitionDialog::DeleteSample(vid.clone()))))).text_size(px(11.)).text_color(tk.bad)))
                         })),
                     )
@@ -370,7 +370,7 @@ fn build_step(ctl: &Entity<Controller>, c: &Controller, tk: &Tokens) -> gpui::Di
         .child(div().flex().gap(px(8.)).children(e.takes.iter().enumerate().map(|(i, tk_)| {
             let label = tf("vpflow.passageN", &[("n", &(i + 1).to_string())]);
             match tk_ {
-                Some(take) => badge(tk, format!("✓ {label} · {:.0}s", take.seconds()), Tone::Good),
+                Some(take) => badge(tk, format!("✓ {label} ({:.0}s)", take.seconds()), Tone::Good),
                 None => badge(tk, label, Tone::Neutral),
             }
         })))

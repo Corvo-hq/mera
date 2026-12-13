@@ -176,6 +176,6 @@ export const localAsr: AsrProvider = {
       throw new Error(`Not reachable at ${base} (${(e as Error).message})`);
     });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    return `OK · local speech server at ${base}`;
+    return `OK: local speech server at ${base}`;
   },
 };

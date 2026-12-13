@@ -64,11 +64,8 @@ impl Render for Overlay {
             _ => None,
         };
         let paused = c.phase == RecPhase::Paused;
-        let live_dot = if c.phase == RecPhase::Live {
-            dot(rgb(ACCENT), 8.).with_animation("breath", Animation::new(BREATH).repeat().with_easing(pulsating_between(0.35, 1.0)), |d, t| d.opacity(t)).into_any_element()
-        } else {
-            dot(tk.muted, 8.).into_any_element()
-        };
+        // the coral recording dot, only while it records (the brand's one dot)
+        let live_dot = (c.phase == RecPhase::Live).then(|| dot(rgb(ACCENT), 8.).with_animation("breath", Animation::new(BREATH).repeat().with_easing(pulsating_between(0.35, 1.0)), |d, t| d.opacity(t)));
 
         let header = div()
             .h(px(48.))
@@ -91,7 +88,7 @@ impl Render for Overlay {
                     .items_center()
                     .gap(px(10.))
                     .on_mouse_down(gpui::MouseButton::Left, |_, w, _| w.start_window_move())
-                    .child(live_dot)
+                    .children(live_dot)
                     .child(div().text_size(px(14.)).font_weight(FontWeight::MEDIUM).child(fmt_duration(c.elapsed_ms)))
                     .child(div().flex_1().min_w_0().truncate().text_size(px(13.)).text_color(tk.muted).child(status.or(speaking.map(|n| format!("{}{n}", t("speaking")))).unwrap_or_default())),
             )

@@ -16,7 +16,7 @@ export function deviceName(ua: string): string {
   if (!ua) return "—";
   const browser = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : /curl|node|undici/i.test(ua) ? "API client" : "Browser";
   const os = /Windows/.test(ua) ? "Windows" : /iPhone|iPad/.test(ua) ? "iOS" : /Mac OS X/.test(ua) ? "macOS" : /Android/.test(ua) ? "Android" : /Linux/.test(ua) ? "Linux" : "";
-  return os ? `${browser} · ${os}` : browser;
+  return os ? `${browser} (${os})` : browser;
 }
 
 export function AccountSettings() {
@@ -112,8 +112,9 @@ export function AccountSettings() {
                   <div className="font-medium">
                     {deviceName(s.userAgent)} {s.current && <Badge tone="blue">{t("security.current")}</Badge>}
                   </div>
-                  <div className="muted text-xs">
-                    {s.ip || "—"} · {t("security.lastSeen", { date: fmtDate(s.lastSeenAt ?? s.createdAt, i18n.language) })}
+                  <div className="muted flex flex-wrap gap-x-3 text-xs">
+                    {s.ip && <span>{s.ip}</span>}
+                    <span>{t("security.lastSeen", { date: fmtDate(s.lastSeenAt ?? s.createdAt, i18n.language) })}</span>
                   </div>
                 </div>
                 {!s.current && (

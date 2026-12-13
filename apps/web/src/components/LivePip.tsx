@@ -93,11 +93,11 @@ export function LivePipPanel({
   return createPortal(
     <div className="flex h-screen flex-col" data-testid="pip-panel">
       <div className="flex items-center gap-2 border-b border-paper-3 px-3 py-1.5 text-xs dark:border-ink-3">
-        <span className={cx("size-2 rounded-full", phase === "live" ? "animate-pulse bg-red-500" : phase === "paused" ? "bg-amber-500" : "bg-paper-3 dark:bg-ink-3")} />
-        <span className="font-mono tabular-nums">{fmtDuration(elapsed)}</span>
+        {phase === "live" && <span className="size-2 animate-pulse rounded-full bg-amber" />}
+        <span className="tabular-nums">{fmtDuration(elapsed)}</span>
         {view.speaking && running && (
-          <span className="muted min-w-0 truncate" data-testid="pip-speaking">
-            · {t("pip.speaking")}
+          <span className="muted ml-2 min-w-0 truncate" data-testid="pip-speaking">
+            {t("pip.speaking")}
             <b style={{ color: view.speaking.isSelf ? undefined : speakerColor(view.speaking.key) }}>{view.speaking.isSelf ? t("common.you") : view.speaking.name}</b>
           </span>
         )}

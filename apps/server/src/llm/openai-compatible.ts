@@ -36,7 +36,7 @@ export function openaiCompatibleLlm(cfg: Record<string, string>): Llm {
     },
     async test() {
       const m = await client.models.retrieve(model);
-      return `OK · ${m.id}`;
+      return `OK: ${m.id}`;
     },
   };
 }

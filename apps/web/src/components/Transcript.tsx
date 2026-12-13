@@ -54,13 +54,13 @@ export function Transcript({
               <span className="font-semibold" style={{ color: self ? undefined : speakerColor(sp.key) }}>
                 {self ? t("common.you") : sp.name}
               </span>
-              {sp.role && <span className="muted text-[10px]">· {sp.role}</span>}
+              {sp.role && <span className="muted text-[10px]">{sp.role}</span>}
               {onSpeakerClick && label && (
                 <button onClick={() => onSpeakerClick(label)} title={t("speakers.reassign")} aria-label={t("speakers.reassign")} className="rounded p-0.5 opacity-50 hover:bg-paper-2 hover:opacity-100 dark:hover:bg-ink-3">
                   <ArrowUpDown className="size-3" />
                 </button>
               )}
-              <span className="muted font-mono text-[10px]">{fmtDuration(g.seg0.startMs)}</span>
+              <span className="muted text-[10px] tabular-nums">{fmtDuration(g.seg0.startMs)}</span>
             </div>
             <div
               className={cx(

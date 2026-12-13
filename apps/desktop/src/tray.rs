@@ -32,7 +32,7 @@ mod imp {
             "mera".into()
         }
         fn title(&self) -> String {
-            if self.recording { format!("Mera · {}", crate::i18n::t("live")) } else { "Mera".into() }
+            if self.recording { format!("Mera ({})", crate::i18n::t("live")) } else { "Mera".into() }
         }
         fn icon_pixmap(&self) -> Vec<ksni::Icon> {
             self.icon.clone()

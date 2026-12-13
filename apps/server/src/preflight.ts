@@ -14,7 +14,7 @@ function gpuInfo(): Promise<string | null> {
     execFile("nvidia-smi", ["--query-gpu=name,memory.used,memory.total", "--format=csv,noheader,nounits"], { timeout: 3000 }, (err, out) => {
       if (err) return res(null);
       const [name, used, total] = out.trim().split("\n")[0].split(",").map((s) => s.trim());
-      res(`${name} · ${(Number(used) / 1024).toFixed(1)} / ${(Number(total) / 1024).toFixed(1)} GB`);
+      res(`${name}: ${(Number(used) / 1024).toFixed(1)} / ${(Number(total) / 1024).toFixed(1)} GB`);
     }),
   );
 }

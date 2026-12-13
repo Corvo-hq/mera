@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ReportError } from "../components/ReportError";
 import { Link, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Sparkles, RefreshCw, FileDown, Share2, Users, Copy, Trash2, History, Radio, Target, FileText, Clock, Download, ChevronRight, ClipboardCopy } from "lucide-react";
+import { RefreshCw, FileDown, Share2, Users, Copy, Trash2, History, Radio, Target, FileText, Clock, Download, ChevronRight, ClipboardCopy } from "lucide-react";
 import { Popover } from "../components/Popover";
 import {
   SHARE_SECTIONS,
@@ -193,7 +193,8 @@ export function MeetingReportPage() {
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-semibold tracking-tight">{report.summary?.title || meeting.title || t("meeting.untitled")}</h1>
             <div className="muted mt-1 flex flex-wrap items-center gap-3 text-xs">
-              <span className="flex items-center gap-1"><Clock className="size-3" />{fmtDate(meeting.startedAt ?? meeting.createdAt, i18n.language)} · {fmtDuration(meeting.durationMs)}</span>
+              <span className="flex items-center gap-1"><Clock className="size-3" />{fmtDate(meeting.startedAt ?? meeting.createdAt, i18n.language)}</span>
+              <span>{fmtDuration(meeting.durationMs)}</span>
               {meeting.projectId && <Link to={`/projects/${meeting.projectId}`}><Badge tone="blue">{meeting.projectName}</Badge></Link>}
               {meeting.attendees.length > 0 && <span className="flex items-center gap-1"><Users className="size-3" />{meeting.attendees.slice(0, 6).join(", ")}</span>}
             </div>
@@ -215,7 +216,7 @@ export function MeetingReportPage() {
               </Button>
             ) : (
               <Button size="sm" variant="accent" onClick={() => generate()} loading={busy === "generate"} disabled={generating || segments.length === 0}>
-                <Sparkles className="size-3.5" /> {t("report.generate")}
+                {t("report.generate")}
               </Button>
             )
           )}
@@ -225,7 +226,7 @@ export function MeetingReportPage() {
               <select className="input py-1 text-xs" value={report.version?.id ?? ""} onChange={(e) => restore(e.target.value)} disabled={!canEdit}>
                 {report.versions.map((v) => (
                   <option key={v.id} value={v.id}>
-                    {t("report.versionLabel", { n: v.version, date: fmtDate(v.createdAt, i18n.language) })}{v.focus ? ` · ${v.focus.slice(0, 30)}` : ""}
+                    {t("report.versionLabel", { n: v.version, date: fmtDate(v.createdAt, i18n.language) })}{v.focus ? `${i18n.language === "en" ? ", " : "，"}${v.focus.slice(0, 30)}` : ""}
                   </option>
                 ))}
               </select>
@@ -327,7 +328,7 @@ export function MeetingReportPage() {
               {t("report.regenerateSame")}
             </Button>
             <Button variant="primary" onClick={() => generate(focus.trim())} disabled={!focus.trim()} loading={busy === "generate" && !!focus}>
-              <Sparkles className="size-4" /> {t("report.regenerateFocus")}
+              {t("report.regenerateFocus")}
             </Button>
           </div>
         </div>

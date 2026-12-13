@@ -207,9 +207,9 @@ export async function cliStatus(kind: CliKind, command = kind === "claudecode" ?
       loggedIn = JSON.parse(r.stdout).loggedIn === true;
     } catch {}
     if (!loggedIn) throw new CliError(`${version} is installed but not signed in: run \`claude\` and /login on the server machine`);
-    return `OK · ${version}, signed in`;
+    return `OK: ${version}, signed in`;
   }
   const r = await runCli(command, ["login", "status"], "", 15_000);
   if (r.code !== 0) throw new CliError(`${version} is installed but not signed in: run \`codex login\` on the server machine`);
-  return `OK · ${version}, signed in`;
+  return `OK: ${version}, signed in`;
 }

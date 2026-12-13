@@ -36,12 +36,12 @@ export function EmotionChart({ emotion, durationMs }: { emotion: ReviewDoc["emot
         <path d={path(emotion.you)} fill="none" stroke="#E8A33D" strokeWidth={2.6} strokeLinejoin="round" />
         {emotion.you.map((p, i) => (
           <circle key={`y${i}`} cx={x(p.atMs)} cy={y(p.score)} r={3} fill="#E8A33D">
-            <title>{`${fmtDuration(p.atMs)} · ${p.note}`}</title>
+            <title>{`${fmtDuration(p.atMs)}: ${p.note}`}</title>
           </circle>
         ))}
         {emotion.room.map((p, i) => (
           <circle key={`r${i}`} cx={x(p.atMs)} cy={y(p.score)} r={3} fill="#4F6D8F">
-            <title>{`${fmtDuration(p.atMs)} · ${p.note}`}</title>
+            <title>{`${fmtDuration(p.atMs)}: ${p.note}`}</title>
           </circle>
         ))}
       </svg>

@@ -146,6 +146,7 @@ pub fn frame(window: &mut Window, tk: &Tokens, content: impl IntoElement) -> Any
                 .cursor(CursorStyle::Arrow)
                 .on_mouse_move(|_, _, cx| cx.stop_propagation())
                 .border_color(line)
+                .bg(tk.surface)
                 .when(!tiling.top, |d| d.border_t_1())
                 .when(!tiling.bottom, |d| d.border_b_1())
                 .when(!tiling.left, |d| d.border_l_1())

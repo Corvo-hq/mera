@@ -51,10 +51,11 @@ export function SharePage() {
           <>
             <div>
               <h1 className="text-2xl font-semibold">{data.summary?.title || data.title}</h1>
-              <p className="muted text-sm">
-                {fmtDate(data.startedAt, i18n.language)} · {fmtDuration(data.durationMs)}
-                {data.projectName ? ` · ${data.projectName}` : ""}
-                {data.agentName ? ` · ${data.agentName}` : ""}
+              <p className="muted flex flex-wrap gap-x-4 text-sm">
+                <span>{fmtDate(data.startedAt, i18n.language)}</span>
+                <span>{fmtDuration(data.durationMs)}</span>
+                {data.projectName && <span>{data.projectName}</span>}
+                {data.agentName && <span>{data.agentName}</span>}
               </p>
             </div>
             {data.summary && (

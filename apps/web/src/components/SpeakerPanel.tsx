@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Fingerprint, Merge, Pause, Pencil, Play, RefreshCw, Sparkles, Trash2 } from "lucide-react";
+import { Check, Fingerprint, Merge, Pause, Pencil, Play, RefreshCw, Trash2 } from "lucide-react";
 import type { MeetingDTO, MeetingSpeakerDTO, SegmentDTO, SpeakerAssignment, VoiceLibraryEntryDTO } from "@mera/shared";
 import { api, errMsg } from "../lib/api";
 import { useToast } from "../lib/toast";
 import { fmtDate, fmtDuration } from "../lib/format";
 import { Badge, Button, Field, Modal, Spinner } from "./ui";
-import { speakerColor } from "./Transcript";
 
 /** Display info for one speaker label: the saved assignment, else the name the transcript shows. */
 function info(label: string, speakers: SpeakerAssignment[], segments: SegmentDTO[]) {
@@ -156,14 +155,14 @@ export function SpeakerPanel({
             return (
               <li key={sp.speakerLabel} className="surface space-y-2.5 p-4" data-testid="speaker-card">
                 <div className="flex items-start gap-2.5">
-                  <span className="mt-1 size-3 shrink-0 rounded-full" style={{ background: speakerColor(who.key) }} />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-medium">{who.name}</span>
                       <SourceBadge source={who.source} score={who.score} isSelf={who.isSelf} />
                     </div>
-                    <div className="muted text-xs">
-                      {fmtDuration(sp.talkMs)} · {t("speakerPanel.turns", { n: sp.turns })}
+                    <div className="muted flex gap-3 text-xs">
+                      <span>{fmtDuration(sp.talkMs)}</span>
+                      <span>{t("speakerPanel.turns", { n: sp.turns })}</span>
                     </div>
                   </div>
                   {canEdit && (
@@ -195,7 +194,6 @@ export function SpeakerPanel({
                 {guess && who.source !== "manual" && who.source !== "voiceprint" && (
                   <div className="rounded-lg bg-paper-2 p-2.5 text-xs dark:bg-ink-3">
                     <div className="mb-1 flex items-center gap-1 font-medium">
-                      <Sparkles className="size-3.5 text-amber-dark" />
                       {guess.name ? t("speakerPanel.guess", { name: guess.name, pct: Math.round(guess.confidence * 100) }) : t("speakerPanel.noGuess")}
                     </div>
                     {guess.evidence.map((e, i) => (

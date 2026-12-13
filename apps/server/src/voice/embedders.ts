@@ -28,7 +28,7 @@ export function builtinEmbedder(cfg: Record<string, string>): VoiceEmbedder {
       const r = await fetch(`${base}/health`, { headers: cfg.apiKey ? { authorization: `Bearer ${cfg.apiKey}` } : {} });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const body = (await r.json()) as { model?: string; dims?: number };
-      return `OK · ${body.model ?? "model"} (${body.dims ?? "?"}-d)`;
+      return `OK: ${body.model ?? "model"} (${body.dims ?? "?"}-d)`;
     },
   };
 }
@@ -45,7 +45,7 @@ export function mockEmbedder(): VoiceEmbedder {
       return spectralVoiceDescriptor(pcm);
     },
     async test() {
-      return "OK · built-in spectral descriptor (development only)";
+      return "OK: built-in spectral descriptor (development only)";
     },
   };
 }

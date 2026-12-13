@@ -263,7 +263,7 @@
     "regenerate": "換個角度重寫",
     "generating": "正在撰寫摘要與檢討…",
     "failed": "報告產生失敗：{{error}}，請再試一次。",
-    "versionLabel": "第 {{n}} 版 · {{date}}",
+    "versionLabel": "第 {{n}} 版，{{date}}",
     "backToLive": "回到會議畫面",
     "importParticipants": "匯入 Meet 與會者",
     "importedParticipants": "已匯入 {{n}} 位與會者",
@@ -411,7 +411,7 @@
   "voiceprint": {
     "description": "聲紋讓 Mera 能把你的發言標記為「你」，包括你的會議，以及把你加入會議的好友的會議。",
     "enrolled": "已建立聲紋",
-    "meta": "建立於 {{date}} · {{seconds}} 秒語音 · {{dims}} 維",
+    "meta": "建立於 {{date}}，{{seconds}} 秒語音，{{dims}} 維",
     "none": "你尚未建立聲紋，Mera 無法把你和其他說話者區分開來。",
     "enroll": "錄製聲紋",
     "reenroll": "重新錄製",
@@ -616,7 +616,7 @@
     "revoke": "撤銷"
   },
   "usage": {
-    "title": "使用量 · {{month}}",
+    "title": "{{month}} 使用量",
     "description": "本月此工作區的用量。費用由你自己的服務供應商計費。",
     "meetings": "會議數",
     "minutes": "錄音分鐘數",
@@ -773,7 +773,7 @@
     "tapToStart": "點一下開始",
     "paused": "已暫停，點一下繼續",
     "recorded": "已錄好",
-    "listening": "聆聽中 · 已收到 {{seconds}} 秒語音",
+    "listening": "聆聽中，已收到 {{seconds}} 秒語音",
     "quietHint": "請從還是淡色的字繼續念；如果已經念完，按「念完了」。",
     "doneReading": "念完了",
     "tooShort": "這段至少需要 {{seconds}} 秒的語音，請繼續念。",
@@ -823,7 +823,7 @@
     "voiceprints": "聲紋",
     "add": "新增",
     "enrolledCount": "已錄 {{n}} 組",
-    "enrolledOn": "錄製於 {{date}} · {{seconds}} 秒語音"
+    "enrolledOn": "錄製於 {{date}}，共 {{seconds}} 秒語音"
   },
   "security": {
     "methods": "登入方式",
@@ -892,7 +892,7 @@
     "count": "{{n}} 位聯絡人",
     "empty": "還沒有。會議結束後，到「報告 → 說話者」把某人的聲紋存進來。",
     "contacts": "聲紋庫",
-    "fromMeeting": "來自「{{title}}」· {{date}}",
+    "fromMeeting": "來自「{{title}}」，{{date}}",
     "seconds": "{{n}} 秒語音",
     "rename": "改名",
     "delete": "刪除",
@@ -980,9 +980,6 @@
     "namePlaceholder": "名字",
     "save": "儲存",
     "unnamedVoices": "還沒命名的聲音",
-    "themeSystem": "外觀：跟隨系統",
-    "themeLight": "外觀：淺色",
-    "themeDark": "外觀：深色",
     "today": "今天 {{time}}",
     "yesterday": "昨天 {{time}}",
     "date": "{{m}} 月 {{d}} 日",

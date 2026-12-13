@@ -263,7 +263,7 @@
     "regenerate": "Ask for a different read",
     "generating": "Writing the summary and review…",
     "failed": "The report could not be generated: {{error}}. Try again.",
-    "versionLabel": "Version {{n}} · {{date}}",
+    "versionLabel": "Version {{n}}, {{date}}",
     "backToLive": "Back to the live view",
     "importParticipants": "Import Meet participants",
     "importedParticipants": "Imported {{n}} participants",
@@ -411,7 +411,7 @@
   "voiceprint": {
     "description": "Your voiceprint lets Mera label your speech as yours — in your meetings and in the meetings of friends who add you.",
     "enrolled": "Voiceprint enrolled",
-    "meta": "Created {{date}} · {{seconds}}s of speech · {{dims}} dimensions",
+    "meta": "Created {{date}} from {{seconds}}s of speech, {{dims}} dimensions",
     "none": "You have no voiceprint. Without one, Mera cannot tell you apart from other speakers.",
     "enroll": "Record voiceprint",
     "reenroll": "Record again",
@@ -616,7 +616,7 @@
     "revoke": "Revoke"
   },
   "usage": {
-    "title": "Usage · {{month}}",
+    "title": "Usage in {{month}}",
     "description": "Counted for this workspace this month. Costs are billed by your own providers.",
     "meetings": "Meetings",
     "minutes": "Recorded minutes",
@@ -773,7 +773,7 @@
     "tapToStart": "Tap to start",
     "paused": "Paused — tap to continue",
     "recorded": "Recorded",
-    "listening": "Listening · {{seconds}}s of speech",
+    "listening": "Listening, {{seconds}}s of speech so far",
     "quietHint": "Keep going from the first dim word — or, if you've finished the passage, tap Done reading.",
     "doneReading": "Done reading",
     "tooShort": "We need at least {{seconds}} seconds of speech for this passage. Please keep reading.",
@@ -823,7 +823,7 @@
     "voiceprints": "Voiceprints",
     "add": "Add",
     "enrolledCount": "{{n}} enrolled",
-    "enrolledOn": "Recorded {{date}} · {{seconds}}s of speech"
+    "enrolledOn": "Recorded {{date}} from {{seconds}}s of speech"
   },
   "security": {
     "methods": "Sign-in methods",
@@ -892,7 +892,7 @@
     "count": "{{n}} contacts",
     "empty": "No one yet. After a meeting, open Report → Speakers and save someone’s voiceprint.",
     "contacts": "Voiceprint library",
-    "fromMeeting": "from “{{title}}” · {{date}}",
+    "fromMeeting": "from “{{title}}”, {{date}}",
     "seconds": "{{n}} s of speech",
     "rename": "Rename",
     "delete": "Delete",
@@ -980,9 +980,6 @@
     "namePlaceholder": "Their name",
     "save": "Save",
     "unnamedVoices": "Voices not named yet",
-    "themeSystem": "Appearance: system",
-    "themeLight": "Appearance: light",
-    "themeDark": "Appearance: dark",
     "today": "Today {{time}}",
     "yesterday": "Yesterday {{time}}",
     "date": "{{m}}/{{d}}",

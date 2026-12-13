@@ -11,6 +11,7 @@ pub mod settings;
 pub mod prepare;
 pub mod friends;
 pub mod onboarding;
+pub mod account;
 pub mod text_input;
 pub mod theme;
 
@@ -80,6 +81,11 @@ pub fn act(ctl: &Entity<crate::controller::Controller>, f: impl Fn(&mut crate::c
 }
 
 /// A click that does one thing (and does not reach what is underneath).
+/// Facts about one thing side by side, spaced apart (not strung together with dots).
+pub fn facts(tk: &Tokens, parts: impl IntoIterator<Item = String>) -> gpui::Div {
+    div().flex().flex_wrap().gap_x(px(12.)).text_size(px(12.)).text_color(tk.muted).children(parts.into_iter().filter(|p| !p.is_empty()).map(|p| div().child(p)))
+}
+
 pub trait Tap {
     fn on_tap(self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self;
 }
@@ -115,11 +121,6 @@ fn tone_color(tk: &Tokens, tone: Tone) -> Rgba {
 /// A small label: coloured text on the soft background.
 pub fn badge(tk: &Tokens, text: impl Into<SharedString>, tone: Tone) -> gpui::Div {
     div().flex_none().px(px(7.)).py(px(1.)).rounded(px(5.)).bg(tk.soft).text_size(px(11.)).text_color(tone_color(tk, tone)).child(text.into())
-}
-
-/// A dot in a status colour.
-pub fn status_dot(tk: &Tokens, tone: Tone, size: f32) -> gpui::Div {
-    dot(tone_color(tk, tone), size)
 }
 
 /// A tick box with its label; the whole row is clickable.

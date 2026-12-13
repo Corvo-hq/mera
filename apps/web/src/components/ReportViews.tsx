@@ -59,7 +59,7 @@ export function SummaryView({ summary, onReceipt }: { summary: SummaryDoc; onRec
           <ul className="space-y-1.5 text-sm">
             {summary.actionItems.map((a, i) => (
               <li key={i} className="flex flex-wrap items-baseline gap-2">
-                <span>• {a.text}</span>
+                <span>{a.text}</span>
                 {a.owner && <Badge tone="blue">{a.owner}</Badge>}
                 {a.due && <Badge>{a.due}</Badge>}
                 <Receipt ids={a.segmentIds} onReceipt={onReceipt} />
@@ -116,12 +116,11 @@ export function ReviewView({ review, durationMs, onReceipt, onJumpMs }: { review
       {review.keyMoments.length > 0 && (
         <section>
           <h3 className="mb-3 font-semibold">{t("review.keyMoments")}</h3>
-          <ol className="relative space-y-4 border-l border-paper-3 pl-5 dark:border-ink-3">
+          <ol className="space-y-4">
             {[...review.keyMoments].sort((a, b) => a.atMs - b.atMs).map((m, i) => (
-              <li key={i} className="relative">
-                <span className={cx("absolute -left-[25px] top-1.5 size-2.5 rounded-full", m.kind === "win" ? "bg-emerald-500" : m.kind === "missed" ? "bg-amber" : m.kind === "risk" ? "bg-red-500" : "bg-slate-blue")} />
+              <li key={i}>
                 <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <button className="font-mono text-xs text-slate-blue underline-offset-2 hover:underline" onClick={() => onJumpMs?.(m.atMs)} disabled={!onJumpMs}>
+                  <button className="text-xs tabular-nums text-slate-blue underline-offset-2 hover:underline" onClick={() => onJumpMs?.(m.atMs)} disabled={!onJumpMs}>
                     {fmtDuration(m.atMs)}
                   </button>
                   <span className="font-medium">{m.label}</span>
@@ -187,7 +186,7 @@ export function StatsView({ stats }: { stats: SpeakerStatDTO[] }) {
         {[...stats].sort((a, b) => b.talkMs - a.talkMs).map((s) => (
           <tr key={s.speakerKey}>
             <td className="py-2 font-medium">{s.isSelf ? t("common.you") : s.name}</td>
-            <td className="py-2 font-mono text-xs tabular-nums">{fmtDuration(s.talkMs)}</td>
+            <td className="py-2 text-xs tabular-nums">{fmtDuration(s.talkMs)}</td>
             <td className="py-2">
               <div className="flex items-center gap-2">
                 <div className="h-2 flex-1 overflow-hidden rounded-full bg-paper-3 dark:bg-ink-3">

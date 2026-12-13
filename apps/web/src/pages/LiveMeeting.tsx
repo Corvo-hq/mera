@@ -387,7 +387,7 @@ export function LiveMeetingPage() {
         </div>
         {!running && <PreflightPill pf={pf} open={pfOpen} setOpen={(v) => (setPfOpen(v), v || setPfPrompt(false))} onStartAnyway={pfPrompt ? () => void begin(undefined, true) : undefined} />}
         <PhaseBadge phase={phase} />
-        <span className="font-mono text-sm tabular-nums">{fmtDuration(elapsed)}</span>
+        <span className="text-sm tabular-nums">{fmtDuration(elapsed)}</span>
         {running && <LevelMeter level={level} />}
         {pip.isOpen ? (
           <Button variant="ghost" onClick={pip.close} title={t("pip.close")} aria-label={t("pip.close")}>
@@ -562,7 +562,7 @@ function PhaseBadge({ phase }: { phase: LivePhase | "idle" }) {
   const tone = phase === "live" ? "red" : phase === "calibrating" ? "amber" : phase === "paused" ? "blue" : "neutral";
   return (
     <Badge tone={tone}>
-      {phase === "live" && <span className="size-1.5 animate-pulse rounded-full bg-red-500" />}
+      {phase === "live" && <span className="size-1.5 animate-pulse rounded-full bg-amber" />}
       {t(`live.phase.${phase}`)}
     </Badge>
   );

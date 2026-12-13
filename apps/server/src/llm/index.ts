@@ -14,7 +14,7 @@ export const mockLlm: Llm = {
     return "";
   },
   async test() {
-    return "OK · mock (heuristic outputs, no API calls)";
+    return "OK: mock (heuristic outputs, no API calls)";
   },
 };
 

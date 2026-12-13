@@ -89,7 +89,7 @@ pub fn panel(ctl: &Entity<Controller>, p: &ReportPage, tk: &Tokens) -> Option<gp
                             .flex_col()
                             .gap(px(2.))
                             .child(div().flex().flex_wrap().items_center().gap(px(6.)).child(div().font_weight(FontWeight::MEDIUM).child(who.name.clone())).children(source_badge(tk, who.source.as_deref(), who.score, who.is_self)))
-                            .child(div().text_size(px(12.)).text_color(tk.muted).child(format!("{} · {}", fmt_duration(sp.talk_ms), tf("speakerPanel.turns", &[("n", &sp.turns.to_string())])))),
+                            .child(super::facts(tk, [fmt_duration(sp.talk_ms), tf("speakerPanel.turns", &[("n", &sp.turns.to_string())])])),
                     )
                     .when(can_edit, |d| {
                         let l = label.clone();
@@ -118,7 +118,7 @@ pub fn panel(ctl: &Entity<Controller>, p: &ReportPage, tk: &Tokens) -> Option<gp
                     .flex()
                     .flex_col()
                     .gap(px(4.))
-                    .child(div().font_weight(FontWeight::MEDIUM).child(format!("✦ {title}")))
+                    .child(div().font_weight(FontWeight::MEDIUM).child(title))
                     .children(g.evidence.iter().map(|e| div().text_color(tk.muted).line_height(relative(1.5)).child(format!("{} 「{}」", fmt_duration(e.at_ms), e.quote)))),
             );
         }
@@ -133,7 +133,7 @@ pub fn panel(ctl: &Entity<Controller>, p: &ReportPage, tk: &Tokens) -> Option<gp
                     .when(who.source.as_deref() == Some("ai-guess"), |d| d.child(button(("confirm", i), t("speakerPanel.confirm"), Kind::Outline, 30., tk, act(ctl, move |c| c.confirm_guess(&l1)))))
                     .when(m.is_owner, |d| {
                         d.child(
-                            button(("save-voice", i), if can_save { t("speakerPanel.saveVoice") } else { format!("{} · {}", t("speakerPanel.saveVoice"), t("speakerPanel.tooLittle")) }, Kind::Outline, 30., tk, act(ctl, move |c| if can_save { c.speaker_dialog(Some(SpeakerDialog::SaveVoice(l2.clone()))) }))
+                            button(("save-voice", i), if can_save { t("speakerPanel.saveVoice") } else { format!("{} ({})", t("speakerPanel.saveVoice"), t("speakerPanel.tooLittle")) }, Kind::Outline, 30., tk, act(ctl, move |c| if can_save { c.speaker_dialog(Some(SpeakerDialog::SaveVoice(l2.clone()))) }))
                                 .when(!can_save, |b| b.opacity(0.5)),
                         )
                     })

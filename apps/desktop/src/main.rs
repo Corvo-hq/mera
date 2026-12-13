@@ -16,6 +16,7 @@ mod settings;
 mod avatar;
 mod prep;
 mod friends;
+mod assets;
 mod tray;
 mod views;
 
@@ -35,7 +36,7 @@ fn main() {
     let chosen = mera_client::config::Config::load(&cfg_path).locale;
     i18n::init(i18n::pick_locale(chosen.as_deref().or(lang.as_deref())));
 
-    application().run(move |cx: &mut App| {
+    application().with_assets(assets::Assets).run(move |cx: &mut App| {
         views::text_input::bind_keys(cx);
         let ctl = cx.new(|_| {
             let mut c = Controller::new(cfg_path);
@@ -151,6 +152,7 @@ fn main_options(cx: &App) -> WindowOptions {
     WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
         app_id: Some("mera".into()),
+        icon: assets::window_icon(),
         titlebar: Some(gpui::TitlebarOptions { title: Some("Mera".into()), ..Default::default() }),
         // the window system's frame where it offers one; on GNOME Wayland the app draws it (views/chrome.rs)
         window_decorations: Some(gpui::WindowDecorations::Server),
@@ -196,5 +198,5 @@ fn overlay_options(kind: WindowKind, cx: &App) -> WindowOptions {
         point(b.origin.x + b.size.width - w - px(24.), b.origin.y + px(48.))
     });
     let bounds = Bounds { origin: origin.unwrap_or(point(px(40.), px(40.))), size: size(w, h) };
-    WindowOptions { window_bounds: Some(WindowBounds::Windowed(bounds)), kind, focus: false, app_id: Some("mera-captions".into()), ..Default::default() }
+    WindowOptions { window_bounds: Some(WindowBounds::Windowed(bounds)), kind, focus: false, app_id: Some("mera".into()), icon: assets::window_icon(), ..Default::default() }
 }

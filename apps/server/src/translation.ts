@@ -20,7 +20,7 @@ export async function deeplTest(apiKey: string) {
   const r = await fetch(`${host}/v2/usage`, { headers: { authorization: `DeepL-Auth-Key ${apiKey}` } });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const b = (await r.json()) as { character_count: number; character_limit: number };
-  return `OK · ${b.character_count}/${b.character_limit} chars used`;
+  return `OK: ${b.character_count}/${b.character_limit} chars used`;
 }
 
 /** Translate one transcript line using the workspace's translation setting ("asr" is handled upstream). */

@@ -123,7 +123,7 @@ export function AppShell() {
           <div className="mb-4">
             <div className="label px-2.5">{t("nav.projects")}</div>
             {projects.slice(0, 8).map((p) => (
-              <SideLink key={p.id} to={`/projects/${p.id}`} icon={<span className="size-1.5 rounded-full bg-slate-blue" />}>
+              <SideLink key={p.id} to={`/projects/${p.id}`} icon={null}>
                 {p.name}
               </SideLink>
             ))}
@@ -133,7 +133,7 @@ export function AppShell() {
           <div className="label px-2.5">{t("nav.recents")}</div>
           {recents.length === 0 && <div className="muted px-2.5 text-xs">{t("nav.noRecents")}</div>}
           {recents.map((m) => (
-            <SideLink key={m.id} to={m.status === "live" || m.status === "paused" ? `/meetings/${m.id}/live` : `/meetings/${m.id}`} icon={m.status === "live" ? <Radio className="size-3.5 text-red-500" /> : <span className="size-1.5 rounded-full bg-paper-3 dark:bg-ink-3" />}>
+            <SideLink key={m.id} to={m.status === "live" || m.status === "paused" ? `/meetings/${m.id}/live` : `/meetings/${m.id}`} icon={m.status === "live" ? <Radio className="size-3.5 text-red-500" /> : null}>
               {m.title || t("meeting.untitled")}
             </SideLink>
           ))}
@@ -157,8 +157,10 @@ export function AppShell() {
             <div className="w-60">
               <div className="px-2.5 py-1.5">
                 <div className="truncate text-sm font-medium">{me.user.name || me.user.username}</div>
-                <div className="muted truncate text-xs">
-                  @{me.user.username} · {me.workspace.name} · {t(`roles.${me.workspace.role}`)}
+                <div className="muted truncate text-xs">@{me.user.username}</div>
+                <div className="mt-0.5 flex items-baseline gap-2 text-xs">
+                  <span className="truncate">{me.workspace.name}</span>
+                  <span className="muted shrink-0">{t(`roles.${me.workspace.role}`)}</span>
                 </div>
               </div>
               <MenuDivider />

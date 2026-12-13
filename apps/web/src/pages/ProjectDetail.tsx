@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Paperclip, Trash2, Sparkles, Plus, Pencil, FileText, FolderInput } from "lucide-react";
+import { Paperclip, Trash2, Plus, Pencil, FileText, FolderInput } from "lucide-react";
 import type { KnowledgeFileDTO, MeetingSummaryDTO, ProjectDTO } from "@mera/shared";
 import { api, errMsg } from "../lib/api";
 import { useAsync } from "../lib/useAsync";
@@ -145,7 +145,7 @@ export function ProjectDetailPage() {
           <h2 className="font-semibold">{t("projects.summary")}</h2>
           {canEdit && (
             <Button size="sm" variant="secondary" onClick={summarize} loading={summarizing} disabled={!meetings.length}>
-              <Sparkles className="size-3.5" /> {project.summary ? t("projects.refreshSummary") : t("projects.generateSummary")}
+              {project.summary ? t("projects.refreshSummary") : t("projects.generateSummary")}
             </Button>
           )}
         </div>
@@ -218,7 +218,7 @@ export function ProjectDetailPage() {
                     })}
                   />
                   <span className="min-w-0 flex-1 truncate">{m.title || t("meeting.untitled")}</span>
-                  <span className="muted text-xs">{m.projectName ?? t("newMeeting.noProject")} · {fmtDate(m.createdAt, i18n.language)}</span>
+                  <span className="muted flex gap-3 text-xs"><span>{m.projectName ?? t("newMeeting.noProject")}</span><span>{fmtDate(m.createdAt, i18n.language)}</span></span>
                 </label>
               </li>
             ))}

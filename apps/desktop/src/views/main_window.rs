@@ -49,14 +49,6 @@ pub fn frame_tokens(fade: &mut ThemeFade, theme: Theme, window: &Window, reduce_
     tk
 }
 
-pub fn theme_label(theme: Theme) -> String {
-    t(match theme {
-        Theme::System => "themeSystem",
-        Theme::Light => "themeLight",
-        Theme::Dark => "themeDark",
-    })
-}
-
 /// Fade in and rise 6px when `key` first appears.
 fn appear(key: impl Into<SharedString>, el: gpui::Div) -> impl IntoElement {
     el.with_animation(ElementId::Name(key.into()), Animation::new(FADE).with_easing(ease_out), |d, t| d.opacity(t).mt(px(6. * (1. - t))))
@@ -158,6 +150,8 @@ impl Render for MainWindow {
 
         let c = self.ctl.read(cx);
         let bar = super::chrome::draws_title_bar(window).then(|| super::chrome::title_bar(window, &tk, "Mera", self.act(|c| c.quit())));
+        // the app's own frame paints the background inside its rounded corners (a square one here would cover them)
+        let framed = bar.is_some();
         if c.screen == Screen::Meetings {
             let narrow = f32::from(window.viewport_size().width) < NARROW;
             let page = div()
@@ -165,7 +159,7 @@ impl Render for MainWindow {
                 .flex()
                 .flex_col()
                 .when_some(super::FONT, |d, f| d.font_family(f))
-                .bg(tk.surface)
+                .when(!framed, |d| d.bg(tk.surface))
                 .text_color(tk.ink)
                 .text_size(px(14.))
                 .children(bar)
@@ -185,15 +179,15 @@ impl Render for MainWindow {
             .py(px(12.))
             .border_t_1()
             .border_color(tk.line)
-            .child(button("theme", theme_label(c.theme), Kind::Link, 0., &tk, self.act(|c| c.cycle_theme())))
-            .child(lang_switch(&self.ctl, &tk));
+            .child(super::account::theme_switch(&self.ctl, c, &tk))
+            .child(super::account::lang_switch(&self.ctl, &tk));
 
         let page = div()
             .size_full()
             .flex()
             .flex_col()
             .when_some(super::FONT, |d, f| d.font_family(f))
-            .bg(tk.surface)
+            .when(!framed, |d| d.bg(tk.surface))
             .text_color(tk.ink)
             .text_size(px(14.))
             .children(bar)
@@ -322,8 +316,17 @@ impl MainWindow {
                 .children(links)
                 .child(div().flex_1())
                 .children(rec.map(|r| r.max_w(px(160.))))
-                .child(button("theme", theme_label(c.theme), Kind::Link, 0., tk, self.act(|c| c.cycle_theme())));
-            return div().flex_1().min_h_0().w_full().flex().flex_col().child(top).child(main);
+                .child(super::account::trigger(&self.ctl, c, tk).w(px(200.)));
+            return div()
+                .relative()
+                .flex_1()
+                .min_h_0()
+                .w_full()
+                .flex()
+                .flex_col()
+                .child(top)
+                .child(main)
+                .when(c.account_menu, |d| d.child(super::account::scrim(&self.ctl)).child(div().absolute().top(px(52.)).right(px(16.)).child(super::account::menu(&self.ctl, c, tk))));
         }
 
         let side = div()
@@ -337,24 +340,29 @@ impl MainWindow {
             .py(px(16.))
             .border_r_1()
             .border_color(tk.line)
-            .child(div().px(px(12.)).pb(px(14.)).text_size(px(17.)).font_weight(super::STRONG).child("Mera"))
-            .children(links)
-            .child(div().flex_1())
-            .children(rec)
             .child(
                 div()
                     .flex()
-                    .flex_col()
+                    .items_center()
                     .gap(px(8.))
-                    .px(px(12.))
-                    .pt(px(12.))
-                    .mt(px(8.))
-                    .border_t_1()
-                    .border_color(tk.line)
-                    .when_some(c.user_name.clone(), |d, n| d.child(div().text_size(px(13.)).truncate().child(n)))
-                    .child(div().flex().flex_wrap().gap(px(12.)).child(button("theme", theme_label(c.theme), Kind::Link, 0., tk, self.act(|c| c.cycle_theme()))).child(lang_switch(&self.ctl, tk)).child(button("signout", t("signOut"), Kind::Link, 0., tk, self.act(|c| c.sign_out())))),
-            );
-        div().flex_1().min_h_0().w_full().flex().child(side).child(main)
+                    .px(px(8.))
+                    .pb(px(14.))
+                    .child(gpui::img(std::sync::Arc::new(gpui::Image::from_bytes(gpui::ImageFormat::Png, crate::assets::MARK.to_vec()))).size(px(26.)).flex_none())
+                    .child(div().text_size(px(17.)).font_weight(super::STRONG).child("Mera")),
+            )
+            .children(links)
+            .child(div().flex_1())
+            .children(rec)
+            .child(div().pt(px(8.)).mt(px(8.)).border_t_1().border_color(tk.line).child(super::account::trigger(&self.ctl, c, tk)));
+        div()
+            .relative()
+            .flex_1()
+            .min_h_0()
+            .w_full()
+            .flex()
+            .child(side)
+            .child(main)
+            .when(c.account_menu, |d| d.child(super::account::scrim(&self.ctl)).child(div().absolute().bottom(px(64.)).left(px(12.)).child(super::account::menu(&self.ctl, c, tk))))
     }
 
     fn connect(&self, c: &Controller, tk: &Tokens) -> gpui::Div {
@@ -626,18 +634,6 @@ fn cards(c: &Controller, tk: &Tokens) -> gpui::Div {
         .child(div().text_size(px(12.)).text_color(tk.muted).child(t("suggestions")))
         .when(c.live.cards.is_empty(), |d| d.child(div().text_size(px(13.)).text_color(tk.muted).child(t("noSuggestions"))))
         .children(c.live.cards.iter().take(8).map(|card| super::card(tk, card)))
-}
-
-/// The other language, by its own name: one click switches the whole app.
-fn lang_switch(ctl: &Entity<Controller>, tk: &Tokens) -> gpui::Stateful<gpui::Div> {
-    let (code, name) = if crate::i18n::current() == "en" { ("zh-TW", "繁體中文") } else { ("en", "English") };
-    let ctl = ctl.clone();
-    button("lang", name, Kind::Link, 0., tk, move |_, cx| {
-        ctl.update(cx, |c, cx| {
-            c.switch_locale(code);
-            cx.notify();
-        })
-    })
 }
 
 fn heading(tk: &Tokens, title: String, body: String) -> gpui::Div {

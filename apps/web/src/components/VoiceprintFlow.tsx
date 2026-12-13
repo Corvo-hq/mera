@@ -186,7 +186,7 @@ export function VoiceprintFlow({
         <div className="flex justify-center gap-3">
           {takes.map((tk, i) => (
             <span key={i} className={cx("inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs", tk ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" : "bg-paper-2 dark:bg-ink-3")}>
-              {tk ? <Check className="size-3" /> : null} {t("vpflow.passageN", { n: i + 1 })} {tk ? `· ${tk.seconds.toFixed(0)}s` : ""}
+              {tk ? <Check className="size-3" /> : null} {t("vpflow.passageN", { n: i + 1 })} {tk ? `(${tk.seconds.toFixed(0)}s)` : ""}
             </span>
           ))}
         </div>
