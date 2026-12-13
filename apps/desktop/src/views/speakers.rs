@@ -80,7 +80,6 @@ pub fn panel(ctl: &Entity<Controller>, p: &ReportPage, tk: &Tokens) -> Option<gp
                     .flex()
                     .items_start()
                     .gap(px(10.))
-                    .child(div().mt(px(5.)).size(px(10.)).rounded_full().flex_none().bg(if who.is_self { tk.ink } else { tk.speaker(&who.key).into() }))
                     .child(
                         div()
                             .flex_1()

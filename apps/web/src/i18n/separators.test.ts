@@ -12,6 +12,10 @@ import zhTW from "./zh-TW.json";
 const SEPARATORS = /[·‧∙｜✦❝]/;
 const LONE_BULLET = /•/;
 const MASK = /••••|const DOT: &str = "•"/;
+/** list bullets, and small round dots in front of things; only the pulsing "recording" dot stays */
+const BULLET_LIST = /\blist-disc\b/;
+const LITTLE_DOT = /\bsize-(?:1|1\.5|2|2\.5)\b[^"]*\brounded-full\b|\brounded-full\b[^"]*\bsize-(?:1|1\.5|2|2\.5)\b/;
+const RECORDING = /animate-pulse/;
 
 const repo = join(__dirname, "../../../..");
 const SOURCES = ["apps/web/src", "apps/web/scripts", "apps/desktop/src", "apps/server/src", "packages/shared/src"];
@@ -25,7 +29,7 @@ function files(dir: string): string[] {
 }
 
 function offending(text: string): boolean {
-  return SEPARATORS.test(text) || (LONE_BULLET.test(text) && !MASK.test(text));
+  return SEPARATORS.test(text) || (LONE_BULLET.test(text) && !MASK.test(text)) || BULLET_LIST.test(text) || (LITTLE_DOT.test(text) && !RECORDING.test(text));
 }
 
 function strings(node: unknown, out: string[] = []): string[] {
@@ -55,6 +59,9 @@ describe("no dot separators or decorative glyphs", () => {
     expect(offending("{{date}} · {{duration}}")).toBe(true);
     expect(offending("• item")).toBe(true);
     expect(offending("✦ Suggested")).toBe(true);
+    expect(offending('<ul className="list-disc pl-5">')).toBe(true);
+    expect(offending('<span className="size-2 rounded-full bg-slate-blue" />')).toBe(true);
+    expect(offending('<span className="size-2 animate-pulse rounded-full bg-amber" />')).toBe(false);
     expect(offending("••••abcd")).toBe(false);
     expect(offending("第 1 版，12 月 3 日")).toBe(false);
   });

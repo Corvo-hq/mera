@@ -33,7 +33,7 @@ export async function startFakeGoogle(client: { id: string; secret: string }) {
     user: { email: "someone@example.com", name: "Some One" } as FakeUser,
     /** tweak the next id_token (to prove the server checks it) */
     tamper: null as null | ((claims: Record<string, unknown>) => void),
-    /** access tokens live this long (ms) */
+    /** tokens from the sign-in itself live this long (ms); refreshed ones an hour */
     accessTtl: 3600_000,
     lastAuth: null as URLSearchParams | null,
     revoked: [] as string[],
@@ -60,9 +60,10 @@ export async function startFakeGoogle(client: { id: string; secret: string }) {
     return `${b64({ alg: "RS256", typ: "JWT" })}.${b64(claims)}.sig`;
   }
 
-  function issue(g: Grant) {
+  /** an access token that lives as long as the expires_in sent with it */
+  function issue(g: Grant, ttl: number) {
     const token = randomBytes(12).toString("hex");
-    access.set(token, { user: g.user, expires: Date.now() + fake.accessTtl, scope: g.scope });
+    access.set(token, { user: g.user, expires: Date.now() + ttl, scope: g.scope });
     return token;
   }
 
@@ -94,7 +95,7 @@ export async function startFakeGoogle(client: { id: string; secret: string }) {
         const g = refresh.get(body.get("refresh_token") ?? "");
         if (!g) return json(400, { error: "invalid_grant" });
         fake.refreshed++;
-        return json(200, { access_token: issue(g), expires_in: 3600, scope: g.scope, token_type: "Bearer" });
+        return json(200, { access_token: issue(g, 3600_000), expires_in: 3600, scope: g.scope, token_type: "Bearer" });
       }
       const g = codes.get(body.get("code") ?? "");
       codes.delete(body.get("code") ?? "");
@@ -104,7 +105,7 @@ export async function startFakeGoogle(client: { id: string; secret: string }) {
       if (createHash("sha256").update(verifier).digest("base64url") !== g.challenge) return json(400, { error: "invalid_grant", error_description: "PKCE" });
       const rt = g.offline ? randomBytes(12).toString("hex") : undefined;
       if (rt) refresh.set(rt, g);
-      return json(200, { access_token: issue(g), refresh_token: rt, expires_in: Math.round(fake.accessTtl / 1000), scope: g.scope, id_token: idToken(g), token_type: "Bearer" });
+      return json(200, { access_token: issue(g, fake.accessTtl), refresh_token: rt, expires_in: Math.round(fake.accessTtl / 1000), scope: g.scope, id_token: idToken(g), token_type: "Bearer" });
     }
     if (url.pathname === "/revoke") {
       fake.revoked.push(url.searchParams.get("token") ?? "");

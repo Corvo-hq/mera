@@ -26,7 +26,7 @@ export function SummaryView({ summary, onReceipt }: { summary: SummaryDoc; onRec
       {summary.sections.map((s, i) => (
         <section key={i}>
           <h3 className="mb-2 font-semibold">{s.heading}</h3>
-          <ul className="list-disc space-y-1.5 pl-5 text-sm">
+          <ul className="space-y-2 text-sm">
             {s.points.map((p, j) => (
               <li key={j}>
                 {p.text}
@@ -41,7 +41,7 @@ export function SummaryView({ summary, onReceipt }: { summary: SummaryDoc; onRec
           <h3 className="mb-2 flex items-center gap-1.5 font-semibold">
             <Gavel className="size-4" /> {t("report.decisions")}
           </h3>
-          <ul className="list-disc space-y-1.5 pl-5 text-sm">
+          <ul className="space-y-2 text-sm">
             {summary.decisions.map((d, i) => (
               <li key={i}>
                 {d.text}
