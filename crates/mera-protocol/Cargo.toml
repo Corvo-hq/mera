@@ -1,0 +1,11 @@
+[package]
+name = "mera-protocol"
+description = "The realtime meeting protocol (WebSocket /ws/meetings/:id), mirrored from packages/shared/src/realtime.ts"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true

@@ -1,0 +1,23 @@
+# Rust side of the Mera monorepo (the desktop app and its crates). The TypeScript side is the npm
+# workspace in package.json; the Python speech services live in services/.
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+license = "UNLICENSED"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+# small, fast binaries for the desktop app
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "abort"

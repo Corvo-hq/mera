@@ -1,0 +1,9 @@
+{"type":"ready","asr":"mock","voiceprint":"mock","liveVoiceMatching":true,"resumedFromMs":0}
+{"type":"speakers","speakers":[]}
+{"type":"phase","phase":"calibrating"}
+{"type":"elapsed","ms":1000}
+{"type":"segment","segment":{"id":"sg_60a754_mock-0","seq":1,"speakerLabel":"1","speakerKey":"spk:1","speakerName":"講者 1","isSelf":false,"text":"大家好，謝謝今天抽空參加，我們","lang":"zh","translation":null,"startMs":300,"endMs":2900,"isFinal":false}}
+{"type":"segment","segment":{"id":"sg_60a754_mock-0","seq":1,"speakerLabel":"1","speakerKey":"spk:1","speakerName":"講者 1","isSelf":false,"text":"大家好，謝謝今天抽空參加，我們今天主要想確認試點計畫的範圍。","lang":"zh","translation":null,"startMs":300,"endMs":5500,"isFinal":true}}
+{"type":"speakers","speakers":[{"speakerLabel":"1","speakerKey":"user:u_13f3652f45e84da5b0c5","displayName":"contract","userId":"u_13f3652f45e84da5b0c5","contactId":null,"isSelf":true,"role":null,"source":"voiceprint","score":0.999936923869737}]}
+{"type":"card","card":{"id":"cd_a3eae53823944e0996b2","type":"question","title":"值得問的問題","body":"這件事成功的話，要看到什麼數字或結果？","triggerSegmentId":"sg_60a754_mock-3","createdAt":"2026-12-13 13:25:14"}}
+{"type":"ended","meetingId":"m_b752b488fbd44e91a58e"}

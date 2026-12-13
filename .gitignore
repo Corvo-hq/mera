@@ -11,3 +11,4 @@ __pycache__/
 *.log
 pretrained_models/
 services/speech-local/speech.env
+target/
