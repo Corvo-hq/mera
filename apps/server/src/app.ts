@@ -82,7 +82,9 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
 
   // Production: serve the built web app (SPA fallback)
   if (existsSync(config.webDist)) {
-    await app.register(fastifyStatic, { root: config.webDist, wildcard: false });
+    // wildcard: look files up per request, so a rebuild of the web app (new hashed names) is served
+    // without restarting; a missing file falls through to the handler below
+    await app.register(fastifyStatic, { root: config.webDist, wildcard: true });
     app.setNotFoundHandler((req, reply) => {
       if (req.url.startsWith("/api/") || req.url.startsWith("/ws/") || req.url === "/mcp") return reply.code(404).send({ error: "Not found" });
       return reply.sendFile("index.html");
