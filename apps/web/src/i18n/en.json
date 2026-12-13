@@ -775,7 +775,9 @@
     "doneTitle": "Voiceprint ready",
     "doneBody": "Mera will recognize you when you speak {{language}} in meetings.",
     "released": "The recordings on this device have been released.",
-    "finish": "Done"
+    "finish": "Done",
+    "lang_zh": "Chinese (Taiwan)",
+    "lang_en": "English"
   },
   "profile": {
     "description": "How you appear to teammates and friends.",

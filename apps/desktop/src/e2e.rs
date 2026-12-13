@@ -462,3 +462,95 @@ fn projects_group_meetings_files_and_a_roll_up() {
     until(&mut c, 10, "back on the list", |c| c.route == Route::Projects && c.projects.list.as_ref().is_some_and(|l| l.iter().all(|p| p.id != pid)));
     assert_eq!(api.meeting(&client).unwrap().project_id, None, "the meeting stays, in no project");
 }
+
+/// 20 s of something loud enough to count as speech, as a microphone that then goes quiet.
+fn reading_aloud() -> Result<mera_capture::Capture, String> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    for f in 0..200 {
+        let frame: Vec<i16> = (0..1600).map(|i| (((f * 1600 + i) as f32 * 0.07).sin() * 6000.) as i16).collect();
+        tx.send(frame).unwrap();
+    }
+    Ok(mera_capture::Capture::from_frames(rx))
+}
+
+#[test]
+fn records_a_voiceprint_and_looks_after_the_library() {
+    use crate::voice::{Mic, RecognitionDialog, Step};
+    mera_client::api::install_crypto();
+    let Some(demo) = spawn_demo() else { return };
+    let api = mera_client::Api::new(demo.info["base"].as_str().unwrap(), mera_client::config::Config::load(&demo.cfg).token).unwrap();
+    // someone saved to the library from the client meeting
+    let client = demo.info["meetings"]["client"].as_str().unwrap().to_owned();
+    let deadline = Instant::now() + Duration::from_secs(20);
+    let analysis = loop {
+        let a = api.speaker_analysis(&client).unwrap();
+        if a.speakers.len() == 3 {
+            break a;
+        }
+        assert!(Instant::now() < deadline, "the demo's speaker analysis");
+        std::thread::sleep(Duration::from_millis(200));
+    };
+    let transcript = api.transcript(&client).unwrap();
+    let other = analysis.speakers.iter().map(|s| s.speaker_label.clone()).find(|l| !crate::speakers::info(l, &transcript).is_self).unwrap();
+    api.save_voiceprint(&client, &other, &mera_client::dto::VoiceTarget::NewContact("Bob".into()), true).unwrap();
+
+    let mut c = Controller::new(demo.cfg.clone());
+    c.microphone = reading_aloud;
+
+    // the demo has your Chinese voiceprint and one contact, saved from a meeting
+    c.go(Route::Settings("recognition".into()));
+    until(&mut c, 10, "recognition", |c| c.recognition.voiceprints.is_some() && c.recognition.library.is_some() && c.recognition.analysis.is_some());
+    assert_eq!(c.recognition.voiceprints.as_ref().unwrap().voiceprints.iter().map(|v| v.language.as_str()).collect::<Vec<_>>(), ["zh-TW"]);
+    assert!(c.recognition.can_add());
+
+    // add an English one: no passage before a language is picked
+    c.start_enroll(None, None);
+    until(&mut c, 10, "the passages", |c| c.enroll.as_ref().unwrap().all_passages.is_some());
+    c.enroll_agree();
+    assert_eq!(c.enroll.as_ref().unwrap().step, Step::Language);
+    c.enroll_language("en");
+    c.enroll_agree();
+    for i in 0..3 {
+        assert_eq!(c.enroll.as_ref().unwrap().step, Step::Passage(i));
+        assert!(c.enroll.as_ref().unwrap().passages[i].is_ascii(), "the English passages");
+        c.enroll_mic();
+        assert_eq!(c.enroll.as_ref().unwrap().mic, Mic::Recording);
+        // the server's guide lights the passage as it hears it; once through, it moves on by itself
+        until(&mut c, 20, "the passage read through", |c| c.enroll.as_ref().unwrap().step != Step::Passage(i));
+    }
+    let e = c.enroll.as_ref().unwrap();
+    assert_eq!(e.step, Step::Build);
+    assert!(e.takes.iter().flatten().all(|t| t.voiced() >= crate::voice::MIN_SECONDS));
+    c.build_voiceprint();
+    until(&mut c, 20, "the voiceprint", |c| c.enroll.as_ref().unwrap().step == Step::Done);
+    assert!(c.enroll.as_ref().unwrap().takes.iter().all(|t| t.is_none()), "the recordings are let go");
+    c.leave_enroll();
+    assert!(c.enroll.is_none());
+    until(&mut c, 10, "two voiceprints", |c| c.recognition.voiceprints.as_ref().is_some_and(|v| v.voiceprints.len() == 2));
+    let en = c.recognition.voiceprints.as_ref().unwrap().voiceprints.iter().find(|v| v.language == "en").unwrap().clone();
+    assert!(en.sample_seconds >= 6.0);
+
+    // delete it again
+    c.recognition_dialog(Some(RecognitionDialog::DeleteVoiceprint(en.id.clone())));
+    c.confirm_recognition("");
+    until(&mut c, 10, "one voiceprint", |c| c.recognition.voiceprints.as_ref().is_some_and(|v| v.voiceprints.len() == 1));
+    assert_eq!(api.voiceprints().unwrap().voiceprints.len(), 1);
+
+    // the library: rename the contact (not to nothing), then delete them
+    let bob = c.recognition.contacts()[0].id.clone();
+    c.recognition_dialog(Some(RecognitionDialog::RenameContact(bob.clone())));
+    assert_eq!(c.recognition.fill.as_deref(), Some("Bob"));
+    c.confirm_recognition("  ");
+    assert!(!c.recognition.busy, "not to an empty name");
+    c.confirm_recognition("Bobby Chen");
+    until(&mut c, 10, "the new name", |c| c.recognition.contacts().first().is_some_and(|b| b.name == "Bobby Chen"));
+    c.recognition_dialog(Some(RecognitionDialog::DeleteContact(bob)));
+    c.confirm_recognition("");
+    until(&mut c, 10, "no contacts", |c| c.recognition.dialog.is_none() && c.recognition.contacts().is_empty());
+    assert!(api.voice_library().unwrap().iter().all(|e| e.kind != "contact"));
+
+    // the analysis settings go to the workspace
+    let on = c.recognition.analysis.as_ref().unwrap().post_meeting_analysis;
+    c.set_analysis(Some(!on), Some("7d"));
+    until(&mut c, 10, "the settings saved", |_| api.analysis_settings().is_ok_and(|s| s.post_meeting_analysis != on && s.audio_retention == "7d"));
+}

@@ -44,14 +44,15 @@ fn parec(device: &str, source: usize, tx: Sender<Chunk>) -> Result<Child, String
     Ok(child)
 }
 
-pub fn start(tx: Sender<Chunk>) -> Result<(Sources, Box<dyn FnMut() + Send>), String> {
+/// `system`: also record what plays (the default sink's monitor); false for the microphone alone.
+pub fn start(tx: Sender<Chunk>, system: bool) -> Result<(Sources, Box<dyn FnMut() + Send>), String> {
     let monitor = pactl("get-default-sink").map(|s| format!("{s}.monitor")).unwrap_or_else(|| "@DEFAULT_MONITOR@".into());
     let mic = pactl("get-default-source").unwrap_or_else(|| "@DEFAULT_SOURCE@".into());
-    let sys = parec(&monitor, SYSTEM, tx.clone());
+    let sys = if system { parec(&monitor, SYSTEM, tx.clone()) } else { Err("not asked for".into()) };
     let mic = parec(&mic, MIC, tx);
     let sources = Sources { system: sys.is_ok(), mic: mic.is_ok() };
     if !sources.system && !sources.mic {
-        return Err(mic.err().or(sys.err()).unwrap_or_default());
+        return Err(mic.err().or(if system { sys.err() } else { None }).unwrap_or_default());
     }
     let children: Arc<Mutex<Vec<Child>>> = Arc::new(Mutex::new([sys.ok(), mic.ok()].into_iter().flatten().collect()));
     Ok((

@@ -17,6 +17,7 @@ gpui_platform = { version = "=0.3.0", features = ["wayland", "x11"] }
 mera-client = { path = "../../crates/mera-client" }
 mera-capture = { path = "../../crates/mera-capture" }
 mera-protocol = { path = "../../crates/mera-protocol" }
+mera-audio = { path = "../../crates/mera-audio" }
 serde_json.workspace = true
 unicode-segmentation = "1"
 anyhow = "1"

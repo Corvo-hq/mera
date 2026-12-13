@@ -52,12 +52,30 @@ impl Capture {
 
     /// The real devices.
     pub fn devices() -> Result<Self, String> {
+        Self::open(true)
+    }
+
+    /// The microphone alone (recording your voiceprint: what plays must not get into it).
+    /// `MERA_CAPTURE_FILE` stands in for it too.
+    pub fn microphone() -> Result<Self, String> {
+        match std::env::var("MERA_CAPTURE_FILE") {
+            Ok(path) if !path.is_empty() => Self::from_file(&path),
+            _ => Self::open(false),
+        }
+    }
+
+    fn open(system: bool) -> Result<Self, String> {
         let (tx, rx) = channel::<Chunk>();
         #[cfg(target_os = "linux")]
-        let (sources, stop) = linux::start(tx)?;
+        let (sources, stop) = linux::start(tx, system)?;
         #[cfg(not(target_os = "linux"))]
-        let (sources, stop) = cpal_backend::start(tx)?;
+        let (sources, stop) = cpal_backend::start(tx, system)?;
         Ok(Self::mixed(rx, sources, stop))
+    }
+
+    /// Frames from somewhere else (tests): the stream ends when the sender is dropped.
+    pub fn from_frames(frames: Receiver<Vec<i16>>) -> Self {
+        Self { frames, sources: Sources { system: false, mic: true }, level: Arc::new(Mutex::new(0.0)), stop: Box::new(|| {}) }
     }
 
     /// A WAV file played in real time as the system audio.

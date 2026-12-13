@@ -122,9 +122,9 @@ impl LiveSession {
     }
 }
 
-type Ws = WebSocket<MaybeTlsStream<TcpStream>>;
+pub(crate) type Ws = WebSocket<MaybeTlsStream<TcpStream>>;
 
-fn connect(url: &url::Url, cookie: &Option<String>) -> Result<Ws, String> {
+pub(crate) fn connect(url: &url::Url, cookie: &Option<String>) -> Result<Ws, String> {
     let mut req = url.as_str().into_client_request().map_err(|e| e.to_string())?;
     if let Some(c) = cookie {
         req.headers_mut().insert("cookie", c.parse().map_err(|_| "bad cookie".to_string())?);

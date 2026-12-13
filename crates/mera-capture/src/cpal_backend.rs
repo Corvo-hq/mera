@@ -30,10 +30,12 @@ struct Streams(#[allow(dead_code)] Vec<cpal::Stream>);
 // cpal streams are !Send on some hosts; they are only dropped, from the owning thread's handle
 unsafe impl Send for Streams {}
 
-pub fn start(tx: Sender<Chunk>) -> Result<(Sources, Box<dyn FnMut() + Send>), String> {
+pub fn start(tx: Sender<Chunk>, system: bool) -> Result<(Sources, Box<dyn FnMut() + Send>), String> {
     let host = cpal::default_host();
     let mic = host.default_input_device().ok_or("no microphone").and_then(|d| open(&d, MIC, tx.clone()).map_err(|e| e.leak() as &str));
-    let sys = if cfg!(target_os = "windows") {
+    let sys = if !system {
+        Err("not asked for")
+    } else if cfg!(target_os = "windows") {
         host.default_output_device().ok_or("no output device").and_then(|d| open(&d, SYSTEM, tx).map_err(|e| e.leak() as &str))
     } else {
         // macOS: system audio needs ScreenCaptureKit (not in v0)

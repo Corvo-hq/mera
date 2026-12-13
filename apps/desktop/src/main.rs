@@ -11,6 +11,7 @@ mod report;
 mod speakers;
 mod files;
 mod projects;
+mod voice;
 mod tray;
 mod views;
 

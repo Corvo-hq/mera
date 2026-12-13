@@ -563,6 +563,8 @@ ADD = {
     "doneBody": ("Mera will recognize you when you speak {{language}} in meetings.", "之後在會議中說{{language}}時，Mera 就認得你。"),
     "released": ("The recordings on this device have been released.", "這台裝置上的錄音已釋放。"),
     "finish": ("Done", "完成"),
+    # the passage languages, by name (the desktop app; the web keeps them in VoiceprintFlow)
+    "lang_zh": ("Chinese (Taiwan)", "中文（台灣）"), "lang_en": ("English", "英文"),
   },
   "settings": {"tabs": {"profile": ("Profile", "個人資料"), "meetings": ("Meetings", "會議"), "recognition": ("Recognition", "辨識"), "account": ("Account & security", "帳號與安全")}},
   "profile": {

@@ -278,6 +278,58 @@ impl Api {
     pub fn members(&self) -> Result<Vec<crate::dto::Member>, ApiError> {
         self.json("GET", "api/workspace/members", None)
     }
+    pub fn voiceprints(&self) -> Result<crate::dto::Voiceprints, ApiError> {
+        self.json("GET", "api/voiceprints", None)
+    }
+    pub fn passages(&self) -> Result<crate::dto::Passages, ApiError> {
+        self.json("GET", "api/voiceprints/passages", None)
+    }
+    /// Build your voiceprint from the passages you read (16 kHz PCM16 each). Recording a language
+    /// again replaces that language's voiceprint; `replace` names one to replace explicitly.
+    pub fn enroll(&self, samples: &[Vec<i16>], language: &str, replace: Option<&str>) -> Result<crate::dto::Voiceprint, ApiError> {
+        let samples: Vec<String> = samples.iter().map(|s| crate::enroll::base64(&crate::enroll::pcm_bytes(s))).collect();
+        let mut body = serde_json::json!({ "consent": true, "sampleRate": 16000, "samples": samples, "language": language });
+        if let Some(r) = replace {
+            body["replaceId"] = r.into();
+        }
+        let v: serde_json::Value = self.json("POST", "api/voiceprints/enroll", Some(body))?;
+        serde_json::from_value(v["voiceprint"].clone()).map_err(|e| ApiError::Invalid(e.to_string()))
+    }
+    pub fn delete_voiceprint(&self, id: &str) -> Result<(), ApiError> {
+        let _: serde_json::Value = self.json("DELETE", &format!("api/voiceprints/{id}"), None)?;
+        Ok(())
+    }
+    pub fn rename_contact(&self, id: &str, name: &str) -> Result<(), ApiError> {
+        let _: serde_json::Value = self.json("PATCH", &format!("api/voice-library/contacts/{id}"), Some(serde_json::json!({ "name": name })))?;
+        Ok(())
+    }
+    pub fn delete_contact(&self, id: &str) -> Result<(), ApiError> {
+        let _: serde_json::Value = self.json("DELETE", &format!("api/voice-library/contacts/{id}"), None)?;
+        Ok(())
+    }
+    pub fn delete_contact_sample(&self, id: &str) -> Result<(), ApiError> {
+        let _: serde_json::Value = self.json("DELETE", &format!("api/voice-library/contact-voiceprints/{id}"), None)?;
+        Ok(())
+    }
+    pub fn analysis_settings(&self) -> Result<crate::dto::AnalysisSettings, ApiError> {
+        let v: serde_json::Value = self.json("GET", "api/settings/providers", None)?;
+        serde_json::from_value(v["settings"].clone()).map_err(|e| ApiError::Invalid(e.to_string()))
+    }
+    /// Change workspace settings (admins): only the fields given.
+    pub fn patch_workspace(&self, patch: serde_json::Value) -> Result<(), ApiError> {
+        let _: serde_json::Value = self.json("PATCH", "api/settings/workspace", Some(patch))?;
+        Ok(())
+    }
+
+    /// WebSocket URL of the voiceprint reading guide.
+    pub fn enroll_url(&self, language: &str) -> Url {
+        let mut u = self.base.join("ws/enroll").expect("valid path");
+        u.set_query(Some(&format!("language={}", if language == "en" { "en" } else { "zh-TW" })));
+        let scheme = if self.base.scheme() == "https" { "wss" } else { "ws" };
+        u.set_scheme(scheme).expect("ws scheme");
+        u
+    }
+
     pub fn friends(&self) -> Result<Vec<crate::dto::Friend>, ApiError> {
         self.json("GET", "api/friends", None)
     }

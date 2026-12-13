@@ -15,6 +15,9 @@ use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
+#[path = "voice_ctl.rs"]
+mod voice_ctl;
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Screen {
     /// enter the server address and sign in
@@ -32,6 +35,10 @@ pub enum Route {
     Meeting(String),
     Projects,
     Project(String),
+    /// settings, by tab ("recognition", …)
+    Settings(String),
+    /// recording your voiceprint
+    Enroll,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -135,6 +142,11 @@ pub struct Controller {
     pub role: Option<String>,
     pub projects: crate::projects::Projects,
     pub project: Option<crate::projects::ProjectPage>,
+    pub recognition: crate::voice::Recognition,
+    pub enroll: Option<crate::voice::Enroll>,
+    /// the microphone while reading a passage, and the reading guide
+    enroll_mic: Option<Capture>,
+    guide: Option<(String, mera_client::enroll::Guide)>,
     captions: Captions,
     api: Option<Api>,
     cfg: Config,
@@ -145,6 +157,8 @@ pub struct Controller {
     rx: Receiver<Update>,
     /// how audio is captured; replaced in tests
     pub capture: fn() -> Result<Capture, String>,
+    /// the microphone alone (recording your voiceprint); replaced in tests
+    pub microphone: fn() -> Result<Capture, String>,
 }
 
 impl Controller {
@@ -178,6 +192,10 @@ impl Controller {
             role: None,
             projects: Default::default(),
             project: None,
+            recognition: Default::default(),
+            enroll: None,
+            enroll_mic: None,
+            guide: None,
             captions: Captions::default(),
             api,
             cfg,
@@ -187,6 +205,7 @@ impl Controller {
             tx,
             rx,
             capture: Capture::start,
+            microphone: Capture::microphone,
         };
         if c.api.is_some() {
             c.refresh();
@@ -256,6 +275,12 @@ impl Controller {
         }
         if !matches!(route, Route::Project(_)) {
             self.project = None;
+        }
+        if route == Route::Settings("recognition".into()) {
+            self.load_recognition();
+        }
+        if route != Route::Enroll {
+            self.close_enroll();
         }
         if self.role.is_none() {
             self.fetch_or(|api| api.role(), |c, r| c.role = Some(r), |_, _| {});
@@ -782,6 +807,12 @@ impl Controller {
     pub fn open(&mut self, what: &str) {
         let mut parts = what.split(':');
         let kind = parts.next();
+        if kind == Some("settings") {
+            return self.go(Route::Settings(parts.next().unwrap_or("recognition").to_owned()));
+        }
+        if kind == Some("enroll") {
+            return self.start_enroll(parts.next().map(str::to_owned), None);
+        }
         if kind == Some("projects") {
             return self.go(Route::Projects);
         }
@@ -996,6 +1027,8 @@ impl Controller {
         self.role = None;
         self.projects = Default::default();
         self.project = None;
+        self.recognition = Default::default();
+        self.close_enroll();
         self.route = Route::Meetings;
         self.screen = Screen::Connect;
     }
@@ -1171,6 +1204,9 @@ impl Controller {
         let events: Vec<Event> = self.recording.as_ref().map(|r| r.live.events.try_iter().collect()).unwrap_or_default();
         for e in events {
             self.on_event(e);
+            changed = true;
+        }
+        if self.enroll_tick() {
             changed = true;
         }
         if self.player.as_mut().is_some_and(|p| p.finished()) {

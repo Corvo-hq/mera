@@ -775,7 +775,9 @@
     "doneTitle": "聲紋已建立",
     "doneBody": "之後在會議中說{{language}}時，Mera 就認得你。",
     "released": "這台裝置上的錄音已釋放。",
-    "finish": "完成"
+    "finish": "完成",
+    "lang_zh": "中文（台灣）",
+    "lang_en": "英文"
   },
   "profile": {
     "description": "你在同事與好友眼中的樣子。",

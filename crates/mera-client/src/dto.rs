@@ -348,3 +348,48 @@ pub struct NewFile {
     pub mime: String,
     pub text: String,
 }
+
+/// One of your own voiceprints (one per language).
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Voiceprint {
+    pub id: String,
+    pub language: String,
+    pub provider: String,
+    pub dims: u32,
+    pub sample_seconds: f64,
+    pub created_at: String,
+    pub has_pyannote: bool,
+}
+
+/// Your voiceprints and how many you may keep.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Voiceprints {
+    pub voiceprints: Vec<Voiceprint>,
+    pub max: u32,
+}
+
+/// The passages read aloud when recording a voiceprint, by language.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(default)]
+pub struct Passages {
+    #[serde(rename = "zh-TW")]
+    pub zh: Vec<String>,
+    pub en: Vec<String>,
+}
+
+impl Passages {
+    pub fn of(&self, language: &str) -> &[String] {
+        if language == "en" { &self.en } else { &self.zh }
+    }
+}
+
+/// The workspace's post-meeting analysis settings (part of the providers settings).
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct AnalysisSettings {
+    pub post_meeting_analysis: bool,
+    pub audio_retention: String,
+    pub voiceprint: String,
+}

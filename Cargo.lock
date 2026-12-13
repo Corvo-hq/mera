@@ -3360,6 +3360,7 @@ dependencies = [
  "gpui_platform",
  "ksni",
  "log",
+ "mera-audio",
  "mera-capture",
  "mera-client",
  "mera-protocol",
