@@ -1,9 +1,9 @@
-import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { cliStatus, extractJson, limiter } from "../../src/llm/cli";
+import { cliStatus, extractJson, limiter, resolveCommand } from "../../src/llm/cli";
 import { llmFromConfig } from "../../src/llm";
 import { translateLine } from "../../src/llm/tasks";
 
@@ -161,6 +161,26 @@ describe("checking a CLI is ready", () => {
     fresh("signed-out");
     await expect(cliStatus("claudecode", claude)).rejects.toThrow(/not signed in: run `claude`/);
     await expect(cliStatus("codex", codex)).rejects.toThrow(/not signed in: run `codex login`/);
+  });
+});
+
+describe("finding the CLI", () => {
+  it("finds it in ~/.local/bin when the service's PATH leaves that out", async () => {
+    const home = mkdtempSync(join(tmpdir(), "mera-home-"));
+    mkdirSync(join(home, ".local/bin"), { recursive: true });
+    copyFileSync(claude, join(home, ".local/bin/claude"));
+    chmodSync(join(home, ".local/bin/claude"), 0o755);
+    const saved = { HOME: process.env.HOME, PATH: process.env.PATH };
+    process.env.HOME = home;
+    process.env.PATH = dirname(process.execPath) + ":/usr/bin:/bin";
+    try {
+      expect(resolveCommand("claude")).toBe(join(home, ".local/bin/claude"));
+      fresh();
+      expect(await cliStatus("claudecode")).toMatch(/signed in/);
+    } finally {
+      Object.assign(process.env, saved);
+    }
+    expect(resolveCommand("/some/where/claude")).toBe("/some/where/claude");
   });
 });
 

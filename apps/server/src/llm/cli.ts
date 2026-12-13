@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { accessSync, constants, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
 import type { JsonRequest, Llm } from "./types";
@@ -22,10 +22,28 @@ export interface CliResult {
 
 export class CliError extends Error {}
 
+/**
+ * Where a bare command name lives: on PATH, or in the folders the CLIs install themselves into. A
+ * systemd user service starts with a short PATH (no ~/.local/bin), where both CLIs are usually found.
+ */
+export function resolveCommand(cmd: string): string {
+  if (cmd.includes("/")) return cmd;
+  const home = homedir();
+  const dirs = [...(process.env.PATH ?? "").split(":"), join(home, ".local/bin"), join(home, ".npm-global/bin"), join(home, ".bun/bin"), join(home, ".claude/local"), "/usr/local/bin", "/opt/homebrew/bin"];
+  for (const d of dirs) {
+    if (!d) continue;
+    try {
+      accessSync(join(d, cmd), constants.X_OK);
+      return join(d, cmd);
+    } catch {}
+  }
+  return cmd;
+}
+
 /** Run `cmd` with `input` on stdin; kill it after `timeoutMs`. Never rejects for a non-zero exit. */
 export function runCli(cmd: string, args: string[], input: string, timeoutMs: number, cwd?: string): Promise<CliResult> {
   return new Promise((resolve, reject) => {
-    const child = spawn(cmd, args, { cwd, stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, NO_COLOR: "1" } });
+    const child = spawn(resolveCommand(cmd), args, { cwd, stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, NO_COLOR: "1" } });
     let stdout = "";
     let stderr = "";
     let done = false;
