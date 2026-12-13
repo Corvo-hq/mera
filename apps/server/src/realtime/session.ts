@@ -71,7 +71,11 @@ export class LiveMeeting {
     this.settings = getSettings(meeting.workspace_id);
     this.locale = aiLocale(db().get("SELECT * FROM users WHERE id = ?", meeting.owner_id) ?? a.user, meeting);
     this.seq = db().get("SELECT COALESCE(MAX(seq), 0) s FROM segments WHERE meeting_id = ?", meeting.id)!.s;
-    this.offsetMs = meeting.duration_ms ?? 0;
+    // a reconnect that replaces a session the server still holds (the old socket may not have
+    // noticed the drop yet) continues from exactly the audio that session received; the DB value
+    // is only written every ~10 s
+    const prev = live.get(meeting.id);
+    this.offsetMs = prev && !prev.stopped ? Math.max(prev.elapsed(), meeting.duration_ms ?? 0) : (meeting.duration_ms ?? 0);
     // the full recording feeds the post-meeting speaker analysis (and pyannoteAI identify)
     this.keepAudio =
       (this.settings.postMeetingAnalysis && ["builtin", "mock"].includes(this.settings.voiceprint)) ||
@@ -389,7 +393,8 @@ export class LiveMeeting {
     if (this.started) {
       const minutes = this.audioMs / 60000;
       if (minutes > 0) recordUsage(this.meeting.workspace_id, this.a.user.id, this.meeting.id, "meeting_minutes", minutes);
-      db().run("UPDATE meetings SET status = 'paused', duration_ms = ? WHERE id = ? AND status != 'ended'", this.elapsed(), this.meeting.id);
+      // replaced by a newer connection (reconnect, another tab): that one owns the meeting's state now
+      if (live.get(this.meeting.id) === this) db().run("UPDATE meetings SET status = 'paused', duration_ms = ? WHERE id = ? AND status != 'ended'", this.elapsed(), this.meeting.id);
     }
     if (live.get(this.meeting.id) === this) live.delete(this.meeting.id);
   }

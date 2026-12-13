@@ -1,0 +1,15 @@
+[package]
+name = "mera-capture"
+description = "System audio + microphone capture, delivered as 100 ms 16 kHz mono PCM16 frames"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+mera-audio = { path = "../mera-audio" }
+
+# Linux uses PulseAudio/PipeWire through `parec` (no native build dependencies).
+# Windows (WASAPI, incl. loopback of the default output) and macOS (Core Audio mic) use cpal.
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+cpal = "0.16"
