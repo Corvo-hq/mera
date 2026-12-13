@@ -978,6 +978,7 @@
     "date": "{{m}}/{{d}}",
     "notEnded": "Not ended, {{when}}",
     "showCaptions": "Show the captions window",
+    "savedTo": "Saved to {{path}}",
     "visibleToCapture": "Visible when sharing the entire screen (Linux can’t hide windows from capture)",
     "trayShow": "Show Mera",
     "trayQuit": "Quit",

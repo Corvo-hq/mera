@@ -1,7 +1,8 @@
 //! UI strings come from the same source as the web app (apps/web/scripts/locales.py →
-//! apps/web/src/i18n/*.json, the "desktop" section), so both apps say the same thing.
+//! apps/web/src/i18n/*.json), so both apps say the same thing. A bare key ("record") is from the
+//! "desktop" section; a dotted one ("report.tabs.summary") is any of the web app's strings.
 use std::collections::HashMap;
-use std::sync::OnceLock;
+use std::sync::RwLock;
 
 const ZH_TW: &str = include_str!("../../web/src/i18n/zh-TW.json");
 const EN: &str = include_str!("../../web/src/i18n/en.json");
@@ -10,9 +11,21 @@ pub struct Strings {
     map: HashMap<String, String>,
 }
 
-fn section(json: &str) -> HashMap<String, String> {
+fn flatten(prefix: &str, v: &serde_json::Value, out: &mut HashMap<String, String>) {
+    match v {
+        serde_json::Value::Object(o) => o.iter().for_each(|(k, v)| flatten(&if prefix.is_empty() { k.clone() } else { format!("{prefix}.{k}") }, v, out)),
+        serde_json::Value::String(s) => {
+            out.insert(prefix.to_owned(), s.clone());
+        }
+        _ => {}
+    }
+}
+
+fn all(json: &str) -> HashMap<String, String> {
     let v: serde_json::Value = serde_json::from_str(json).expect("bundled locale is valid JSON");
-    v["desktop"].as_object().map(|o| o.iter().filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned()))).collect()).unwrap_or_default()
+    let mut out = HashMap::new();
+    flatten("", &v, &mut out);
+    out
 }
 
 /// zh-TW unless the system language is something else; then English.
@@ -26,49 +39,70 @@ pub fn pick_locale(lang: Option<&str>) -> &'static str {
 
 impl Strings {
     pub fn load(locale: &str) -> Self {
-        Self { map: section(if locale == "en" { EN } else { ZH_TW }) }
+        let locale = if locale == "en" { "en" } else { "zh-TW" };
+        Self { map: all(if locale == "en" { EN } else { ZH_TW }) }
     }
     /// `{{name}}` placeholders are filled from `args`.
     pub fn t(&self, key: &str, args: &[(&str, &str)]) -> String {
-        let mut s = self.map.get(key).cloned().unwrap_or_else(|| key.to_owned());
+        let full = if key.contains('.') { key.to_owned() } else { format!("desktop.{key}") };
+        let mut s = self.map.get(&full).cloned().unwrap_or_else(|| key.to_owned());
         for (k, v) in args {
             s = s.replace(&format!("{{{{{k}}}}}"), v);
         }
         s
     }
+    pub fn has(&self, key: &str) -> bool {
+        self.map.contains_key(key)
+    }
 }
 
-static STRINGS: OnceLock<Strings> = OnceLock::new();
+static STRINGS: RwLock<Option<Strings>> = RwLock::new(None);
+/// Set (or switch) the language.
 pub fn init(locale: &str) {
-    let _ = STRINGS.set(Strings::load(locale));
+    *STRINGS.write().unwrap() = Some(Strings::load(locale));
+}
+fn with<R>(f: impl FnOnce(&Strings) -> R) -> R {
+    if STRINGS.read().unwrap().is_none() {
+        init("zh-TW");
+    }
+    f(STRINGS.read().unwrap().as_ref().unwrap())
 }
 pub fn t(key: &str) -> String {
-    STRINGS.get_or_init(|| Strings::load("zh-TW")).t(key, &[])
+    with(|s| s.t(key, &[]))
 }
 pub fn tf(key: &str, args: &[(&str, &str)]) -> String {
-    STRINGS.get_or_init(|| Strings::load("zh-TW")).t(key, args)
+    with(|s| s.t(key, args))
+}
+/// `key` if that string exists, else `fallback` (for keys made from server values).
+pub fn t_or(key: &str, fallback: &str) -> String {
+    with(|s| if s.has(key) { s.t(key, &[]) } else { fallback.to_owned() })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn both_languages_have_the_same_desktop_keys() {
-        let (zh, en) = (section(ZH_TW), section(EN));
-        assert!(zh.len() > 20);
-        let mut a: Vec<_> = zh.keys().collect();
-        let mut b: Vec<_> = en.keys().collect();
-        a.sort();
-        b.sort();
-        assert_eq!(a, b);
+    fn keys(json: &str) -> Vec<String> {
+        let mut k: Vec<String> = all(json).into_keys().collect();
+        k.sort();
+        k
     }
 
     #[test]
-    fn fills_placeholders() {
+    fn both_languages_have_the_same_keys() {
+        assert!(keys(ZH_TW).len() > 500);
+        assert_eq!(keys(ZH_TW), keys(EN));
+    }
+
+    #[test]
+    fn bare_keys_are_the_desktop_ones_and_dotted_keys_reach_the_web_strings() {
         let s = Strings::load("zh-TW");
         assert_eq!(s.t("reconnecting", &[("n", "3")]), "重新連線中…（第 3 次）");
+        assert_eq!(s.t("report.tabs.summary", &[]), "摘要");
         assert_eq!(Strings::load("en").t("signedInAs", &[("name", "Yuan")]), "Signed in as Yuan");
+        assert_eq!(Strings::load("en").t("report.tabs.summary", &[]), "Summary");
+        // a missing key shows itself rather than nothing
+        assert_eq!(s.t("no.such.key", &[]), "no.such.key");
     }
 
     #[test]

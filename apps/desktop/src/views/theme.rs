@@ -14,6 +14,11 @@ pub struct Palette {
     pub bar: u32,
     /// speaker colours, same order as the web transcript's palette
     pub speakers: [u32; 7],
+    /// status text: achieved / partial / missed / information
+    pub good: u32,
+    pub warn: u32,
+    pub bad: u32,
+    pub info: u32,
 }
 
 pub const LIGHT: Palette = Palette {
@@ -25,6 +30,10 @@ pub const LIGHT: Palette = Palette {
     muted: 0x666666,
     bar: 0xc8c8c8,
     speakers: [0x3f6283, 0x8a4f39, 0x3b7356, 0x6e4a85, 0x7a6a3a, 0x3d6f78, 0x86455f],
+    good: 0x1d6b45,
+    warn: 0x8a5200,
+    bad: 0xb3261e,
+    info: 0x3f6283,
 };
 
 pub const DARK: Palette = Palette {
@@ -36,6 +45,10 @@ pub const DARK: Palette = Palette {
     muted: 0x9a9a9a,
     bar: 0x3a3a3a,
     speakers: [0x8fb0cf, 0xd99a80, 0x86c3a2, 0xb99ad0, 0xcfbb86, 0x86c0cc, 0xd090ac],
+    good: 0x6fcf97,
+    warn: 0xf2b35a,
+    bad: 0xff8a7a,
+    info: 0x8fb0cf,
 };
 
 /// "signal coral": the recording dot and the stop button
@@ -54,6 +67,10 @@ pub struct Tokens {
     pub muted: Rgba,
     pub bar: Rgba,
     pub speakers: [Rgba; 7],
+    pub good: Rgba,
+    pub warn: Rgba,
+    pub bad: Rgba,
+    pub info: Rgba,
 }
 
 fn c(hex: u32) -> Rgba {
@@ -65,7 +82,7 @@ fn mix(a: Rgba, b: Rgba, t: f32) -> Rgba {
 
 impl Tokens {
     pub fn of(p: &Palette) -> Self {
-        Self { surface: c(p.surface), field: c(p.field), soft: c(p.soft), line: c(p.line), ink: c(p.ink), muted: c(p.muted), bar: c(p.bar), speakers: p.speakers.map(c) }
+        Self { surface: c(p.surface), field: c(p.field), soft: c(p.soft), line: c(p.line), ink: c(p.ink), muted: c(p.muted), bar: c(p.bar), speakers: p.speakers.map(c), good: c(p.good), warn: c(p.warn), bad: c(p.bad), info: c(p.info) }
     }
     pub fn theme(dark: bool) -> Self {
         Self::of(if dark { &DARK } else { &LIGHT })
@@ -89,6 +106,10 @@ impl Tokens {
             muted: mix(self.muted, to.muted, t),
             bar: mix(self.bar, to.bar, t),
             speakers: s,
+            good: mix(self.good, to.good, t),
+            warn: mix(self.warn, to.warn, t),
+            bad: mix(self.bad, to.bad, t),
+            info: mix(self.info, to.info, t),
         }
     }
     pub fn speaker(&self, key: &str) -> Rgba {
@@ -131,7 +152,7 @@ mod tests {
         // every colour text is drawn in, on every background it is drawn on: WCAG AA (4.5:1)
         for (name, p) in [("light", &LIGHT), ("dark", &DARK)] {
             for bg in [p.surface, p.field, p.soft] {
-                for fg in [p.ink, p.muted].iter().chain(p.speakers.iter()) {
+                for fg in [p.ink, p.muted, p.good, p.warn, p.bad, p.info].iter().chain(p.speakers.iter()) {
                     let r = contrast(*fg, bg);
                     assert!(r >= 4.5, "{name}: {fg:06x} on {bg:06x} is {r:.2}:1");
                 }

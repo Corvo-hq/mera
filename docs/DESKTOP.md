@@ -61,7 +61,9 @@ hierarchy comes from weight, grey and space. All behaviour lives in `src/control
 | Caption window | `views/overlay.rs`, `main.rs` | who is speaking, Unknown N, last lines + translation, timer, pause/stop. Wayland: a layer-shell overlay where the compositor has it (KDE, sway, Hyprland); GNOME Wayland has no way for an app to stay on top, so it is a normal window and says "Alt+Space → Always on Top". X11: above all windows |
 | Hidden from screen sharing | `exclusion.rs` | Windows 10 2004+: `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)`; macOS: `NSWindow.sharingType = none` (ScreenCaptureKit apps on macOS 15+ may still see it); Linux: not possible, the window says so |
 | Tray | `tray.rs` | Linux: StatusNotifierItem (`ksni`; GNOME needs the AppIndicator extension); Windows/macOS: `tray-icon`. Show / Record / Stop / Quit |
-| Strings | `i18n.rs` | the `desktop` section of the web app's locales (`apps/web/scripts/locales.py`); zh-TW unless the system language is another one, then English |
+| Strings | `i18n.rs` | the web app's locales (`apps/web/scripts/locales.py`), all of them: the web's keys as they are (`report.tabs.summary`), the desktop's own under `desktop.`; zh-TW unless the system language is another one, then English |
+| Side bar | `views/main_window.rs` (`shell`) | the pages, the recording in progress (click to go back to it), who is signed in, appearance, sign out. Under 760 px it becomes a row of links at the top |
+| Meeting report | `report.rs` (state), `views/report.rs`, `Controller::{go,generate,export,create_share,…}`, `crates/mera-client/src/{dto,api}.rs` | click a meeting in the list. Summary, review (goals, key moments, "you could say", next time, emotion chart), speaker stats, follow-ups (ticks save at once and go back if the server refuses), transcript, cards. Every point's ❝ opens the transcript at the lines it came from. Write / write again with a focus, earlier versions, copy the summary, download Word or Markdown into Downloads (`MERA_DOWNLOAD_DIR`), share links (sections, expiry, copy, revoke), delete. Reads the same server API as the web; while a report is being written it looks again every 2.5 s |
 
 Measured 2026-12-13 on this machine (release, `strip`, fat LTO; Xvfb, so Mesa's software renderer
 instead of the GPU):
@@ -85,6 +87,10 @@ cargo run -p mera-desktop --release
 Or put it in the application menu (GNOME, KDE…): `cargo build --release -p mera-desktop`, then
 `apps/desktop/linux/install.sh` (copies it to `~/.local/bin/mera` with the icon and
 `~/.local/share/applications/mera.desktop`; `--remove` takes them out again).
+
+To look at a page with demo data, without touching the running Mera: `npx tsx apps/desktop/scripts/demo-server.ts /tmp/d.json`
+starts a throwaway server (its own port and data, mock speech and AI) with two finished meetings, signs a desktop
+in and prints the meeting ids; then `MERA_DESKTOP_CONFIG=/tmp/d.json MERA_OPEN=meeting:<id>:review target/debug/mera`.
 
 Sign in with the address you open Mera at (e.g. `http://localhost:8787`). Linux needs PulseAudio or
 PipeWire's `parec` (installed with `pulseaudio-utils`/`pipewire-pulse`).

@@ -725,6 +725,7 @@ ADD3 = {
     "today": ("Today {{time}}", "今天 {{time}}"), "yesterday": ("Yesterday {{time}}", "昨天 {{time}}"), "date": ("{{m}}/{{d}}", "{{m}} 月 {{d}} 日"),
     "notEnded": ("Not ended, {{when}}", "還沒結束，{{when}}"),
     "showCaptions": ("Show the captions window", "顯示字幕視窗"),
+    "savedTo": ("Saved to {{path}}", "已存到 {{path}}"),
     "visibleToCapture": ("Visible when sharing the entire screen (Linux can’t hide windows from capture)", "分享整個螢幕時看得到（Linux 無法讓視窗不被擷取）"),
     "trayShow": ("Show Mera", "顯示 Mera"), "trayQuit": ("Quit", "結束"),
     "error": ("Something went wrong: {{msg}}", "發生錯誤：{{msg}}"),

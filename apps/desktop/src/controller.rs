@@ -9,6 +9,7 @@ use mera_client::config::Config;
 use mera_client::session::Options;
 use mera_client::{Api, ApiError, Event, LiveSession, MeetingSummary, Pairing, PollResult, SessionCommand};
 use mera_protocol::{LivePhase, ServerMessage, SpeakerAssignment};
+use crate::report::{Dialog, ReportPage, Tab};
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -21,6 +22,16 @@ pub enum Screen {
     /// waiting for the browser to approve
     Pairing { user_code: String, verify_url: String },
     Meetings,
+}
+
+/// Where the signed-in app is.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Route {
+    Meetings,
+    /// a meeting's report
+    Meeting(String),
+    Projects,
+    Project(String),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -76,6 +87,8 @@ pub enum Update {
     Meetings(Result<Vec<MeetingSummary>, ApiError>),
     Created(Result<MeetingSummary, ApiError>),
     Named(Result<Vec<SpeakerAssignment>, ApiError>),
+    /// a page's result, applied on the UI thread
+    Do(Box<dyn FnOnce(&mut Controller) + Send>),
 }
 
 pub struct Recording {
@@ -109,6 +122,11 @@ pub struct Controller {
     pub overlay_hidden: bool,
     /// the main window was closed: stop and quit
     pub quit_requested: bool,
+    pub route: Route,
+    /// the open meeting's report page
+    pub report: Option<ReportPage>,
+    /// text to put on the clipboard (taken by the UI loop)
+    pub clipboard: Option<String>,
     captions: Captions,
     api: Option<Api>,
     cfg: Config,
@@ -144,6 +162,9 @@ impl Controller {
             want_focus: false,
             overlay_hidden: false,
             quit_requested: false,
+            route: Route::Meetings,
+            report: None,
+            clipboard: None,
             captions: Captions::default(),
             api,
             cfg,
@@ -165,6 +186,280 @@ impl Controller {
         std::thread::spawn(move || {
             let _ = tx.send(job());
         });
+    }
+
+    /// Run `job` against the server in the background; `done` gets its answer on the UI thread.
+    /// Errors go to `failed` (a sign-out when the session is gone, else the notice).
+    pub fn fetch<T: Send + 'static>(&self, job: impl FnOnce(&Api) -> Result<T, ApiError> + Send + 'static, done: impl FnOnce(&mut Controller, T) + Send + 'static) {
+        self.fetch_or(job, done, |c, e| c.failed(e));
+    }
+    pub fn fetch_or<T: Send + 'static>(
+        &self,
+        job: impl FnOnce(&Api) -> Result<T, ApiError> + Send + 'static,
+        done: impl FnOnce(&mut Controller, T) + Send + 'static,
+        on_error: impl FnOnce(&mut Controller, ApiError) + Send + 'static,
+    ) {
+        let Some(api) = self.api.clone() else { return };
+        self.background(move || match job(&api) {
+            Ok(v) => Update::Do(Box::new(move |c| done(c, v))),
+            Err(e) => Update::Do(Box::new(move |c| on_error(c, e))),
+        });
+    }
+
+    fn failed(&mut self, e: ApiError) {
+        self.busy = false;
+        if let Some(p) = &mut self.report {
+            p.busy = None;
+        }
+        if matches!(e, ApiError::Unauthorized) {
+            self.lost_session();
+        } else {
+            self.notice = Some(tf("error", &[("msg", &e.to_string())]));
+        }
+    }
+
+    // ---- pages ------------------------------------------------------------------------------
+
+    pub fn go(&mut self, route: Route) {
+        self.notice = None;
+        if let Route::Meeting(id) = &route {
+            if self.report.as_ref().is_none_or(|p| &p.id != id) {
+                self.report = Some(ReportPage::new(id));
+            }
+            self.load_report();
+        } else {
+            self.report = None;
+        }
+        if route == Route::Meetings {
+            self.refresh();
+        }
+        self.route = route;
+    }
+
+    pub fn load_report(&mut self) {
+        let Some(id) = self.report.as_ref().map(|p| p.id.clone()) else { return };
+        self.fetch(
+            move |api| Ok((api.meeting(&id)?, api.transcript(&id)?, api.report(&id)?)),
+            |c, (m, t, r)| {
+                if let Some(p) = c.report.as_mut().filter(|p| p.id == m.id) {
+                    p.set_loaded(m, t, r);
+                }
+            },
+        );
+    }
+
+    fn page(&mut self) -> Option<&mut ReportPage> {
+        self.report.as_mut()
+    }
+    fn page_id(&self) -> Option<String> {
+        self.report.as_ref().map(|p| p.id.clone())
+    }
+
+    pub fn report_tab(&mut self, tab: Tab) {
+        if let Some(p) = self.page() {
+            p.tab = tab;
+            p.highlight.clear();
+        }
+    }
+    pub fn show_source(&mut self, ids: &[String]) {
+        if let Some(p) = self.page() {
+            p.show_source(ids);
+        }
+    }
+    pub fn show_time(&mut self, ms: f64) {
+        if let Some(p) = self.page() {
+            p.show_time(ms);
+        }
+    }
+    pub fn dialog(&mut self, d: Option<Dialog>) {
+        let open_share = d == Some(Dialog::Share);
+        if let Some(p) = self.page() {
+            p.dialog = d;
+        }
+        if open_share {
+            self.load_shares();
+        }
+    }
+
+    /// Write the report (again), with an optional focus.
+    pub fn generate(&mut self, focus: &str) {
+        let Some(id) = self.page_id() else { return };
+        let focus = focus.trim().to_owned();
+        if let Some(p) = self.page() {
+            p.busy = Some("generate");
+        }
+        self.fetch(
+            move |api| api.generate_report(&id, (!focus.is_empty()).then_some(focus.as_str())),
+            |c, r| {
+                if let Some(p) = c.page() {
+                    p.busy = None;
+                    p.dialog = None;
+                    p.set_report(r);
+                }
+            },
+        );
+    }
+
+    /// "meeting:<id>[:<tab>]": go straight to a page.
+    pub fn open(&mut self, what: &str) {
+        let mut parts = what.split(':');
+        if let (Some("meeting"), Some(id)) = (parts.next(), parts.next()) {
+            self.go(Route::Meeting(id.to_owned()));
+            if let (Some(tab), Some(p)) = (parts.next(), self.report.as_mut()) {
+                if let Some(t) = crate::report::TABS.iter().find(|t| t.key() == tab) {
+                    p.tab = *t;
+                }
+            }
+        }
+    }
+
+    pub fn restore_version(&mut self, version_id: &str) {
+        let (Some(id), v) = (self.page_id(), version_id.to_owned()) else { return };
+        self.fetch(
+            move |api| api.restore_report(&id, &v),
+            |c, r| {
+                if let Some(p) = c.page() {
+                    p.dialog = None;
+                    p.set_report(r);
+                }
+            },
+        );
+    }
+
+    /// Tick a follow-up at once; if the server refuses, it goes back.
+    pub fn toggle_followup(&mut self, followup_id: &str) {
+        let Some(done) = self.page().and_then(|p| p.toggle_followup(followup_id)) else { return };
+        let (f1, f2) = (followup_id.to_owned(), followup_id.to_owned());
+        self.fetch_or(
+            move |api| api.set_followup(&f1, done),
+            |_, _| {},
+            move |c, e| {
+                if let Some(p) = c.page() {
+                    p.toggle_followup(&f2);
+                }
+                c.failed(e);
+            },
+        );
+    }
+
+    pub fn toggle_export_section(&mut self, s: &'static str) {
+        if let Some(p) = self.page() {
+            ReportPage::toggle(&mut p.export_sections, s);
+        }
+    }
+
+    /// Save the meeting as Word or Markdown in the Downloads folder.
+    pub fn export(&mut self, ext: &'static str) {
+        let Some(p) = self.report.as_ref() else { return };
+        if p.export_sections.is_empty() {
+            return;
+        }
+        let (id, sections, name) = (p.id.clone(), p.export_sections.clone(), crate::report::file_name(&p.title(), ext));
+        if let Some(p) = self.page() {
+            p.busy = Some("export");
+        }
+        self.fetch(
+            move |api| {
+                let bytes = api.export(&id, ext, &sections)?;
+                let path = crate::report::free_path(&crate::report::downloads_dir(), &name);
+                std::fs::write(&path, bytes).map_err(|e| ApiError::Invalid(e.to_string()))?;
+                Ok(path)
+            },
+            |c, path| {
+                if let Some(p) = c.page() {
+                    p.busy = None;
+                    p.dialog = None;
+                }
+                c.notice = Some(tf("savedTo", &[("path", &path.display().to_string())]));
+                reveal(&path);
+            },
+        );
+    }
+
+    /// The summary as Markdown on the clipboard.
+    pub fn copy_summary(&mut self) {
+        let Some(id) = self.page_id() else { return };
+        self.fetch(
+            move |api| api.export(&id, "md", &["summary"]),
+            |c, bytes| {
+                c.clipboard = Some(String::from_utf8_lossy(&bytes).into_owned());
+                c.notice = Some(t("common.copied"));
+            },
+        );
+    }
+
+    pub fn load_shares(&mut self) {
+        let Some(id) = self.page_id() else { return };
+        self.fetch(
+            move |api| api.shares(&id),
+            |c, s| {
+                if let Some(p) = c.page() {
+                    p.shares = Some(s);
+                }
+            },
+        );
+    }
+    pub fn toggle_share_section(&mut self, s: &'static str) {
+        if let Some(p) = self.page() {
+            ReportPage::toggle(&mut p.share_sections, s);
+        }
+    }
+    pub fn share_days(&mut self, d: Option<u32>) {
+        if let Some(p) = self.page() {
+            p.share_days = d;
+        }
+    }
+    /// A new read-only link, copied to the clipboard.
+    pub fn create_share(&mut self) {
+        let Some(p) = self.report.as_ref() else { return };
+        if p.share_sections.is_empty() {
+            return;
+        }
+        let (id, sections, days) = (p.id.clone(), p.share_sections.clone(), p.share_days);
+        if let Some(p) = self.page() {
+            p.busy = Some("share");
+        }
+        let base = self.server.clone();
+        self.fetch(
+            move |api| api.create_share(&id, &sections, days),
+            move |c, l| {
+                c.clipboard = Some(share_url(&base, &l));
+                c.notice = Some(t("share.created"));
+                if let Some(p) = c.page() {
+                    p.busy = None;
+                    p.shares.get_or_insert_with(Vec::new).insert(0, l);
+                }
+            },
+        );
+    }
+    pub fn copy_share(&mut self, share_id: &str) {
+        let url = self.report.as_ref().and_then(|p| p.shares.as_ref()?.iter().find(|l| l.id == share_id).map(|l| share_url(&self.server, l)));
+        if let Some(u) = url {
+            self.clipboard = Some(u);
+            self.notice = Some(t("common.copied"));
+        }
+    }
+    pub fn revoke_share(&mut self, share_id: &str) {
+        let (sid, sid2) = (share_id.to_owned(), share_id.to_owned());
+        self.fetch(
+            move |api| api.revoke_share(&sid),
+            move |c, _| {
+                if let Some(l) = c.page().and_then(|p| p.shares.as_mut()?.iter_mut().find(|l| l.id == sid2)) {
+                    l.revoked_at = Some(chrono::Utc::now().to_rfc3339());
+                }
+            },
+        );
+    }
+
+    pub fn delete_meeting(&mut self) {
+        let Some(id) = self.page_id() else { return };
+        self.fetch(
+            move |api| api.delete_meeting(&id),
+            |c, _| {
+                c.report = None;
+                c.go(Route::Meetings);
+            },
+        );
     }
 
     // ---- sign-in -------------------------------------------------------------------------
@@ -210,6 +505,8 @@ impl Controller {
         let _ = self.cfg.save(&self.cfg_path);
         self.user_name = None;
         self.meetings.clear();
+        self.report = None;
+        self.route = Route::Meetings;
         self.screen = Screen::Connect;
     }
 
@@ -381,6 +678,24 @@ impl Controller {
             self.on_event(e);
             changed = true;
         }
+        let poll = self.report.as_mut().is_some_and(|p| p.poll_due(Instant::now()));
+        if poll {
+            let id = self.page_id().unwrap();
+            self.fetch_or(
+                move |api| api.report(&id),
+                |c, r| {
+                    if let Some(p) = c.page() {
+                        p.set_report(r);
+                    }
+                },
+                // keep looking after a failed look
+                |c, _| {
+                    if let Some(p) = c.page() {
+                        p.next_poll = Some(Instant::now() + crate::report::POLL);
+                    }
+                },
+            );
+        }
         if let (Some((p, expires)), Some(at)) = (&self.pairing, self.next_poll) {
             if Instant::now() >= *expires {
                 self.pairing = None;
@@ -446,6 +761,7 @@ impl Controller {
                 self.naming = None;
                 self.captions.set_speakers(speakers);
             }
+            Update::Do(f) => f(self),
             Update::Paired(Err(e)) | Update::Polled(Err(e)) | Update::Meetings(Err(e)) | Update::Created(Err(e)) | Update::Named(Err(e)) => {
                 self.busy = false;
                 if matches!(e, ApiError::Unauthorized) {
@@ -522,6 +838,24 @@ pub fn sources_label(s: Sources) -> String {
         (true, false) => t("systemOnly"),
         _ => t("micOnly"),
     }
+}
+
+/// The web address of a share link (the server's own when it gave one).
+pub fn share_url(server: &str, l: &mera_client::dto::ShareLink) -> String {
+    if l.url.is_empty() { format!("{}/share/{}", server.trim_end_matches('/'), l.token) } else { l.url.clone() }
+}
+
+/// Show a saved file in the file manager.
+pub fn reveal(path: &std::path::Path) {
+    if std::env::var_os("MERA_NO_BROWSER").is_some() {
+        return;
+    }
+    #[cfg(target_os = "linux")]
+    let _ = std::process::Command::new("xdg-open").arg(path.parent().unwrap_or(path)).spawn();
+    #[cfg(target_os = "macos")]
+    let _ = std::process::Command::new("open").arg("-R").arg(path).spawn();
+    #[cfg(target_os = "windows")]
+    let _ = std::process::Command::new("explorer").arg(format!("/select,{}", path.display())).spawn();
 }
 
 pub fn device_name() -> String {
@@ -735,5 +1069,45 @@ mod tests {
         assert!(!c.overlay_hidden);
         c.quit();
         assert!(c.quit_requested);
+    }
+
+    #[test]
+    fn a_followup_the_server_refuses_goes_back_with_the_error() {
+        let (mut c, _d) = controller();
+        c.api = Api::new("http://127.0.0.1:9", Some("t".into())).ok();
+        let mut p = ReportPage::new("m");
+        p.report = Some(mera_client::dto::Report { followups: vec![mera_client::dto::Followup { id: "f1".into(), ..Default::default() }], ..Default::default() });
+        c.report = Some(p);
+        c.toggle_followup("f1");
+        assert!(c.report.as_ref().unwrap().report.as_ref().unwrap().followups[0].done, "ticked at once");
+        // nothing listens on port 9: the request fails and the tick goes back
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while c.notice.is_none() {
+            assert!(Instant::now() < deadline);
+            c.tick();
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(!c.report.as_ref().unwrap().report.as_ref().unwrap().followups[0].done);
+    }
+
+    #[test]
+    fn leaving_a_report_forgets_it_and_the_list_reloads() {
+        let (mut c, _d) = controller();
+        c.go(Route::Meeting("m1".into()));
+        assert_eq!(c.report.as_ref().map(|p| p.id.as_str()), Some("m1"));
+        c.report.as_mut().unwrap().tab = Tab::Cards;
+        // the same meeting again keeps the page (and its tab)
+        c.go(Route::Meeting("m1".into()));
+        assert_eq!(c.report.as_ref().unwrap().tab, Tab::Cards);
+        c.go(Route::Meetings);
+        assert!(c.report.is_none());
+    }
+
+    #[test]
+    fn share_links_use_the_servers_address_when_it_gives_none() {
+        let l = mera_client::dto::ShareLink { token: "abc".into(), ..Default::default() };
+        assert_eq!(share_url("http://h:8787/", &l), "http://h:8787/share/abc");
+        let l2 = mera_client::dto::ShareLink { token: "abc".into(), url: "https://m.example/share/abc".into(), ..Default::default() };
+        assert_eq!(share_url("http://h", &l2), "https://m.example/share/abc");
     }
 }

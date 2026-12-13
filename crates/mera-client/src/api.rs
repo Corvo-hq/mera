@@ -146,6 +146,77 @@ impl Api {
         Ok((status, v))
     }
 
+    /// GET/POST/PATCH/PUT/DELETE `path` (relative, e.g. "api/projects") with an optional JSON body.
+    pub fn json<T: DeserializeOwned>(&self, method: &str, path: &str, body: Option<serde_json::Value>) -> Result<T, ApiError> {
+        Ok(self.call(method, path, body)?.1)
+    }
+
+    /// The raw bytes at `path` (an export file).
+    pub fn bytes(&self, path: &str) -> Result<Vec<u8>, ApiError> {
+        let url = self.base.join(path).map_err(|e| ApiError::Invalid(e.to_string()))?;
+        let mut req = ureq::http::Request::builder().method("GET").uri(url.as_str()).header("user-agent", "Mera Desktop");
+        if let Some(c) = self.cookie() {
+            req = req.header("cookie", c);
+        }
+        let mut res = self.agent.run(req.body(()).unwrap()).map_err(|e| ApiError::Network(e.to_string()))?;
+        let status = res.status().as_u16();
+        if status == 401 {
+            return Err(ApiError::Unauthorized);
+        }
+        let bytes = res.body_mut().with_config().limit(64 * 1024 * 1024).read_to_vec().map_err(|e| ApiError::Network(e.to_string()))?;
+        if status >= 400 {
+            let message = serde_json::from_slice::<ErrorBody>(&bytes).ok().and_then(|b| b.error).unwrap_or_else(|| String::from_utf8_lossy(&bytes).chars().take(200).collect());
+            return Err(ApiError::Http { status, message });
+        }
+        Ok(bytes)
+    }
+
+    // ---- a meeting's report -------------------------------------------------------------
+
+    pub fn meeting(&self, id: &str) -> Result<crate::dto::Meeting, ApiError> {
+        self.json("GET", &format!("api/meetings/{id}"), None)
+    }
+    pub fn transcript(&self, id: &str) -> Result<crate::dto::Transcript, ApiError> {
+        self.json("GET", &format!("api/meetings/{id}/transcript"), None)
+    }
+    pub fn report(&self, id: &str) -> Result<crate::dto::Report, ApiError> {
+        self.json("GET", &format!("api/meetings/{id}/report"), None)
+    }
+    /// Write the report (again); `focus` asks for a different angle. Answers at once with status "generating".
+    pub fn generate_report(&self, id: &str, focus: Option<&str>) -> Result<crate::dto::Report, ApiError> {
+        let body = match focus {
+            Some(f) => serde_json::json!({ "focus": f }),
+            None => serde_json::json!({}),
+        };
+        self.json("POST", &format!("api/meetings/{id}/report"), Some(body))
+    }
+    pub fn restore_report(&self, id: &str, version_id: &str) -> Result<crate::dto::Report, ApiError> {
+        self.json("POST", &format!("api/meetings/{id}/report/restore"), Some(serde_json::json!({ "versionId": version_id })))
+    }
+    pub fn set_followup(&self, followup_id: &str, done: bool) -> Result<(), ApiError> {
+        let _: serde_json::Value = self.json("PATCH", &format!("api/followups/{followup_id}"), Some(serde_json::json!({ "done": done })))?;
+        Ok(())
+    }
+    /// The meeting as a file: `ext` "md" or "docx", with these `sections` (dto::EXPORT_SECTIONS).
+    pub fn export(&self, id: &str, ext: &str, sections: &[&str]) -> Result<Vec<u8>, ApiError> {
+        self.bytes(&format!("api/meetings/{id}/export.{ext}?sections={}", sections.join(",")))
+    }
+    pub fn shares(&self, id: &str) -> Result<Vec<crate::dto::ShareLink>, ApiError> {
+        self.json("GET", &format!("api/meetings/{id}/shares"), None)
+    }
+    /// A read-only link with these `sections`; `expires_days` 7, 30, 90 or None (never).
+    pub fn create_share(&self, id: &str, sections: &[&str], expires_days: Option<u32>) -> Result<crate::dto::ShareLink, ApiError> {
+        self.json("POST", &format!("api/meetings/{id}/shares"), Some(serde_json::json!({ "sections": sections, "expiresDays": expires_days })))
+    }
+    pub fn revoke_share(&self, share_id: &str) -> Result<(), ApiError> {
+        let _: serde_json::Value = self.json("DELETE", &format!("api/shares/{share_id}"), None)?;
+        Ok(())
+    }
+    pub fn delete_meeting(&self, id: &str) -> Result<(), ApiError> {
+        let _: serde_json::Value = self.json("DELETE", &format!("api/meetings/{id}"), None)?;
+        Ok(())
+    }
+
     pub fn health(&self) -> Result<(), ApiError> {
         let (_, v): (u16, serde_json::Value) = self.call("GET", "api/health", None)?;
         if v["name"] == "mera" { Ok(()) } else { Err(ApiError::Invalid("this address is not a Mera server".into())) }

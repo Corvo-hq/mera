@@ -2,7 +2,8 @@
 //! spawned for this test (own port, temp data dir), records the fixture through the real capture
 //! path (MERA_CAPTURE_FILE's file source → mixer → LiveSession), shows captions, and stops; the
 //! server then has the meeting ended. Mock ASR (no GPU). Naming a voice goes through the server too. Skipped without `node_modules/.bin/tsx`.
-use crate::controller::{Controller, RecPhase, Screen};
+use crate::controller::{Controller, RecPhase, Route, Screen};
+use crate::report::{Dialog, Tab};
 use mera_capture::Capture;
 use std::io::{BufRead, BufReader};
 use std::net::TcpListener;
@@ -152,4 +153,133 @@ fn signs_in_records_and_stops_against_a_real_server() {
     assert!(!c.overlay_wanted(), "the caption window closes with the recording");
     assert_eq!(c.notice, None);
     until(&mut c, 10, "the refreshed list", |c| c.meetings.iter().any(|m| m.id == id && m.status == "ended"));
+}
+
+/// Signed in to `base` by pairing, with mock AI and speech; the browser's cookie.
+fn signed_in(c: &mut Controller, base: &str) -> String {
+    c.sign_in(base);
+    until(c, 20, "the pairing code", |c| matches!(c.screen, Screen::Pairing { .. }));
+    let Screen::Pairing { user_code, .. } = c.screen.clone() else { unreachable!() };
+    let cookie = browser_login(base);
+    assert_eq!(browser(base, &cookie, "PATCH", "/api/settings/workspace", serde_json::json!({ "asr": "mock", "voiceprint": "none", "llm": "mock", "liveCards": false, "postMeetingAnalysis": false })), 200);
+    assert_eq!(browser(base, &cookie, "POST", "/api/devices/pair/approve", serde_json::json!({ "code": user_code, "approve": true })), 200);
+    until(c, 20, "sign-in", |c| c.screen == Screen::Meetings);
+    cookie
+}
+
+fn get_json(base: &str, cookie: &str, path: &str) -> serde_json::Value {
+    let req = ureq::http::Request::builder().uri(format!("{base}{path}")).header("cookie", cookie).body(()).unwrap();
+    agent().run(req).unwrap().body_mut().read_json().unwrap()
+}
+
+#[test]
+fn opens_a_meetings_report_writes_it_exports_and_shares_it() {
+    mera_client::api::install_crypto();
+    unsafe { std::env::set_var("MERA_NO_BROWSER", "1") };
+    let Some(srv) = spawn_server() else { return };
+    let base = srv.1.clone();
+    let cfg_dir = tempfile::tempdir().unwrap();
+    let downloads = tempfile::tempdir().unwrap();
+    unsafe { std::env::set_var("MERA_DOWNLOAD_DIR", downloads.path()) };
+    let mut c = Controller::new(cfg_dir.path().join("desktop.json"));
+    c.capture = fixture;
+    let cookie = signed_in(&mut c, &base);
+
+    // a short meeting with a transcript
+    c.record_new("週會");
+    until(&mut c, 20, "the recording", |c| c.recording.is_some());
+    until(&mut c, 40, "a final line", |c| c.captions(5).iter().any(|l| l.is_final));
+    let id = c.meetings[0].id.clone();
+    c.stop_recording();
+    until(&mut c, 40, "the end", |c| c.recording.is_none());
+
+    // open it: no summary yet, so the transcript shows
+    c.go(Route::Meeting(id.clone()));
+    until(&mut c, 20, "the report page", |c| c.report.as_ref().is_some_and(|p| p.report.is_some()));
+    {
+        let p = c.report.as_ref().unwrap();
+        assert!(!p.transcript.segments.is_empty());
+        assert!(p.can_edit());
+        if p.report.as_ref().unwrap().summary.is_none() {
+            assert_eq!(p.tab, Tab::Transcript);
+        }
+    }
+
+    // write the report; the page looks again until it is ready, then shows the summary
+    c.generate("");
+    until(&mut c, 60, "the written report", |c| c.report.as_ref().is_some_and(|p| p.report.as_ref().is_some_and(|r| r.status == "ready" && r.summary.is_some())));
+    assert_eq!(c.report.as_ref().unwrap().tab, Tab::Summary);
+
+    // a receipt opens the transcript at the cited line
+    let cited = {
+        let s = c.report.as_ref().unwrap().report.as_ref().unwrap().summary.clone().unwrap();
+        s.sections.iter().flat_map(|x| x.points.iter()).map(|p| p.segment_ids.clone()).chain(s.decisions.iter().map(|d| d.segment_ids.clone())).find(|ids| !ids.is_empty())
+    };
+    let ids = cited.expect("the mock report cites lines");
+    {
+        c.show_source(&ids);
+        let p = c.report.as_ref().unwrap();
+        assert_eq!(p.tab, Tab::Transcript);
+        assert!(p.scroll_to.is_some());
+        assert_eq!(p.highlight, ids);
+    }
+
+    // a follow-up ticked here is ticked on the server
+    let followup = c.report.as_ref().unwrap().report.as_ref().unwrap().followups.first().map(|f| f.id.clone());
+    // (the mock AI only lists follow-ups for lines that commit to something; this short fixture may have none)
+    if let Some(f) = followup {
+        c.toggle_followup(&f);
+        let deadline = Instant::now() + Duration::from_secs(10);
+        loop {
+            c.tick();
+            let r = get_json(&base, &cookie, &format!("/api/meetings/{id}/report"));
+            if r["followups"].as_array().unwrap().iter().any(|x| x["id"] == f.as_str() && x["done"] == true) {
+                break;
+            }
+            assert!(Instant::now() < deadline, "the follow-up was not saved");
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    }
+
+    // the summary on the clipboard, and a Markdown file in Downloads
+    c.copy_summary();
+    until(&mut c, 10, "the clipboard", |c| c.clipboard.is_some());
+    let title = c.report.as_ref().unwrap().title();
+    assert!(c.clipboard.take().unwrap().contains(&title), "the copied summary has the title");
+    c.dialog(Some(Dialog::Download));
+    c.toggle_export_section("transcript");
+    c.export("md");
+    until(&mut c, 10, "the saved file", |c| c.notice.as_deref().is_some_and(|n| n.contains(".md")));
+    let files: Vec<_> = std::fs::read_dir(downloads.path()).unwrap().map(|e| e.unwrap().path()).collect();
+    assert_eq!(files.len(), 1);
+    let md = std::fs::read_to_string(&files[0]).unwrap();
+    assert!(md.contains(&title));
+    assert!(c.report.as_ref().unwrap().dialog.is_none(), "the dialog closes once saved");
+
+    // share: a working link on the clipboard, which stops working once revoked
+    c.dialog(Some(Dialog::Share));
+    until(&mut c, 10, "the share list", |c| c.report.as_ref().unwrap().shares.is_some());
+    c.create_share();
+    until(&mut c, 10, "the link", |c| c.clipboard.is_some());
+    let url = c.clipboard.take().unwrap();
+    let token = url.rsplit('/').next().unwrap().to_owned();
+    let open = |t: &str| agent().get(format!("{base}/api/public/shares/{t}")).call().unwrap().status().as_u16();
+    assert_eq!(open(&token), 200);
+    let share_id = c.report.as_ref().unwrap().shares.as_ref().unwrap()[0].id.clone();
+    c.revoke_share(&share_id);
+    until(&mut c, 10, "the revoke", |c| c.report.as_ref().unwrap().shares.as_ref().unwrap()[0].revoked_at.is_some());
+    assert_ne!(open(&token), 200);
+
+    // write it again with a focus: a second version to go back to
+    c.generate("價格");
+    until(&mut c, 60, "version 2", |c| c.report.as_ref().is_some_and(|p| p.report.as_ref().is_some_and(|r| r.status == "ready" && r.versions.len() == 2)));
+    let first = c.report.as_ref().unwrap().report.as_ref().unwrap().versions.iter().find(|v| v.version == 1).unwrap().id.clone();
+    c.restore_version(&first);
+    until(&mut c, 10, "version 1 again", |c| c.report.as_ref().unwrap().report.as_ref().unwrap().version.as_ref().is_some_and(|v| v.id == first));
+
+    // delete: gone from the server and the list
+    c.delete_meeting();
+    until(&mut c, 10, "the list without it", |c| c.route == Route::Meetings && c.report.is_none() && !c.meetings.iter().any(|m| m.id == id));
+    let req = ureq::http::Request::builder().uri(format!("{base}/api/meetings/{id}")).header("cookie", &cookie).body(()).unwrap();
+    assert_eq!(agent().run(req).unwrap().status().as_u16(), 404);
 }

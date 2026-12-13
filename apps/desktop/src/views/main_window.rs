@@ -2,10 +2,10 @@
 use super::anim::{FADE, ThemeFade, ease_out};
 use super::text_input::TextInput;
 use super::theme::{ACCENT, Tokens, fmt_duration};
-use super::{Kind, button, dot, field, when};
-use crate::controller::{Controller, LEVEL_BARS, RecPhase, Screen, Theme, sources_label};
+use super::{Kind, Tap, button, dot, field, when};
+use crate::controller::{Controller, LEVEL_BARS, RecPhase, Route, Screen, Theme, sources_label};
 use crate::i18n::{t, tf};
-use gpui::{Animation, AnimationExt, Context, ElementId, Entity, Focusable, FontWeight, IntoElement, SharedString, Window, WindowAppearance, div, prelude::*, px, relative, rgb};
+use gpui::{Animation, AnimationExt, Context, ElementId, Entity, Focusable, FontWeight, IntoElement, ScrollHandle, SharedString, Window, WindowAppearance, div, prelude::*, px, relative, rgb};
 use std::time::{Duration, Instant};
 
 pub struct MainWindow {
@@ -16,6 +16,15 @@ pub struct MainWindow {
     fade: ThemeFade,
     /// the voice whose name field was last shown (to focus the field when it opens)
     naming_shown: Option<String>,
+    report: super::report::Inputs,
+}
+
+/// Below this width the side bar gives way to a row of links at the top.
+pub const NARROW: f32 = 760.;
+
+/// The pages in the side bar: (route, string key).
+fn nav() -> Vec<(Route, &'static str)> {
+    vec![(Route::Meetings, "nav.meetings")]
 }
 
 pub fn system_dark(window: &Window) -> bool {
@@ -56,7 +65,8 @@ impl MainWindow {
         let server = cx.new(|cx| TextInput::new(cx, "http://localhost:8787", server_now));
         let title = cx.new(|cx| TextInput::new(cx, t("titlePlaceholder"), ""));
         let name = cx.new(|cx| TextInput::new(cx, t("namePlaceholder"), ""));
-        Self { ctl, server, title, name, fade: ThemeFade::default(), naming_shown: None }
+        let focus = cx.new(|cx| TextInput::new(cx, t("report.focusPlaceholder"), ""));
+        Self { ctl, server, title, name, fade: ThemeFade::default(), naming_shown: None, report: super::report::Inputs { focus, transcript: ScrollHandle::new() } }
     }
 
     fn act(&self, f: impl Fn(&mut Controller) + 'static) -> impl Fn(&mut Window, &mut gpui::App) + 'static {
@@ -86,11 +96,31 @@ impl Render for MainWindow {
             self.naming_shown = naming;
         }
 
+        // a receipt asked to bring a transcript line into view
+        if let Some(i) = self.ctl.update(cx, |c, _| c.report.as_mut().and_then(|p| p.scroll_to.take())) {
+            self.report.transcript.scroll_to_item(i);
+        }
+
         let c = self.ctl.read(cx);
+        let bar = super::chrome::draws_title_bar(window).then(|| super::chrome::title_bar(window, &tk, "Mera", self.act(|c| c.quit())));
+        if c.screen == Screen::Meetings {
+            let narrow = f32::from(window.viewport_size().width) < NARROW;
+            let page = div()
+                .size_full()
+                .flex()
+                .flex_col()
+                .when_some(super::FONT, |d, f| d.font_family(f))
+                .bg(tk.surface)
+                .text_color(tk.ink)
+                .text_size(px(14.))
+                .children(bar)
+                .child(self.shell(c, &tk, narrow));
+            return super::chrome::frame(window, &tk, page);
+        }
         let (body, key) = match c.screen.clone() {
             Screen::Connect => (self.connect(c, &tk), "connect"),
             Screen::Pairing { user_code, verify_url } => (self.pairing(c, &tk, user_code, verify_url), "pairing"),
-            Screen::Meetings => (self.meetings(c, &tk), "meetings"),
+            Screen::Meetings => unreachable!(),
         };
         let footer = div()
             .flex()
@@ -100,10 +130,8 @@ impl Render for MainWindow {
             .py(px(12.))
             .border_t_1()
             .border_color(tk.line)
-            .child(button("theme", theme_label(c.theme), Kind::Link, 0., &tk, self.act(|c| c.cycle_theme())))
-            .when(c.screen == Screen::Meetings, |d| d.child(button("refresh", t("refresh"), Kind::Link, 0., &tk, self.act(|c| c.refresh()))));
+            .child(button("theme", theme_label(c.theme), Kind::Link, 0., &tk, self.act(|c| c.cycle_theme())));
 
-        let bar = super::chrome::draws_title_bar(window).then(|| super::chrome::title_bar(window, &tk, "Mera", self.act(|c| c.quit())));
         let page = div()
             .size_full()
             .flex()
@@ -121,6 +149,106 @@ impl Render for MainWindow {
 }
 
 impl MainWindow {
+    /// Signed in: the side bar (or, when narrow, a row of links) and the page.
+    fn shell(&self, c: &Controller, tk: &Tokens, narrow: bool) -> gpui::Div {
+        let current = match &c.route {
+            Route::Meeting(_) => Route::Meetings,
+            Route::Project(_) => Route::Projects,
+            r => r.clone(),
+        };
+        let links = nav().into_iter().enumerate().map(|(i, (route, key))| {
+            let on = route == current;
+            let r2 = route.clone();
+            div()
+                .id(("nav", i))
+                .px(px(12.))
+                .py(px(7.))
+                .rounded(px(6.))
+                .text_size(px(14.))
+                .cursor_pointer()
+                .when(on, |d| d.bg(tk.soft).font_weight(FontWeight::MEDIUM))
+                .when(!on, |d| d.text_color(tk.muted).hover(|s| s.text_color(tk.ink)))
+                .on_tap(self.act(move |c| c.go(r2.clone())))
+                .child(t(key))
+        });
+        let rec = c.recording.as_ref().map(|r| {
+            let title = r.title.clone();
+            div()
+                .id("nav-rec")
+                .flex()
+                .items_center()
+                .gap(px(8.))
+                .px(px(12.))
+                .py(px(7.))
+                .rounded(px(6.))
+                .text_size(px(13.))
+                .cursor_pointer()
+                .hover(|s| s.bg(tk.soft))
+                .on_tap(self.act(|c| c.go(Route::Meetings)))
+                .child(dot(rgb(ACCENT), 8.))
+                .child(div().flex_1().min_w_0().truncate().child(title))
+                .child(div().text_color(tk.muted).child(fmt_duration(c.elapsed_ms)))
+        });
+
+        let page: gpui::AnyElement = match &c.route {
+            Route::Meeting(_) => match &c.report {
+                Some(p) => super::report::render(&self.ctl, c, p, tk, &self.report, narrow).into_any_element(),
+                None => div().into_any_element(),
+            },
+            _ => self.meetings(c, tk).into_any_element(),
+        };
+        let notice = c.notice.clone().map(|n| {
+            div().mx(px(24.)).mt(px(12.)).px(px(12.)).py(px(10.)).rounded(px(8.)).bg(tk.soft).text_size(px(13.)).flex().justify_between().gap(px(12.)).child(div().flex_1().child(n)).child(button("notice-close", "✕", Kind::Link, 0., tk, self.act(|c| c.notice = None)))
+        });
+        let main = div().flex_1().min_w_0().h_full().flex().flex_col().children(notice).child(div().flex_1().min_h_0().child(appear(format!("{:?}", c.route), div().size_full().child(page))));
+
+        if narrow {
+            let top = div()
+                .flex()
+                .items_center()
+                .gap(px(4.))
+                .px(px(16.))
+                .py(px(8.))
+                .border_b_1()
+                .border_color(tk.line)
+                .children(links)
+                .child(div().flex_1())
+                .children(rec.map(|r| r.max_w(px(160.))))
+                .child(button("theme", theme_label(c.theme), Kind::Link, 0., tk, self.act(|c| c.cycle_theme())));
+            return div().flex_1().min_h_0().w_full().flex().flex_col().child(top).child(main);
+        }
+
+        let side = div()
+            .flex_none()
+            .w(px(216.))
+            .h_full()
+            .flex()
+            .flex_col()
+            .gap(px(2.))
+            .px(px(12.))
+            .py(px(16.))
+            .border_r_1()
+            .border_color(tk.line)
+            .child(div().px(px(12.)).pb(px(14.)).text_size(px(17.)).font_weight(super::STRONG).child("Mera"))
+            .children(links)
+            .child(div().flex_1())
+            .children(rec)
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(8.))
+                    .px(px(12.))
+                    .pt(px(12.))
+                    .mt(px(8.))
+                    .border_t_1()
+                    .border_color(tk.line)
+                    .when_some(c.user_name.clone(), |d, n| d.child(div().text_size(px(13.)).truncate().child(n)))
+                    .child(div().flex().gap(px(12.)).child(button("theme", theme_label(c.theme), Kind::Link, 0., tk, self.act(|c| c.cycle_theme()))).child(button("signout", t("signOut"), Kind::Link, 0., tk, self.act(|c| c.sign_out())))),
+            );
+        div().flex_1().min_h_0().w_full().flex().child(side).child(main)
+    }
+
     fn connect(&self, c: &Controller, tk: &Tokens) -> gpui::Div {
         let (ctl, server) = (self.ctl.clone(), self.server.clone());
         div()
@@ -184,9 +312,7 @@ impl MainWindow {
             .pt(px(20.))
             .pb(px(16.))
             .child(div().text_size(px(18.)).font_weight(super::STRONG).child(t("meetings")))
-            .when_some(c.user_name.clone(), |d, name| {
-                d.child(div().flex().items_center().gap(px(12.)).child(div().text_size(px(13.)).text_color(tk.muted).child(name)).child(button("signout", t("signOut"), Kind::Link, 0., tk, self.act(|c| c.sign_out()))))
-            });
+            .child(button("refresh", t("refresh"), Kind::Link, 0., tk, self.act(|c| c.refresh())));
 
         let top = match &c.recording {
             Some(r) => appear("rec-card", self.recording_card(c, tk, r.title.clone())).into_any_element(),
@@ -215,6 +341,7 @@ impl MainWindow {
         let today = chrono::Local::now().date_naive();
         let rows = c.meetings.iter().take(50).enumerate().map(|(i, m)| {
             let m2 = m.clone();
+            let id = m.id.clone();
             let can_continue = m.status != "ended" && c.recording.is_none();
             let at = when(m.started_at.as_deref().unwrap_or(&m.created_at), today).unwrap_or_default();
             let meta = if m.status == "ended" { at } else { tf("notEnded", &[("when", &at)]) };
@@ -227,6 +354,9 @@ impl MainWindow {
                 .py(px(12.))
                 .border_t_1()
                 .border_color(tk.line)
+                .cursor_pointer()
+                .hover(|s| s.bg(tk.soft))
+                .on_tap(self.act(move |c| c.go(Route::Meeting(id.clone()))))
                 .child(
                     div()
                         .flex()
@@ -243,7 +373,7 @@ impl MainWindow {
                 })
         });
 
-        div().size_full().flex().flex_col().child(head).child(top).child(
+        div().size_full().max_w(px(760.)).flex().flex_col().child(head).child(top).child(
             div()
                 .id("meetings")
                 .flex_1()

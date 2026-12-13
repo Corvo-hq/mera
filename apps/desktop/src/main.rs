@@ -7,6 +7,7 @@ mod e2e;
 mod exclusion;
 mod i18n;
 mod icon;
+mod report;
 mod tray;
 mod views;
 
@@ -26,7 +27,14 @@ fn main() {
 
     application().run(move |cx: &mut App| {
         views::text_input::bind_keys(cx);
-        let ctl = cx.new(|_| Controller::new(cfg_path));
+        let ctl = cx.new(|_| {
+            let mut c = Controller::new(cfg_path);
+            // MERA_OPEN=meeting:<id>[:<tab>] opens a report at start (for screenshots and trying a page)
+            if let Ok(open) = std::env::var("MERA_OPEN") {
+                c.open(&open);
+            }
+            c
+        });
         let main = cx.open_window(main_options(cx), {
             let ctl = ctl.clone();
             move |window, cx| cx.new(|cx| MainWindow::new(ctl, window, cx))
@@ -65,6 +73,9 @@ fn main() {
                         }
                         if c.quit_requested {
                             quit = true;
+                        }
+                        if let Some(text) = c.clipboard.take() {
+                            cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
                         }
                         (c.recording.is_some(), c.overlay_wanted(), std::mem::take(&mut c.want_focus))
                     });
@@ -126,7 +137,7 @@ fn main() {
 }
 
 fn main_options(cx: &App) -> WindowOptions {
-    let bounds = Bounds::centered(None, size(px(460.), px(640.)), cx);
+    let bounds = Bounds::centered(None, size(px(1080.), px(740.)), cx);
     WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
         app_id: Some("mera".into()),

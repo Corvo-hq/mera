@@ -3,6 +3,7 @@ pub mod api;
 pub mod backoff;
 pub mod captions;
 pub mod config;
+pub mod dto;
 pub mod session;
 
 pub use api::{Api, ApiError, Me, MeetingSummary, Pairing, PollResult};
