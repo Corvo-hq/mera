@@ -29,7 +29,7 @@ fn main() {
         let ctl = cx.new(|_| Controller::new(cfg_path));
         let main = cx.open_window(main_options(cx), {
             let ctl = ctl.clone();
-            move |_, cx| cx.new(|cx| MainWindow::new(ctl, cx))
+            move |window, cx| cx.new(|cx| MainWindow::new(ctl, window, cx))
         });
         let (tray_tx, tray_rx) = channel();
         let tray = tray::spawn(tray_tx);
@@ -40,6 +40,8 @@ fn main() {
             let main: WindowHandle<MainWindow> = main.await?;
             cx.update(|cx| main.update(cx, |_, w, _| w.activate_window()))?;
             let mut overlay: Option<WindowHandle<Overlay>> = None;
+            // a caption window sliding out, removed once the slide is over
+            let mut leaving: Option<(WindowHandle<Overlay>, std::time::Instant)> = None;
             let mut was_recording = false;
             loop {
                 cx.background_executor().timer(Duration::from_millis(100)).await;
@@ -56,12 +58,15 @@ fn main() {
                             TrayAction::Quit => quit = true,
                         }
                     }
-                    let recording = ctl.update(cx, |c, cx| {
+                    let (recording, focus) = ctl.update(cx, |c, cx| {
                         if c.tick() {
                             cx.notify();
                         }
-                        c.recording.is_some()
+                        (c.recording.is_some(), std::mem::take(&mut c.want_focus))
                     });
+                    if focus {
+                        let _ = main.update(cx, |_, w, _| w.activate_window());
+                    }
                     (quit, recording)
                 });
                 if quit {
@@ -71,6 +76,10 @@ fn main() {
                     });
                     return anyhow::Ok(());
                 }
+                if let Some((h, since)) = leaving.take_if(|(_, since)| since.elapsed() >= views::anim::SLIDE) {
+                    let _ = since;
+                    let _ = cx.update(|cx| h.update(cx, |_, w, _| w.remove_window()));
+                }
                 if recording != was_recording {
                     was_recording = recording;
                     tray.set(tray::TrayState { recording });
@@ -78,13 +87,16 @@ fn main() {
                         // the first kind the window system accepts: a Wayland overlay layer where the
                         // compositor has one (KDE, sway, Hyprland), else a pop-up (X11: above all
                         // windows; GNOME Wayland: an ordinary window, and the overlay says how to pin it)
+                        if let Some((h, _)) = leaving.take() {
+                            let _ = cx.update(|cx| h.update(cx, |_, w, _| w.remove_window()));
+                        }
                         overlay = None;
                         for (kind, on_top) in overlay_kinds() {
                             let opening = cx.update(|cx| {
                                 let ctl = ctl.clone();
                                 cx.open_window(overlay_options(kind, cx), move |window, cx| {
                                     let ex = exclusion::exclude_from_capture(window);
-                                    cx.new(|cx| Overlay::new(ctl, ex, on_top, cx))
+                                    cx.new(|cx| Overlay::new(ctl, ex, on_top, window, cx))
                                 })
                             });
                             match opening.await {
@@ -96,7 +108,8 @@ fn main() {
                             }
                         }
                     } else if let Some(h) = overlay.take() {
-                        let _ = cx.update(|cx| h.update(cx, |_, w, _| w.remove_window()));
+                        let _ = cx.update(|cx| h.update(cx, |o, _, cx| o.close(cx)));
+                        leaving = Some((h, std::time::Instant::now()));
                     }
                 }
             }
@@ -106,7 +119,7 @@ fn main() {
 }
 
 fn main_options(cx: &App) -> WindowOptions {
-    let bounds = Bounds::centered(None, size(px(460.), px(560.)), cx);
+    let bounds = Bounds::centered(None, size(px(440.), px(600.)), cx);
     WindowOptions { window_bounds: Some(WindowBounds::Windowed(bounds)), app_id: Some("mera".into()), ..Default::default() }
 }
 
@@ -139,7 +152,7 @@ fn overlay_kinds() -> Vec<(WindowKind, bool)> {
 
 /// Top-right corner of the primary display, not taking focus.
 fn overlay_options(kind: WindowKind, cx: &App) -> WindowOptions {
-    let (w, h) = (px(420.), px(240.));
+    let (w, h) = (px(420.), px(280.));
     let origin = cx.primary_display().map(|d| {
         let b = d.bounds();
         point(b.origin.x + b.size.width - w - px(24.), b.origin.y + px(48.))

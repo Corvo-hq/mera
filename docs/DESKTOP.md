@@ -33,8 +33,22 @@ WebView-based). Recommendation: GPUI, with Slint as the fallback.
 
 ## v0 (apps/desktop)
 
-Screens are placeholders on Mera's tokens (greys + the coral accent) until the designed ones arrive;
-all behaviour lives in `src/controller.rs`, views in `src/views/` only read it and call it.
+The screens follow the design the owner picked (2026-12-13): neutral greys in a light and a dark
+theme, the coral accent only for recording (the dot, the stop button), no badges or separators;
+hierarchy comes from weight, grey and space. All behaviour lives in `src/controller.rs`; views in
+`src/views/` only read it and call it. Screenshots: `docs/ui/desktop-{light,dark}-*.png`.
+
+| Design rule | Where |
+| --- | --- |
+| Light/dark tokens; follows the system, or set it with "Appearance" at the bottom of the window (remembered in `desktop.json`) | `views/theme.rs`, `Controller::cycle_theme` |
+| Every text colour on every background ≥ 4.5:1 (WCAG AA), speaker colours included | test `all_text_is_readable_in_both_themes` |
+| Theme switch fades 250 ms; screen changes fade in and rise 6 px (320 ms) | `views/anim.rs` (`ThemeFade`), `main_window.rs` (`appear`) |
+| Pairing: the code, a sweeping bar, minutes left | `main_window.rs` |
+| Recording card: timer, 32-bar level meter (last 3.2 s, -50…-10 dB), pause/resume, "stop and write the notes" | `Controller::levels`, `meter()` |
+| Caption window slides in from the right (400 ms) and back out when the recording ends; the dot breathes (1.6 s) while live and turns grey when paused | `overlay.rs`, `main.rs` |
+| Captions type themselves out (40 chars/s, faster when behind); grey until final; translations fade in | `anim::Typewriter` |
+| "Name" next to an unknown voice (in either window) opens a name field in the main window; saving names it on the server, the other unknown voices keep their numbers | `Controller::{start_naming,name_speaker}`, `POST /api/meetings/:id/speakers` |
+| Motion is skipped when the system asks for reduced motion | `cx.reduce_motion()` |
 
 | Piece | Where | Notes |
 | --- | --- | --- |
@@ -52,8 +66,8 @@ instead of the GPU):
 
 | | |
 | --- | --- |
-| binary | 22.8 MB (`target/release/mera`) |
-| idle, signed in | 0.8% of one core; RSS 236 MB, of which ~59 MB is the app's own memory and the rest mapped GPU driver code (Mesa llvmpipe's LLVM 43 MB, NVIDIA libraries wgpu probes) |
+| binary | 23.1 MB (`target/release/mera`; 22.8 MB before the designed screens) |
+| idle, signed in | 0.7% of one core; RSS 195 MB, of which ~44 MB is the app's own memory and the rest mapped GPU driver code (Mesa llvmpipe's LLVM 43 MB, NVIDIA libraries wgpu probes) |
 | recording (file source, local ASR on the server) | 2.7% of one core; ~64 MB own memory, RSS 250 MB |
 
 Cross-checks: `cargo check --target x86_64-pc-windows-gnu -p mera-desktop` passes (needs a
@@ -65,6 +79,10 @@ runs only on a Mac); `mera-capture` and `mera-client` check for `aarch64-apple-d
 ```sh
 cargo run -p mera-desktop --release
 ```
+
+Or put it in the application menu (GNOME, KDE…): `cargo build --release -p mera-desktop`, then
+`apps/desktop/linux/install.sh` (copies it to `~/.local/bin/mera` with the icon and
+`~/.local/share/applications/mera.desktop`; `--remove` takes them out again).
 
 Sign in with the address you open Mera at (e.g. `http://localhost:8787`). Linux needs PulseAudio or
 PipeWire's `parec` (installed with `pulseaudio-utils`/`pipewire-pulse`).

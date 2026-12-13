@@ -8,8 +8,8 @@ use std::ops::Range;
 use gpui::{
     App, Bounds, ClipboardItem, Context, CursorStyle, ElementId, ElementInputHandler, Entity, EntityInputHandler, FocusHandle,
     Focusable, GlobalElementId, KeyBinding, LayoutId, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PaintQuad, Pixels,
-    Point, ShapedLine, SharedString, Style, TextRun, UTF16Selection, UnderlineStyle, Window, actions, div, fill, hsla, point,
-    prelude::*, px, relative, rgb, rgba, size,
+    Point, ShapedLine, SharedString, Style, TextRun, UTF16Selection, UnderlineStyle, Window, actions, div, fill, point,
+    prelude::*, px, relative, rgba, size,
 };
 use unicode_segmentation::*;
 
@@ -509,7 +509,7 @@ impl Element for TextElement {
         let style = window.text_style();
 
         let (display_text, text_color) = if content.is_empty() {
-            (input.placeholder.clone(), hsla(0., 0., 0., 0.2))
+            (input.placeholder.clone(), style.color.opacity(0.6))
         } else {
             (content, style.color)
         };
@@ -708,14 +708,11 @@ impl Render for TextInput {
             .on_mouse_up(MouseButton::Left, cx.listener(Self::on_mouse_up))
             .on_mouse_up_out(MouseButton::Left, cx.listener(Self::on_mouse_up))
             .on_mouse_move(cx.listener(Self::on_mouse_move))
+            // the field's box (border, fill) is the parent's, so it follows the theme
             .w_full()
-            .rounded_md()
-            .border_1()
-            .border_color(rgb(crate::views::theme::BORDER))
-            .bg(rgb(0xffffff))
             .line_height(px(22.))
             .text_size(px(14.))
-            .child(div().h(px(32.)).w_full().px(px(8.)).py(px(5.)).child(TextElement { input: cx.entity() }))
+            .child(div().h(px(22.)).w_full().child(TextElement { input: cx.entity() }))
     }
 }
 

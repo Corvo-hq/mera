@@ -1,205 +1,347 @@
-//! Main window: connect / pairing / meetings + recording controls. Placeholder layout.
+//! Main window: connect, confirm in the browser, then the meetings with the recording card.
+use super::anim::{FADE, ThemeFade, ease_out};
 use super::text_input::TextInput;
-use super::theme::*;
-use crate::controller::{Controller, RecPhase, Screen};
+use super::theme::{ACCENT, Tokens, fmt_duration};
+use super::{Kind, button, dot, field, when};
+use crate::controller::{Controller, LEVEL_BARS, RecPhase, Screen, Theme, sources_label};
 use crate::i18n::{t, tf};
-use gpui::{App, Context, Entity, IntoElement, MouseButton, SharedString, Window, div, prelude::*, px, rgb};
+use gpui::{Animation, AnimationExt, Context, ElementId, Entity, Focusable, FontWeight, IntoElement, SharedString, Window, WindowAppearance, div, prelude::*, px, relative, rgb};
+use std::time::{Duration, Instant};
 
 pub struct MainWindow {
     ctl: Entity<Controller>,
     server: Entity<TextInput>,
     title: Entity<TextInput>,
+    name: Entity<TextInput>,
+    fade: ThemeFade,
+    /// the voice whose name field was last shown (to focus the field when it opens)
+    naming_shown: Option<String>,
+}
+
+pub fn system_dark(window: &Window) -> bool {
+    matches!(window.appearance(), WindowAppearance::Dark | WindowAppearance::VibrantDark)
+}
+
+/// Colours for this frame: the theme, fading for a moment after it changes.
+pub fn frame_tokens(fade: &mut ThemeFade, theme: Theme, window: &Window, reduce_motion: bool) -> Tokens {
+    let dark = theme.is_dark(system_dark(window));
+    if reduce_motion {
+        return Tokens::theme(dark);
+    }
+    let (tk, fading) = fade.tokens(dark, Instant::now());
+    if fading {
+        window.request_animation_frame();
+    }
+    tk
+}
+
+pub fn theme_label(theme: Theme) -> String {
+    t(match theme {
+        Theme::System => "themeSystem",
+        Theme::Light => "themeLight",
+        Theme::Dark => "themeDark",
+    })
+}
+
+/// Fade in and rise 6px when `key` first appears.
+fn appear(key: impl Into<SharedString>, el: gpui::Div) -> impl IntoElement {
+    el.with_animation(ElementId::Name(key.into()), Animation::new(FADE).with_easing(ease_out), |d, t| d.opacity(t).mt(px(6. * (1. - t))))
 }
 
 impl MainWindow {
-    pub fn new(ctl: Entity<Controller>, cx: &mut Context<Self>) -> Self {
+    pub fn new(ctl: Entity<Controller>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         cx.observe(&ctl, |_, _, cx| cx.notify()).detach();
+        cx.observe_window_appearance(window, |_, _, cx| cx.notify()).detach();
         let server_now = ctl.read(cx).server.clone();
         let server = cx.new(|cx| TextInput::new(cx, "http://localhost:8787", server_now));
         let title = cx.new(|cx| TextInput::new(cx, t("titlePlaceholder"), ""));
-        Self { ctl, server, title }
+        let name = cx.new(|cx| TextInput::new(cx, t("namePlaceholder"), ""));
+        Self { ctl, server, title, name, fade: ThemeFade::default(), naming_shown: None }
+    }
+
+    fn act(&self, f: impl Fn(&mut Controller) + 'static) -> impl Fn(&mut Window, &mut gpui::App) + 'static {
+        let ctl = self.ctl.clone();
+        move |_, cx| {
+            ctl.update(cx, |c, cx| {
+                f(c);
+                cx.notify()
+            })
+        }
     }
 }
 
-pub fn button(id: &'static str, label: impl Into<SharedString>, primary: bool, on: impl Fn(&mut App) + 'static) -> impl IntoElement {
-    div()
-        .id(id)
-        .px(px(12.))
-        .py(px(6.))
-        .rounded_md()
-        .text_sm()
-        .cursor_pointer()
-        .when(primary, |d| d.bg(rgb(INK)).text_color(rgb(PAPER)))
-        .when(!primary, |d| d.border_1().border_color(rgb(BORDER)).bg(rgb(0xffffff)))
-        .hover(|s| s.opacity(0.85))
-        .on_mouse_up(MouseButton::Left, move |_, _, cx| on(cx))
-        .child(label.into())
-}
-
 impl Render for MainWindow {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let c = self.ctl.read(cx);
-        let ctl = self.ctl.clone();
-        let header = div()
-            .flex()
-            .items_center()
-            .justify_between()
-            .px(px(16.))
-            .py(px(12.))
-            .border_b_1()
-            .border_color(rgb(BORDER))
-            .child(div().flex().items_center().gap(px(8.)).child(div().size(px(10.)).rounded_full().bg(rgb(ACCENT))).child(div().font_weight(gpui::FontWeight::SEMIBOLD).child("Mera")))
-            .when_some(c.user_name.clone(), |d, name| {
-                let ctl = ctl.clone();
-                d.child(
-                    div()
-                        .flex()
-                        .gap(px(8.))
-                        .items_center()
-                        .text_xs()
-                        .text_color(rgb(MUTED))
-                        .child(tf("signedInAs", &[("name", &name)]))
-                        .child(button("signout", t("signOut"), false, move |cx| ctl.update(cx, |c, cx| (c.sign_out(), cx.notify()).1))),
-                )
-            });
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let reduce = cx.reduce_motion();
+        let theme = self.ctl.read(cx).theme;
+        let tk = frame_tokens(&mut self.fade, theme, window, reduce);
 
-        let body = match c.screen.clone() {
-            Screen::Connect => {
-                let (ctl, server) = (ctl.clone(), self.server.clone());
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(8.))
-                    .p(px(16.))
-                    .child(div().text_sm().child(t("server")))
-                    .child(self.server.clone())
-                    .child(div().text_xs().text_color(rgb(MUTED)).child(t("serverHint")))
-                    .child(div().flex().child(button("signin", if c.busy { t("connecting") } else { t("signIn") }, true, move |cx| {
-                        let s = server.read(cx).text();
-                        ctl.update(cx, |c, cx| (c.sign_in(&s), cx.notify()).1);
-                    })))
+        // focus the name field when it opens
+        let naming = self.ctl.read(cx).naming.clone();
+        if naming != self.naming_shown {
+            if naming.is_some() {
+                self.name.update(cx, |n, cx| n.clear(cx));
+                window.focus(&self.name.focus_handle(cx), cx);
             }
-            Screen::Pairing { user_code, verify_url } => {
-                let ctl2 = ctl.clone();
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(10.))
-                    .p(px(16.))
-                    .child(div().text_sm().child(tf("pairWaiting", &[("code", "")])))
-                    .child(div().text_3xl().font_weight(gpui::FontWeight::SEMIBOLD).child(user_code))
-                    .child(
-                        div()
-                            .flex()
-                            .gap(px(8.))
-                            .child(button("reopen", t("openInBrowser"), false, move |_| crate::controller::open_in_browser(&verify_url)))
-                            .child(button("cancel", t("cancel"), false, move |cx| ctl2.update(cx, |c, cx| (c.cancel_sign_in(), cx.notify()).1))),
-                    )
-            }
-            Screen::Meetings => self.meetings(c, cx),
+            self.naming_shown = naming;
+        }
+
+        let c = self.ctl.read(cx);
+        let (body, key) = match c.screen.clone() {
+            Screen::Connect => (self.connect(c, &tk), "connect"),
+            Screen::Pairing { user_code, verify_url } => (self.pairing(c, &tk, user_code, verify_url), "pairing"),
+            Screen::Meetings => (self.meetings(c, &tk), "meetings"),
         };
+        let footer = div()
+            .flex()
+            .justify_between()
+            .items_center()
+            .px(px(24.))
+            .py(px(12.))
+            .border_t_1()
+            .border_color(tk.line)
+            .child(button("theme", theme_label(c.theme), Kind::Link, 0., &tk, self.act(|c| c.cycle_theme())))
+            .when(c.screen == Screen::Meetings, |d| d.child(button("refresh", t("refresh"), Kind::Link, 0., &tk, self.act(|c| c.refresh()))));
 
         div()
             .size_full()
             .flex()
             .flex_col()
-            .bg(rgb(PAPER))
-            .text_color(rgb(INK))
-            .child(header)
-            .when_some(c.notice.clone(), |d, n| d.child(div().mx(px(16.)).mt(px(10.)).p(px(8.)).rounded_md().bg(rgb(PAPER_2)).text_xs().child(n)))
-            .child(body)
+            .when_some(super::FONT, |d, f| d.font_family(f))
+            .bg(tk.surface)
+            .text_color(tk.ink)
+            .text_size(px(14.))
+            .when_some(c.notice.clone(), |d, n| d.child(div().mx(px(24.)).mt(px(16.)).px(px(12.)).py(px(10.)).rounded(px(8.)).bg(tk.soft).text_size(px(13.)).child(n)))
+            .child(div().flex_1().min_h_0().child(appear(key, div().size_full().child(body))))
+            .child(footer)
     }
 }
 
 impl MainWindow {
-    fn meetings(&self, c: &Controller, _cx: &Context<Self>) -> gpui::Div {
-        let ctl = self.ctl.clone();
-        let recording = c.recording.as_ref().map(|r| r.title.clone());
-        let controls = match recording {
-            Some(title) => {
-                let (a, b) = (ctl.clone(), ctl.clone());
-                let phase = match c.phase {
-                    RecPhase::Connecting => t("connecting"),
-                    RecPhase::Calibrating => t("calibrating"),
-                    RecPhase::Live => t("live"),
-                    RecPhase::Paused => t("paused"),
-                    RecPhase::Reconnecting(n) => tf("reconnecting", &[("n", &n.to_string())]),
-                    RecPhase::Idle => String::new(),
-                };
-                let sources = c.sources.map(crate::controller::sources_label).unwrap_or_default();
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(6.))
-                    .p(px(12.))
-                    .rounded_md()
-                    .border_1()
-                    .border_color(rgb(BORDER))
-                    .child(div().flex().justify_between().child(div().font_weight(gpui::FontWeight::SEMIBOLD).child(title)).child(div().text_sm().child(fmt_duration(c.elapsed_ms))))
-                    .child(div().h(px(4.)).w_full().rounded_full().bg(rgb(PAPER_2)).child(div().h(px(4.)).rounded_full().bg(rgb(ACCENT)).w(gpui::relative((c.level() * 4.0).min(1.0))).into_any_element()))
-                    .child(div().flex().gap(px(6.)).items_center().text_xs().text_color(rgb(MUTED)).child(div().size(px(8.)).rounded_full().bg(rgb(if c.phase == RecPhase::Live { ACCENT } else { MUTED }))).child(phase).child(format!("· {sources}")))
-                    .child(
-                        div()
-                            .flex()
-                            .gap(px(8.))
-                            .child(if c.phase == RecPhase::Paused {
-                                button("resume", t("resume"), false, move |cx| a.update(cx, |c, cx| (c.resume(), cx.notify()).1)).into_any_element()
-                            } else {
-                                button("pause", t("pause"), false, move |cx| a.update(cx, |c, cx| (c.pause(), cx.notify()).1)).into_any_element()
-                            })
-                            .child(button("stop", t("stop"), true, move |cx| b.update(cx, |c, cx| (c.stop_recording(), cx.notify()).1))),
-                    )
-            }
-            None => {
-                let (a, title) = (ctl.clone(), self.title.clone());
-                div()
-                    .flex()
-                    .gap(px(8.))
-                    .items_center()
-                    .child(div().flex_1().child(self.title.clone()))
-                    .child(button("record", if c.busy { t("connecting") } else { t("record") }, true, move |cx| {
-                        let s = title.read(cx).text();
-                        title.update(cx, |t, cx| t.clear(cx));
-                        a.update(cx, |c, cx| (c.record_new(&s), cx.notify()).1);
-                    }))
-            }
-        };
-        let r = ctl.clone();
+    fn connect(&self, c: &Controller, tk: &Tokens) -> gpui::Div {
+        let (ctl, server) = (self.ctl.clone(), self.server.clone());
         div()
             .flex()
             .flex_col()
-            .gap(px(12.))
-            .p(px(16.))
-            .child(controls)
-            .child(div().flex().justify_between().items_center().child(div().text_sm().font_weight(gpui::FontWeight::SEMIBOLD).child(t("meetings"))).child(button("refresh", t("refresh"), false, move |cx| r.update(cx, |c, _| c.refresh()))))
+            .gap(px(20.))
+            .pt(px(44.))
+            .px(px(32.))
+            .child(heading(tk, t("connectTitle"), t("connectBody")))
+            .child(div().flex().flex_col().gap(px(6.)).child(div().text_size(px(13.)).font_weight(FontWeight::MEDIUM).child(t("serverLabel"))).child(field(tk, self.server.clone(), 40.)))
             .child(
-                div()
-                    .id("meetings")
-                    .flex()
-                    .flex_col()
-                    .overflow_y_scroll()
-                    .when(c.meetings.is_empty(), |d| d.child(div().text_xs().text_color(rgb(MUTED)).child(t("noMeetings"))))
-                    .children(c.meetings.iter().take(30).enumerate().map(|(i, m)| {
-                        let (ctl, m2) = (ctl.clone(), m.clone());
-                        let can_continue = m.status != "ended" && c.recording.is_none();
-                        div()
-                            .id(("meeting", i))
-                            .flex()
-                            .justify_between()
-                            .items_center()
-                            .py(px(6.))
-                            .border_b_1()
-                            .border_color(rgb(PAPER_2))
-                            .child(div().text_sm().child(if m.title.is_empty() { t("untitled") } else { m.title.clone() }))
-                            .child(
-                                div()
-                                    .flex()
-                                    .gap(px(8.))
-                                    .items_center()
-                                    .child(div().text_xs().text_color(rgb(MUTED)).child(fmt_duration(m.duration_ms)))
-                                    .when(can_continue, |d| d.child(button("continue", t("continue"), false, move |cx| ctl.update(cx, |c, cx| (c.record_into(&m2), cx.notify()).1)))),
-                            )
-                    })),
+                button("signin", if c.busy { t("connecting") } else { t("signIn") }, Kind::Primary, 44., tk, move |_, cx| {
+                    let s = server.read(cx).text();
+                    ctl.update(cx, |c, cx| (c.sign_in(&s), cx.notify()).1);
+                })
+                .w_full(),
             )
     }
+
+    fn pairing(&self, c: &Controller, tk: &Tokens, code: String, url: String) -> gpui::Div {
+        let sweep = div().relative().h(px(2.)).w_full().bg(tk.soft).overflow_hidden().child(
+            div()
+                .absolute()
+                .top_0()
+                .h(px(2.))
+                .w(relative(0.3))
+                .bg(tk.ink)
+                .with_animation("sweep", Animation::new(Duration::from_millis(1600)).repeat().with_easing(gpui::ease_in_out), |d, t| d.left(relative(-0.3 + 1.3 * t))),
+        );
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(24.))
+            .pt(px(44.))
+            .px(px(32.))
+            .child(heading(tk, t("pairTitle"), t("pairBody")))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(12.))
+                    .child(div().text_size(px(34.)).font_weight(super::STRONG).child(code))
+                    .child(sweep)
+                    .child(div().text_size(px(12.)).text_color(tk.muted).child(tf("pairValid", &[("n", &c.pairing_minutes_left().unwrap_or(10).to_string())]))),
+            )
+            .child(
+                div()
+                    .flex()
+                    .justify_between()
+                    .child(button("reopen", t("openInBrowser"), Kind::Link, 0., tk, move |_, _| crate::controller::open_in_browser(&url)))
+                    .child(button("cancel", t("cancel"), Kind::Link, 0., tk, self.act(|c| c.cancel_sign_in()))),
+            )
+    }
+
+    fn meetings(&self, c: &Controller, tk: &Tokens) -> gpui::Div {
+        let head = div()
+            .flex()
+            .justify_between()
+            .items_center()
+            .px(px(24.))
+            .pt(px(20.))
+            .pb(px(16.))
+            .child(div().text_size(px(18.)).font_weight(super::STRONG).child(t("meetings")))
+            .when_some(c.user_name.clone(), |d, name| {
+                d.child(div().flex().items_center().gap(px(12.)).child(div().text_size(px(13.)).text_color(tk.muted).child(name)).child(button("signout", t("signOut"), Kind::Link, 0., tk, self.act(|c| c.sign_out()))))
+            });
+
+        let top = match &c.recording {
+            Some(r) => appear("rec-card", self.recording_card(c, tk, r.title.clone())).into_any_element(),
+            None => {
+                let (ctl, title) = (self.ctl.clone(), self.title.clone());
+                div()
+                    .flex()
+                    .gap(px(8.))
+                    .px(px(24.))
+                    .pb(px(20.))
+                    .child(div().flex_1().child(field(tk, self.title.clone(), 44.)))
+                    .child(
+                        button("record", "", Kind::Primary, 44., tk, move |_, cx| {
+                            let s = title.read(cx).text();
+                            title.update(cx, |t, cx| t.clear(cx));
+                            ctl.update(cx, |c, cx| (c.record_new(&s), cx.notify()).1);
+                        })
+                        .gap(px(8.))
+                        .child(dot(rgb(ACCENT), 8.))
+                        .child(if c.busy { t("connecting") } else { t("record") }),
+                    )
+                    .into_any_element()
+            }
+        };
+
+        let today = chrono::Local::now().date_naive();
+        let rows = c.meetings.iter().take(50).enumerate().map(|(i, m)| {
+            let m2 = m.clone();
+            let can_continue = m.status != "ended" && c.recording.is_none();
+            let at = when(m.started_at.as_deref().unwrap_or(&m.created_at), today).unwrap_or_default();
+            let meta = if m.status == "ended" { at } else { tf("notEnded", &[("when", &at)]) };
+            div()
+                .id(("meeting", i))
+                .flex()
+                .justify_between()
+                .items_center()
+                .gap(px(12.))
+                .py(px(12.))
+                .border_t_1()
+                .border_color(tk.line)
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(px(3.))
+                        .min_w_0()
+                        .child(div().text_size(px(14.)).font_weight(FontWeight::MEDIUM).truncate().child(if m.title.is_empty() { t("untitled") } else { m.title.clone() }))
+                        .child(div().text_size(px(12.)).text_color(tk.muted).child(meta)),
+                )
+                .child(if can_continue {
+                    button(("continue", i), t("continue"), Kind::Outline, 32., tk, self.act(move |c| c.record_into(&m2))).into_any_element()
+                } else {
+                    div().flex_none().text_size(px(13.)).text_color(tk.muted).child(fmt_duration(m.duration_ms)).into_any_element()
+                })
+        });
+
+        div().size_full().flex().flex_col().child(head).child(top).child(
+            div()
+                .id("meetings")
+                .flex_1()
+                .min_h_0()
+                .flex()
+                .flex_col()
+                .px(px(24.))
+                .overflow_y_scroll()
+                .when(c.meetings.is_empty(), |d| d.child(div().py(px(12.)).border_t_1().border_color(tk.line).text_size(px(13.)).text_color(tk.muted).child(t("noMeetings"))))
+                .children(rows),
+        )
+    }
+
+    fn recording_card(&self, c: &Controller, tk: &Tokens, title: String) -> gpui::Div {
+        let status = match c.phase {
+            RecPhase::Live => tf("recordingWith", &[("sources", &c.sources.map(sources_label).unwrap_or_default())]),
+            RecPhase::Paused => t("paused"),
+            RecPhase::Calibrating => t("calibrating"),
+            RecPhase::Reconnecting(n) => tf("reconnecting", &[("n", &n.to_string())]),
+            RecPhase::Connecting | RecPhase::Idle => t("connecting"),
+        };
+        let paused = c.phase == RecPhase::Paused;
+
+        // newest level on the right; louder bars in the text colour
+        let pad = LEVEL_BARS.saturating_sub(c.levels.len());
+        let bars = (0..LEVEL_BARS).map(|i| {
+            let l = if i < pad { 0.0 } else { c.levels[i - pad] };
+            div().flex_1().h(px(3. + 25. * l)).rounded(px(2.)).bg(if l > 0.55 { tk.ink } else { tk.bar })
+        });
+
+        let voices = c.unknown_voices();
+        let naming = c.naming.clone();
+        let names = (!voices.is_empty()).then(|| {
+            div().flex().flex_col().gap(px(8.)).pt(px(12.)).border_t_1().border_color(tk.line).child(div().text_size(px(12.)).text_color(tk.muted).child(t("unnamedVoices"))).children(voices.into_iter().enumerate().map(|(i, (label, name))| {
+                let color = tk.speaker(&format!("spk:{label}"));
+                if naming.as_deref() == Some(label.as_str()) {
+                    let (ctl, input) = (self.ctl.clone(), self.name.clone());
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(px(6.))
+                        .child(div().text_size(px(13.)).font_weight(super::STRONG).text_color(color).child(tf("nameFor", &[("who", &name)])))
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(px(8.))
+                                .child(div().flex_1().child(field(tk, self.name.clone(), 36.)))
+                                .child(button("save-name", t("save"), Kind::Primary, 36., tk, move |_, cx| {
+                                    let s = input.read(cx).text();
+                                    ctl.update(cx, |c, cx| (c.name_speaker(&s), cx.notify()).1);
+                                }))
+                                .child(button("cancel-name", t("cancel"), Kind::Link, 0., tk, self.act(|c| c.cancel_naming()))),
+                        )
+                } else {
+                    let l2 = label.clone();
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(12.))
+                        .child(div().text_size(px(13.)).font_weight(super::STRONG).text_color(color).child(name))
+                        .child(button(("name", i), t("nameVoice"), Kind::Link, 0., tk, self.act(move |c| c.start_naming(&l2))))
+                }
+            }))
+        });
+
+        div()
+            .mx(px(24.))
+            .mb(px(20.))
+            .p(px(16.))
+            .rounded(px(10.))
+            .bg(tk.soft)
+            .flex()
+            .flex_col()
+            .gap(px(14.))
+            .child(
+                div()
+                    .flex()
+                    .justify_between()
+                    .items_start()
+                    .gap(px(12.))
+                    .child(div().flex().flex_col().gap(px(4.)).min_w_0().child(div().text_size(px(15.)).font_weight(super::STRONG).truncate().child(title)).child(div().text_size(px(12.)).text_color(tk.muted).child(status)))
+                    .child(div().flex_none().text_size(px(24.)).font_weight(FontWeight::MEDIUM).child(fmt_duration(c.elapsed_ms))),
+            )
+            .child(div().h(px(28.)).flex().items_center().gap(px(3.)).children(bars))
+            .child(
+                div()
+                    .flex()
+                    .gap(px(8.))
+                    .child(button("pause", if paused { t("resume") } else { t("pause") }, Kind::Outline, 40., tk, self.act(move |c| if paused { c.resume() } else { c.pause() })).flex_1())
+                    .child(button("stop", t("stopAndSave"), Kind::Stop, 40., tk, self.act(|c| c.stop_recording())).flex_1()),
+            )
+            .children(names)
+    }
+}
+
+fn heading(tk: &Tokens, title: String, body: String) -> gpui::Div {
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(8.))
+        .child(div().text_size(px(22.)).font_weight(super::STRONG).child(title))
+        .child(div().text_size(px(14.)).line_height(relative(1.6)).text_color(tk.muted).child(body))
 }

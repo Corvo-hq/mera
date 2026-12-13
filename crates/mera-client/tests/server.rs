@@ -44,7 +44,11 @@ fn spawn_server() -> Option<Server> {
     let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
     let dir = tempfile::tempdir().unwrap();
     let base = format!("http://127.0.0.1:{port}");
-    let mut child = Command::new(tsx)
+    let mut child = // node itself runs the server (tsx's CLI would run it in a child of its own, left behind when
+    // the test kills the CLI)
+    Command::new("node")
+        .arg("--import")
+        .arg(format!("file://{}", tsx.parent().unwrap().join("../tsx/dist/loader.mjs").display()))
         .arg("apps/server/src/index.ts")
         .current_dir(&root)
         .env("PORT", port.to_string())

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Mera
+Comment=Record meetings with live captions
+Comment[zh_TW]=錄會議，即時字幕
+Exec=@BIN@
+Icon=mera
+Terminal=false
+Categories=Office;
+StartupWMClass=mera

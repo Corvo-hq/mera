@@ -1,7 +1,7 @@
 //! End to end, without the window: the app's Controller signs in by pairing with a Mera server
 //! spawned for this test (own port, temp data dir), records the fixture through the real capture
 //! path (MERA_CAPTURE_FILE's file source → mixer → LiveSession), shows captions, and stops; the
-//! server then has the meeting ended. Mock ASR (no GPU). Skipped without `node_modules/.bin/tsx`.
+//! server then has the meeting ended. Mock ASR (no GPU). Naming a voice goes through the server too. Skipped without `node_modules/.bin/tsx`.
 use crate::controller::{Controller, RecPhase, Screen};
 use mera_capture::Capture;
 use std::io::{BufRead, BufReader};
@@ -31,7 +31,11 @@ fn spawn_server() -> Option<Server> {
     let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
     let dir = tempfile::tempdir().unwrap();
     let base = format!("http://127.0.0.1:{port}");
-    let mut child = Command::new(tsx)
+    let mut child = // node itself runs the server (tsx's CLI would run it in a child of its own, left behind when
+    // the test kills the CLI)
+    Command::new("node")
+        .arg("--import")
+        .arg(format!("file://{}", tsx.parent().unwrap().join("../tsx/dist/loader.mjs").display()))
         .arg("apps/server/src/index.ts")
         .current_dir(repo())
         .env("PORT", port.to_string())
@@ -114,6 +118,20 @@ fn signs_in_records_and_stops_against_a_real_server() {
     assert_eq!(c.meetings.first().map(|m| m.title.as_str()), Some("E2E"));
     until(&mut c, 40, "live captions", |c| c.phase == RecPhase::Live && c.captions(5).iter().any(|l| l.is_final));
     assert!(c.elapsed_ms > 0.0);
+
+    // name a voice nobody has named: its lines show the name, the other voices keep their numbers
+    until(&mut c, 40, "an unnamed voice", |c| !c.unknown_voices().is_empty());
+    let before = c.unknown_voices();
+    let (label, _) = before[0].clone();
+    c.start_naming(&label);
+    assert!(c.want_focus, "naming from the caption window brings the main window forward");
+    c.name_speaker("林思妤");
+    until(&mut c, 20, "the name", |c| c.naming.is_none() && c.captions(50).iter().any(|l| l.label == label && l.name == "林思妤" && !l.unknown));
+    let after = c.unknown_voices();
+    assert!(after.iter().all(|(l, _)| *l != label));
+    for (l, n) in &after {
+        assert_eq!(before.iter().find(|(b, _)| b == l).map(|(_, n)| n), Some(n), "{l} kept its number");
+    }
 
     // pause, resume, stop
     c.pause();

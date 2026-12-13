@@ -7,6 +7,8 @@ use std::collections::HashMap;
 #[derive(Debug, Clone, PartialEq)]
 pub struct CaptionLine {
     pub id: String,
+    /// the live session's label for the voice (what naming it needs)
+    pub label: String,
     /// stable key for the speaker's colour
     pub key: String,
     pub name: String,
@@ -68,7 +70,7 @@ impl Captions {
                 } else {
                     (format!("spk:{label}"), unknown(order[&label]))
                 };
-                CaptionLine { id: s.id.clone(), key, name, unknown: !known, is_self, text: s.text.clone(), translation: s.translation.clone(), is_final: s.is_final }
+                CaptionLine { id: s.id.clone(), label, key, name, unknown: !known, is_self, text: s.text.clone(), translation: s.translation.clone(), is_final: s.is_final }
             })
             .collect();
         let skip = lines.len().saturating_sub(max);

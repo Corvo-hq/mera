@@ -182,6 +182,11 @@ impl Api {
         Ok(self.call("POST", "api/meetings", Some(serde_json::json!({ "title": title, "objective": title, "captureSource": "tab+mic" })))?.1)
     }
 
+    /// Name a voice in a meeting (`label` as the live session numbers it); the meeting's speakers after.
+    pub fn name_speaker(&self, meeting_id: &str, label: &str, name: &str) -> Result<Vec<mera_protocol::SpeakerAssignment>, ApiError> {
+        Ok(self.call("POST", &format!("api/meetings/{meeting_id}/speakers"), Some(serde_json::json!({ "speakerLabel": label, "name": name })))?.1)
+    }
+
     pub fn sign_out(&self) -> Result<(), ApiError> {
         let _: (u16, serde_json::Value) = self.call("POST", "api/auth/logout", Some(serde_json::json!({})))?;
         Ok(())
