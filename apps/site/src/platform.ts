@@ -40,7 +40,7 @@ export const ASSETS: Record<Os, string> = {
   linux: "mera-desktop-linux-x86_64.tar.gz",
 };
 
-export const DEFAULT_DOWNLOAD_BASE = "https://github.com/Corvo-hq/mera-releases/releases/latest/download";
+export const DEFAULT_DOWNLOAD_BASE = "https://github.com/Corvo-hq/mera/releases/latest/download";
 
 export function downloadUrl(os: Os, base: string = DEFAULT_DOWNLOAD_BASE): string {
   return `${base.replace(/\/+$/, "")}/${ASSETS[os]}`;

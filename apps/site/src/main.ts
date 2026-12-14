@@ -4,7 +4,7 @@ import { type Key, type Lang, pickLang, t } from "./i18n";
 import { DEFAULT_DOWNLOAD_BASE, type Os, detectOs, downloadUrl, orderFor } from "./platform";
 
 // The code is private; the public repository holds the installers and their release notes.
-const REPO = "https://github.com/Corvo-hq/mera-releases";
+const REPO = "https://github.com/Corvo-hq/mera";
 const BASE = (import.meta.env.VITE_DOWNLOAD_BASE as string | undefined) || DEFAULT_DOWNLOAD_BASE;
 const OS_NAME: Record<Os, string> = { mac: "macOS", windows: "Windows", linux: "Linux" };
 

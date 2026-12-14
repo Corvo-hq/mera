@@ -1,7 +1,6 @@
 # Builds the desktop app for Linux, macOS and Windows and publishes it as a GitHub Release whenever
-# its code changes on main (also on a v* tag, or by hand), here and in the public download repository
-# Corvo-hq/mera-releases. The newest release is marked latest, so
-#   https://github.com/Corvo-hq/mera-releases/releases/latest/download/<file>
+# its code changes on main (also on a v* tag, or by hand). The newest release is marked latest, so
+#   https://github.com/Corvo-hq/mera/releases/latest/download/<file>
 # always serves the newest build. The file names below are fixed; apps/site links to them.
 #
 # Version: major.minor from [workspace.package] in Cargo.toml, patch = this workflow's run number
@@ -197,20 +196,4 @@ jobs:
           tag="v$VERSION"
           # A tag push already made the tag; otherwise gh creates it on this commit.
           gh release create "$tag" --draft --title "Mera $VERSION" --notes-file notes.md --target "$GITHUB_SHA" dist/*
-          gh release edit "$tag" --draft=false --latest
-      # This repository is private, so visitors download from a public repository that holds only
-      # the installers. RELEASES_TOKEN: a fine-grained token with Contents read/write on that
-      # repository alone (README, "Desktop releases").
-      - name: Publish the same files to the public download repository
-        env:
-          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
-          GH_REPO: Corvo-hq/mera-releases
-          VERSION: ${{ needs.version.outputs.version }}
-        run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::warning::RELEASES_TOKEN is not set, so $GH_REPO did not get $VERSION and the site still offers the previous build."
-            exit 0
-          fi
-          tag="v$VERSION"
-          gh release create "$tag" --draft --title "Mera $VERSION" --notes-file notes.md dist/*
           gh release edit "$tag" --draft=false --latest

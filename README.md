@@ -131,7 +131,7 @@ npm run dev --workspace @mera/site      # http://localhost:5180
 npm run build --workspace @mera/site    # 產出 apps/site/dist，任何靜態主機都能放
 ```
 
-下載按鈕依訪客的系統（`navigator.userAgentData`，沒有就看 user agent）先顯示 macOS、Windows 或 Linux，其他系統放在下面一行；手機、平板和 ChromeOS 會三個並列。連結預設指向公開的安裝檔 repo：`https://github.com/Corvo-hq/mera-releases/releases/latest/download/<檔名>`（這個 repo 是私人的，訪客下載不到這裡的 Release）；檔案放在別處時，建置時設 `VITE_DOWNLOAD_BASE=https://…/`。偵測規則和檔名在 `src/platform.ts`，測試在 `src/platform.test.ts`。
+下載按鈕依訪客的系統（`navigator.userAgentData`，沒有就看 user agent）先顯示 macOS、Windows 或 Linux，其他系統放在下面一行；手機、平板和 ChromeOS 會三個並列。連結預設指向這個 repo 的最新 Release：`https://github.com/Corvo-hq/mera/releases/latest/download/<檔名>`；檔案放在別處時，建置時設 `VITE_DOWNLOAD_BASE=https://…/`。偵測規則和檔名在 `src/platform.ts`，測試在 `src/platform.test.ts`。
 
 目前的樣式和截圖是暫時的，定稿的設計會換掉 `src/style.css` 和 `public/shots/`。
 
@@ -143,12 +143,6 @@ npm run build --workspace @mera/site    # 產出 apps/site/dist，任何靜態�
 | `.github/workflows/desktop-release.yml` | push 到 main 且改到 `apps/desktop/**`、`crates/**`、`Cargo.toml`、`Cargo.lock`；push `v*` tag；手動 | 先跑上面的 CI，全過才建置三個平台、上傳 GitHub Release 並設為 latest |
 
 - 版本：`Cargo.toml` 的 major.minor 加上這個 workflow 的執行次數（0.1.0 → 0.1.37 這樣），不需要把版本號 commit 回 main；push `v1.2.3` tag 時就用 1.2.3。
-- 發佈兩個地方：這個 repo 的 Release（私人，留存用），以及公開的 [Corvo-hq/mera-releases](https://github.com/Corvo-hq/mera-releases)（只放安裝檔、README 和使用條款，官網的下載連結指向這裡）。
-- 發佈到公開 repo 需要 secret `RELEASES_TOKEN`。沒設定時 workflow 不會失敗，但會留下警告，公開 repo 和官網就停在上一版。設定方式：
-  1. 到 GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token。
-  2. Resource owner 選 Corvo-hq；Repository access 選 Only select repositories → `mera-releases`；Permissions → Repository permissions → Contents 選 Read and write，其他都不要。到期日自己決定，到期前要換新的。
-  3. 如果組織要求核准 fine-grained token，到 Corvo-hq → Settings → Personal access tokens → Pending requests 核准。
-  4. 在 repo 目錄執行 `gh secret set RELEASES_TOKEN -R Corvo-hq/mera`，貼上 token（不會顯示在畫面上）。
 - 同時只跑一組，新的 push 會取消舊的。Release 先存成草稿，三個檔案和 `SHA256SUMS.txt` 都上傳完才公開，所以取消時不會留下壞掉的 latest。
 - 檔名固定，官網直接連：
 
@@ -178,3 +172,7 @@ npm run build --workspace @mera/site    # 產出 apps/site/dist，任何靜態�
 - 不保存會議錄音；只保存逐字稿。聲紋只保存加密後的向量（embedding），註冊用的音訊用完即丟。
 - 選用的 pyannote 會後辨識會把音訊暫存在 `data/tmp/`，辨識結束就刪除。
 - 開始錄音前，請告知所有與會者並取得同意。
+
+## 聯絡
+
+問題回報和建議請開 [GitHub issue](https://github.com/Corvo-hq/mera/issues)，或寄信到 [yuankai@corvoai.io](mailto:yuankai@corvoai.io)。資安問題請照 [SECURITY.md](SECURITY.md) 私下回報。
