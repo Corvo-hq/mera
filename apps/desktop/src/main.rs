@@ -1,6 +1,8 @@
 //! Mera desktop: sign in by pairing with a Mera server, record system audio + microphone into a
 //! meeting, and show live captions in an always-on-top window that screen sharing can't see
 //! (Windows, macOS).
+// A release build on Windows opens no console window next to the app.
+#![cfg_attr(all(target_os = "windows", not(debug_assertions)), windows_subsystem = "windows")]
 mod controller;
 #[cfg(test)]
 mod e2e;

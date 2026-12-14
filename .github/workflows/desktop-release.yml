@@ -1,0 +1,193 @@
+# Builds the desktop app for Linux, macOS and Windows and publishes it as a GitHub Release whenever
+# its code changes on main (also on a v* tag, or by hand). The newest release is marked latest, so
+#   https://github.com/<owner>/<repo>/releases/latest/download/<file>
+# always serves the newest build. The file names below are fixed; apps/site links to them.
+#
+# Version: major.minor from [workspace.package] in Cargo.toml, patch = this workflow's run number
+# (0.1.0 -> 0.1.<run>), so every build gets a new, increasing version with no commit back to main.
+# A pushed tag vX.Y.Z uses X.Y.Z instead.
+name: Desktop release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths:
+      - "apps/desktop/**"
+      - "crates/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/desktop-release.yml"
+  workflow_dispatch:
+
+# One release run at a time; a newer push cancels the older run. Releases are published as drafts
+# and only made public (and latest) at the very end, so a cancelled run never leaves a broken latest.
+concurrency:
+  group: desktop-release
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            version=${GITHUB_REF_NAME#v}
+          else
+            base=$(sed -n 's/^version = "\([0-9]*\.[0-9]*\)\.[0-9]*"/\1/p' Cargo.toml | head -n1)
+            version="$base.$GITHUB_RUN_NUMBER"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Mera desktop $version" >> "$GITHUB_STEP_SUMMARY"
+
+  linux:
+    needs: [test, version]
+    runs-on: ubuntu-22.04 # the oldest glibc we still build on, so the binary runs on older distros
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux libraries GPUI links against
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libxkbcommon-dev libxkbcommon-x11-dev \
+            libwayland-dev libvulkan-dev libx11-xcb-dev libxcb1-dev libfontconfig-dev libfreetype-dev \
+            libasound2-dev libzstd-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release
+      - name: Set the version
+        run: sed -i '0,/^version = ".*"/s//version = "${{ needs.version.outputs.version }}"/' Cargo.toml
+      - run: cargo build --release -p mera-desktop
+      - run: sh apps/desktop/release/package-linux.sh target/release/mera mera-desktop-linux-x86_64.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: mera-desktop-linux-x86_64.tar.gz
+          if-no-files-found: error
+
+  macos:
+    needs: [test, version]
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+      # Optional. Without these the app is signed ad hoc and not notarized (see README).
+      MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+      MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+      MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release
+      - name: Set the version
+        run: sed -i '' '1,/^version = ".*"/s/^version = ".*"/version = "${{ needs.version.outputs.version }}"/' Cargo.toml
+      - run: cargo build --release -p mera-desktop --target aarch64-apple-darwin
+      - run: cargo build --release -p mera-desktop --target x86_64-apple-darwin
+      - name: One binary for Apple silicon and Intel
+        run: |
+          lipo -create -output mera target/aarch64-apple-darwin/release/mera target/x86_64-apple-darwin/release/mera
+          lipo -info mera
+      - name: Load the signing certificate
+        if: env.MACOS_CERTIFICATE != ''
+        run: |
+          keychain="$RUNNER_TEMP/sign.keychain-db"
+          echo "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$GITHUB_RUN_ID" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$GITHUB_RUN_ID" "$keychain"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$GITHUB_RUN_ID" "$keychain"
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+      - run: sh apps/desktop/release/package-macos.sh mera "${{ needs.version.outputs.version }}" mera-desktop-macos-universal.zip
+      - name: Notarize
+        if: env.MACOS_SIGN_IDENTITY != '' && env.APPLE_ID != ''
+        run: |
+          xcrun notarytool submit mera-desktop-macos-universal.zip --apple-id "$APPLE_ID" \
+            --password "$APPLE_APP_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
+          # staple the ticket into the app and zip it again
+          ditto -x -k mera-desktop-macos-universal.zip unpacked
+          xcrun stapler staple unpacked/Mera.app
+          rm mera-desktop-macos-universal.zip
+          ditto -c -k --keepParent unpacked/Mera.app mera-desktop-macos-universal.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: mera-desktop-macos-universal.zip
+          if-no-files-found: error
+
+  windows:
+    needs: [test, version]
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release
+      - name: Set the version
+        shell: bash
+        run: sed -i '0,/^version = ".*"/s//version = "${{ needs.version.outputs.version }}"/' Cargo.toml
+      - run: cargo build --release -p mera-desktop
+      - name: Pack
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path pack/Mera | Out-Null
+          Copy-Item target/release/mera.exe pack/Mera/Mera.exe
+          Compress-Archive -Path pack/Mera -DestinationPath mera-desktop-windows-x86_64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: mera-desktop-windows-x86_64.zip
+          if-no-files-found: error
+
+  publish:
+    needs: [version, linux, macos, windows]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: |
+          sha256sum mera-desktop-linux-x86_64.tar.gz mera-desktop-macos-universal.zip mera-desktop-windows-x86_64.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Publish the release and make it latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          tag="v$VERSION"
+          notes="Mera desktop $VERSION, built from ${GITHUB_SHA::7}.
+
+          | System | File |
+          | --- | --- |
+          | macOS (Apple silicon and Intel) | mera-desktop-macos-universal.zip |
+          | Windows 10+ (64-bit) | mera-desktop-windows-x86_64.zip |
+          | Linux x86_64 | mera-desktop-linux-x86_64.tar.gz (unpack, then run mera/install.sh) |
+
+          SHA-256 sums are in SHA256SUMS.txt."
+          # A tag push already made the tag; otherwise gh creates it on this commit.
+          gh release create "$tag" --draft --title "Mera $VERSION" --notes "$notes" --target "$GITHUB_SHA" dist/*
+          gh release edit "$tag" --draft=false --latest

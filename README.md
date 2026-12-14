@@ -116,11 +116,56 @@ npm run smoke        # 需先啟動伺服器；可用 BASE=http://localhost:8787
 packages/shared   前後端共用型別（REST DTO、WebSocket 訊息、報告格式、朗讀文本）
 apps/server       Fastify 5 + WebSocket + node:sqlite；語音／聲紋／LLM／翻譯供應商轉接
 apps/web          Vite + React 19 + Tailwind v4 + i18next
+apps/site         官網（靜態 HTML + TypeScript，繁中／英文、深淺色、依系統顯示下載）
+apps/desktop      桌面版（Rust + GPUI）
 services/voiceprint  Python FastAPI + SpeechBrain ECAPA-TDNN 聲紋服務
 scripts/smoke.ts  端到端測試
 ```
 
 介面文字的唯一來源是 `apps/web/scripts/locales.py`，修改後執行它重新產生 `src/i18n/*.json`；`parity.test.ts` 會檢查兩種語言的鍵值一致。
+
+## 官網（apps/site）
+
+```bash
+npm run dev --workspace @mera/site      # http://localhost:5180
+npm run build --workspace @mera/site    # 產出 apps/site/dist，任何靜態主機都能放
+```
+
+下載按鈕依訪客的系統（`navigator.userAgentData`，沒有就看 user agent）先顯示 macOS、Windows 或 Linux，其他系統放在下面一行；手機、平板和 ChromeOS 會三個並列。連結預設指向 `https://github.com/Corvo-hq/mera/releases/latest/download/<檔名>`；檔案放在別處時，建置時設 `VITE_DOWNLOAD_BASE=https://…/`。偵測規則和檔名在 `src/platform.ts`，測試在 `src/platform.test.ts`。
+
+目前的樣式和截圖是暫時的，定稿的設計會換掉 `src/style.css` 和 `public/shots/`。
+
+## 桌面版發佈（GitHub Actions）
+
+| Workflow | 什麼時候跑 | 做什麼 |
+| --- | --- | --- |
+| `.github/workflows/ci.yml` | 每次 push 到 main、每個 PR | `npm ci`、typecheck、`npm test`、建置官網；`cargo test --workspace` |
+| `.github/workflows/desktop-release.yml` | push 到 main 且改到 `apps/desktop/**`、`crates/**`、`Cargo.toml`、`Cargo.lock`；push `v*` tag；手動 | 先跑上面的 CI，全過才建置三個平台、上傳 GitHub Release 並設為 latest |
+
+- 版本：`Cargo.toml` 的 major.minor 加上這個 workflow 的執行次數（0.1.0 → 0.1.37 這樣），不需要把版本號 commit 回 main；push `v1.2.3` tag 時就用 1.2.3。
+- 同時只跑一組，新的 push 會取消舊的。Release 先存成草稿，三個檔案和 `SHA256SUMS.txt` 都上傳完才公開，所以取消時不會留下壞掉的 latest。
+- 檔名固定，官網直接連：
+
+| 系統 | 檔案 | 安裝 |
+| --- | --- | --- |
+| macOS（Apple 晶片和 Intel） | `mera-desktop-macos-universal.zip` | 解壓縮後把 Mera.app 拖到「應用程式」 |
+| Windows 10 以上（64 位元） | `mera-desktop-windows-x86_64.zip` | 解壓縮後執行 Mera.exe |
+| Linux x86_64 | `mera-desktop-linux-x86_64.tar.gz` | 解壓縮後執行 `mera/install.sh` |
+
+### 之後要補的 secrets
+
+沒有這些也能建置和發佈，只是使用者第一次打開時系統會警告。
+
+| Secret | 用途 |
+| --- | --- |
+| `MACOS_CERTIFICATE` | Developer ID Application 憑證（.p12）的 base64 |
+| `MACOS_CERTIFICATE_PASSWORD` | 這個 .p12 的密碼 |
+| `MACOS_SIGN_IDENTITY` | 例如 `Developer ID Application: Corvo (TEAMID)` |
+| `APPLE_ID`、`APPLE_APP_PASSWORD`、`APPLE_TEAM_ID` | 公證（notarytool）用的 Apple ID、App 專用密碼和 Team ID |
+
+沒有簽章時，macOS 要在 Mera.app 上按右鍵 →「打開」才能開；Windows 的 SmartScreen 要按「其他資訊」→「仍要執行」。Windows 的程式碼簽章（Authenticode）還沒有接上。
+
+`apps/desktop/release/` 放打包腳本：`package-linux.sh`、`package-macos.sh`、`Info.plist`（含麥克風權限說明）和 `entitlements.plist`。
 
 ## 隱私
 

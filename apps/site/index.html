@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mera</title>
+    <meta name="description" content="" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script>
+      // Before first paint, so a dark page never flashes white.
+      (function () {
+        var saved = null;
+        try { saved = localStorage.getItem("theme"); } catch (e) {}
+        var dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="/"><img src="/icon.svg" width="28" height="28" alt="" /><span>Mera</span></a>
+      <nav>
+        <a href="#features" data-i18n="nav.features"></a>
+        <a href="#download" data-i18n="nav.download"></a>
+        <a class="icon" href="https://github.com/Corvo-hq/mera" rel="noopener" data-i18n-aria="nav.github" data-github></a>
+        <button class="icon" type="button" data-theme-toggle data-i18n-aria="nav.theme"></button>
+        <button class="lang" type="button" data-lang-toggle data-i18n="nav.lang"></button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <h1 data-i18n="hero.title"></h1>
+        <p class="lede" data-i18n="hero.lede"></p>
+        <div data-download></div>
+      </section>
+
+      <figure class="shot hero-shot">
+        <img class="only-light" src="/shots/report-light.png" width="1064" height="724" data-i18n-alt="shot.alt" />
+        <img class="only-dark" src="/shots/report-dark.png" width="1064" height="724" data-i18n-alt="shot.alt" />
+      </figure>
+
+      <section id="features" class="features">
+        <article>
+          <div class="copy"><h2 data-i18n="features.live.title"></h2><p data-i18n="features.live.body"></p></div>
+          <figure class="shot">
+            <img class="only-light" src="/shots/live-light.png" width="1520" height="1040" loading="lazy" data-i18n-alt="shot.alt" />
+            <img class="only-dark" src="/shots/live-cards-dark.png" width="1328" height="830" loading="lazy" data-i18n-alt="shot.alt" />
+          </figure>
+        </article>
+        <article>
+          <div class="copy"><h2 data-i18n="features.speakers.title"></h2><p data-i18n="features.speakers.body"></p></div>
+          <figure class="shot">
+            <img class="only-light" src="/shots/speakers-light.png" width="1064" height="724" loading="lazy" data-i18n-alt="shot.alt" />
+            <img class="only-dark" src="/shots/speakers-dark.png" width="1064" height="724" loading="lazy" data-i18n-alt="shot.alt" />
+          </figure>
+        </article>
+        <article>
+          <div class="copy"><h2 data-i18n="features.report.title"></h2><p data-i18n="features.report.body"></p></div>
+          <figure class="shot">
+            <img class="only-light" src="/shots/report-light.png" width="1064" height="724" loading="lazy" data-i18n-alt="shot.alt" />
+            <img class="only-dark" src="/shots/report-dark.png" width="1064" height="724" loading="lazy" data-i18n-alt="shot.alt" />
+          </figure>
+        </article>
+        <article>
+          <div class="copy"><h2 data-i18n="features.projects.title"></h2><p data-i18n="features.projects.body"></p></div>
+          <figure class="shot">
+            <img class="only-light" src="/shots/project-light.png" width="1064" height="724" loading="lazy" data-i18n-alt="shot.alt" />
+            <img class="only-dark" src="/shots/project-dark.png" width="1064" height="724" loading="lazy" data-i18n-alt="shot.alt" />
+          </figure>
+        </article>
+      </section>
+
+      <section class="trust">
+        <p data-i18n="trust.bot"></p>
+        <p data-i18n="trust.keys"></p>
+        <p data-i18n="trust.host"></p>
+      </section>
+
+      <section id="download" class="cta">
+        <h2 data-i18n="cta.title"></h2>
+        <div data-download></div>
+      </section>
+    </main>
+
+    <footer class="bottom">
+      <span data-i18n="footer.rights"></span>
+      <a href="https://github.com/Corvo-hq/mera" rel="noopener" data-i18n="nav.github"></a>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
