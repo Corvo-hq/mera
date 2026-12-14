@@ -67,7 +67,7 @@ describe("detectOs from client hints (Chrome, Edge)", () => {
 
 describe("download links", () => {
   it("point at the latest release's file for each system", () => {
-    expect(downloadUrl("linux")).toBe("https://github.com/Corvo-hq/mera/releases/latest/download/mera-desktop-linux-x86_64.tar.gz");
+    expect(downloadUrl("linux")).toBe("https://github.com/Corvo-hq/mera-releases/releases/latest/download/mera-desktop-linux-x86_64.tar.gz");
     expect(downloadUrl("mac", "https://dl.example.com/mera/")).toBe("https://dl.example.com/mera/mera-desktop-macos-universal.zip");
   });
 

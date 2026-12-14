@@ -1,6 +1,7 @@
 # Builds the desktop app for Linux, macOS and Windows and publishes it as a GitHub Release whenever
-# its code changes on main (also on a v* tag, or by hand). The newest release is marked latest, so
-#   https://github.com/<owner>/<repo>/releases/latest/download/<file>
+# its code changes on main (also on a v* tag, or by hand), here and in the public download repository
+# Corvo-hq/mera-releases. The newest release is marked latest, so
+#   https://github.com/Corvo-hq/mera-releases/releases/latest/download/<file>
 # always serves the newest build. The file names below are fixed; apps/site links to them.
 #
 # Version: major.minor from [workspace.package] in Cargo.toml, patch = this workflow's run number
@@ -172,14 +173,12 @@ jobs:
         run: |
           sha256sum mera-desktop-linux-x86_64.tar.gz mera-desktop-macos-universal.zip mera-desktop-windows-x86_64.zip > SHA256SUMS.txt
           cat SHA256SUMS.txt
-      - name: Publish the release and make it latest
+      - name: Release notes
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          tag="v$VERSION"
-          notes="Mera desktop $VERSION, built from ${GITHUB_SHA::7}.
+          cat > notes.md <<EOF
+          Mera desktop $VERSION, built from ${GITHUB_SHA::7}.
 
           | System | File |
           | --- | --- |
@@ -187,7 +186,31 @@ jobs:
           | Windows 10+ (64-bit) | mera-desktop-windows-x86_64.zip |
           | Linux x86_64 | mera-desktop-linux-x86_64.tar.gz (unpack, then run mera/install.sh) |
 
-          SHA-256 sums are in SHA256SUMS.txt."
+          SHA-256 sums are in SHA256SUMS.txt.
+          EOF
+      - name: Publish the release here and make it latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          tag="v$VERSION"
           # A tag push already made the tag; otherwise gh creates it on this commit.
-          gh release create "$tag" --draft --title "Mera $VERSION" --notes "$notes" --target "$GITHUB_SHA" dist/*
+          gh release create "$tag" --draft --title "Mera $VERSION" --notes-file notes.md --target "$GITHUB_SHA" dist/*
+          gh release edit "$tag" --draft=false --latest
+      # This repository is private, so visitors download from a public repository that holds only
+      # the installers. RELEASES_TOKEN: a fine-grained token with Contents read/write on that
+      # repository alone (README, "Desktop releases").
+      - name: Publish the same files to the public download repository
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          GH_REPO: Corvo-hq/mera-releases
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::RELEASES_TOKEN is not set, so $GH_REPO did not get $VERSION and the site still offers the previous build."
+            exit 0
+          fi
+          tag="v$VERSION"
+          gh release create "$tag" --draft --title "Mera $VERSION" --notes-file notes.md dist/*
           gh release edit "$tag" --draft=false --latest
