@@ -38,7 +38,7 @@ jobs:
     outputs:
       version: ${{ steps.v.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - id: v
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then
@@ -55,7 +55,7 @@ jobs:
     runs-on: ubuntu-22.04 # the oldest glibc we still build on, so the binary runs on older distros
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Linux libraries GPUI links against
         run: |
           sudo apt-get update
@@ -70,7 +70,7 @@ jobs:
         run: sed -i '0,/^version = ".*"/s//version = "${{ needs.version.outputs.version }}"/' Cargo.toml
       - run: cargo build --release -p mera-desktop
       - run: sh apps/desktop/release/package-linux.sh target/release/mera mera-desktop-linux-x86_64.tar.gz
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: linux
           path: mera-desktop-linux-x86_64.tar.gz
@@ -90,7 +90,7 @@ jobs:
       APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
@@ -127,7 +127,7 @@ jobs:
           xcrun stapler staple unpacked/Mera.app
           rm mera-desktop-macos-universal.zip
           ditto -c -k --keepParent unpacked/Mera.app mera-desktop-macos-universal.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: macos
           path: mera-desktop-macos-universal.zip
@@ -138,7 +138,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -153,7 +153,7 @@ jobs:
           New-Item -ItemType Directory -Path pack/Mera | Out-Null
           Copy-Item target/release/mera.exe pack/Mera/Mera.exe
           Compress-Archive -Path pack/Mera -DestinationPath mera-desktop-windows-x86_64.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: windows
           path: mera-desktop-windows-x86_64.zip
@@ -163,7 +163,7 @@ jobs:
     needs: [version, linux, macos, windows]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v5
         with:
           path: dist
           merge-multiple: true

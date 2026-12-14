@@ -16,6 +16,12 @@ export async function startServer(name: string) {
   process.env.AI_GATEWAY_API_KEY = "";
   process.env.ANTHROPIC_API_KEY = "";
   process.env.LOG_LEVEL = "warn";
+  // src/config reads the environment once, when first imported. A test file that imports anything
+  // from src at the top loads it before the lines above, and then runs on the shared data/test
+  // database with dev sign-in off (unless the developer's .env happens to turn it on).
+  const { config } = await import("../../src/config");
+  if (config.dataDir !== dir || !config.devLogin)
+    throw new Error("src/config was loaded before startServer(): import src modules after it (or in a unit test), not at the top of an integration test");
   const { buildApp } = await import("../../src/app");
   const { db } = await import("../../src/db");
   const app = await buildApp();

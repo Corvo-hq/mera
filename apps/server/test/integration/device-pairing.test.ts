@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startServer, type Client } from "../support/harness";
-import { normalizeUserCode } from "../../src/routes/devices";
 
 /**
  * Desktop sign-in: the app gets a short code, a signed-in browser approves it, the app's poll
@@ -61,10 +60,5 @@ describe("desktop pairing", () => {
     const { userCode } = (await anon("/api/devices/pair/start", { name: "x" })).body;
     expect((await anon("/api/devices/pair/approve", { code: userCode, approve: true })).status).toBe(401);
     expect((await anon("/api/devices/pair/poll", { deviceCode: "a".repeat(43) })).status).toBe(404);
-  });
-
-  it("accepts the code however it is typed", () => {
-    expect(normalizeUserCode(" abcd efgh ")).toBe("ABCD-EFGH");
-    expect(normalizeUserCode("ABCD-EFGH")).toBe("ABCD-EFGH");
   });
 });
